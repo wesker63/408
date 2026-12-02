@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KMP 字符串匹配算法可视化 · 408 考研数据结构</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cell-w: 48px;
+      --cell-gap: 6px;
+      --step-w: 54px; /* cell-w + cell-gap */
+      --track-pad: 60px; /* extra left padding so j = -1 never clips */
+    }
+    @media (max-width: 640px) {
+      :root {
+        --cell-w: 40px;
+        --cell-gap: 5px;
+        --step-w: 45px;
+        --track-pad: 48px;
+      }
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Smooth sliding for pattern string and pointers */
+    .slide-track {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .pointer-glide {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      will-change: transform;
+    }
+
+    /* Mismatch shake animation */
+    @keyframes shakeCell {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shakeCell 0.42s ease-in-out;
+    }
+
+    /* Subtle pulse for lookup cell in next table */
+    @keyframes lookupPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+    }
+    .lookup-highlight {
+      animation: lookupPulse 1.2s infinite;
+    }
+
+    /* Custom subtle scrollbar */
+    .stage-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .stage-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    .stage-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .stage-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Character cell sizing */
+    .char-cell {
+      width: var(--cell-w);
+      height: var(--cell-w);
+      margin-right: var(--cell-gap);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Main App Container -->
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-5">
+
+    <!-- Header & Index Base Switch -->
+    <header class="bg-white rounded-2xl border border-slate-200/90 shadow-sm px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+          K
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">KMP 字符串匹配算法可视化</h1>
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">408 考研数据结构</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">主串指针 <span class="font-mono-code font-semibold text-blue-600">i</span> 永不回退 · 利用最长相等真前后缀实现 <span class="font-mono-code font-semibold text-slate-700">O(n+m)</span> 高效滑动</p>
+        </div>
+      </div>
+
+      <!-- 0-based / 1-based Switch (408 High-frequency Detail) -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200/80 shrink-0">
+        <span class="text-xs font-semibold text-slate-500 px-1.5">下标起点：</span>
+        <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5" role="group" aria-label="下标起点切换">
+          <button id="btn-base-0" type="button" onclick="setIndexBase(0)"
+            class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer">
+            从 0 开始 <span class="hidden sm:inline opacity-75">(next[0]=-1)</span>
+          </button>
+          <button id="btn-base-1" type="button" onclick="setIndexBase(1)"
+            class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer">
+            从 1 开始 <span class="hidden sm:inline opacity-75">(教材 next[1]=0)</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Preset Examples & Custom Input Panel -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-1.5 h-4 rounded-full bg-indigo-500 inline-block"></span>
+          选择经典例题 / 自定义测试
+        </h2>
+        <span class="text-xs text-slate-400">快捷键：<kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-mono-code">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-mono-code">→</kbd> 单步，<kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-mono-code">Space</kbd> 播放/暂停</span>
+      </div>
+
+      <!-- 3 Preset Buttons -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <button id="preset-0" type="button" onclick="loadPreset(0)"
+          class="preset-btn text-left p-3 rounded-xl border transition-all cursor-pointer">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">例题 1 · 408 真题</span>
+            <span class="text-[11px] text-slate-400">默认加载</span>
+          </div>
+          <div class="mt-2 text-xs font-mono-code text-slate-700 truncate">S: abaabaabacacaabaabcc</div>
+          <div class="text-xs font-mono-code text-indigo-600 font-semibold">t: abaabc</div>
+          <p class="text-[11px] text-slate-500 mt-1">演示首次失配 i=5, j=5 时 i 不动、j 跳至 2</p>
+        </button>
+
+        <button id="preset-1" type="button" onclick="loadPreset(1)"
+          class="preset-btn text-left p-3 rounded-xl border transition-all cursor-pointer">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700">例题 2 · 教材经典</span>
+            <span class="text-[11px] text-slate-400">严蔚敏版</span>
+          </div>
+          <div class="mt-2 text-xs font-mono-code text-slate-700 truncate">S: ababcabcacbab</div>
+          <div class="text-xs font-mono-code text-indigo-600 font-semibold">t: abcac</div>
+          <p class="text-[11px] text-slate-500 mt-1">演示 j 跳到开头及首位失配双指针右移</p>
+        </button>
+
+        <button id="preset-2" type="button" onclick="loadPreset(2)"
+          class="preset-btn text-left p-3 rounded-xl border transition-all cursor-pointer">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-700">例题 3 · 防回退</span>
+            <span class="text-[11px] text-slate-400">高重复串</span>
+          </div>
+          <div class="mt-2 text-xs font-mono-code text-slate-700 truncate">S: aaabaaaab</div>
+          <div class="text-xs font-mono-code text-indigo-600 font-semibold">t: aaaab</div>
+          <p class="text-[11px] text-slate-500 mt-1">演示连续重复字符下 KMP 如何避免暴力回退</p>
+        </button>
+      </div>
+
+      <!-- Custom Input Form -->
+      <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+        <div class="flex-1">
+          <label for="input-s" class="block text-xs font-semibold text-slate-600 mb-1">主串 S <span class="font-normal text-slate-400">(1~40字符)</span></label>
+          <input id="input-s" type="text" maxlength="40" value="abaabaabacacaabaabcc"
+            class="w-full px-3 py-2 text-sm font-mono-code rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
+            placeholder="输入主串 S，如 ababcabcacbab" />
+        </div>
+        <div class="sm:w-56">
+          <label for="input-t" class="block text-xs font-semibold text-slate-600 mb-1">模式串 t <span class="font-normal text-slate-400">(1~20字符)</span></label>
+          <input id="input-t" type="text" maxlength="20" value="abaabc"
+            class="w-full px-3 py-2 text-sm font-mono-code rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
+            placeholder="输入模式串 t" />
+        </div>
+        <button type="button" onclick="applyCustomInput()"
+          class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-semibold transition-all cursor-pointer shrink-0">
+          应用
+        </button>
+      </div>
+      <div id="input-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+    </section>
+
+    <!-- Main Visualization Stage Card -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <!-- Status Bar -->
+      <div class="px-4 sm:px-6 py-3 bg-slate-50/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+          <div class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-medium text-slate-600">
+            步骤：<span id="stat-step" class="font-mono-code font-bold text-slate-900">0 / 0</span>
+          </div>
+          <div class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200/80 font-medium text-blue-700">
+            主串 <span class="font-mono-code font-bold">i = <span id="stat-i">0</span></span>
+          </div>
+          <div class="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200/80 font-medium text-purple-700">
+            模式串 <span class="font-mono-code font-bold">j = <span id="stat-j">0</span></span>
+          </div>
+          <div class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-medium text-slate-600">
+            比较次数：<span id="stat-comp" class="font-mono-code font-bold text-indigo-600">0</span>
+          </div>
+        </div>
+        <div id="phase-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700">
+          准备开始
+        </div>
+      </div>
+
+      <!-- Legend Bar -->
+      <div class="px-4 sm:px-6 py-2 bg-white border-b border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-500 inline-block"></span>当前匹配 / 已匹配</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-500 inline-block"></span>字符失配</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-100 border-b-2 border-amber-500 inline-block"></span>最长相等真前缀</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-100 border-b-2 border-sky-500 inline-block"></span>最长相等真后缀</span>
+      </div>
+
+      <!-- Scrollable Animation Canvas -->
+      <div id="stage-scroll" class="stage-scroll overflow-x-auto px-2 py-6 sm:py-8 bg-gradient-to-b from-slate-50/40 to-white">
+        <div id="stage-inner" class="relative select-none" style="padding-left: var(--track-pad); padding-right: var(--track-pad);">
+
+          <!-- Row 1: Pointer i (Blue, never goes back) -->
+          <div class="relative h-12 mb-1">
+            <div id="ptr-i" class="pointer-glide absolute top-0 left-0 flex flex-col items-center" style="width: var(--cell-w);">
+              <div class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-bold whitespace-nowrap shadow-sm flex items-center gap-1">
+                <span class="font-mono-code" id="ptr-i-label">i=0</span>
+                <span class="opacity-85 font-normal text-[10px]">(永不回退)</span>
+              </div>
+              <svg class="w-4 h-4 text-blue-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 3a.75.75 0 01.75.75v10.638l3.96-4.158a.75.75 0 111.08 1.04l-5.25 5.5a.75.75 0 01-1.08 0l-5.25-5.5a.75.75 0 111.08-1.04l3.96 4.158V3.75A.75.75 0 0110 3z" clip-rule="evenodd"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Row 2: Main String S -->
+          <div class="relative flex items-center mb-1">
+            <div class="absolute -left-11 sm:-left-12 text-xs font-bold text-slate-400 font-mono-code">S</div>
+            <div id="row-s" class="flex items-center"></div>
+          </div>
+
+          <!-- Prefix/Suffix Annotation Overlay Space (between S and t) -->
+          <div class="relative h-6 my-1">
+            <div id="slide-hint-track" class="slide-track absolute top-0 left-0 flex items-center h-full">
+              <!-- Dynamically populated with prefix/suffix labels during PRE_JUMP -->
+            </div>
+          </div>
+
+          <!-- Row 3: Pattern String t (Smoothly slides via translateX) -->
+          <div class="relative flex items-center mb-1">
+            <div class="absolute -left-11 sm:-left-12 text-xs font-bold text-indigo-400 font-mono-code">t</div>
+            <div id="row-t-wrapper" class="slide-track flex items-center">
+              <div id="row-t" class="flex items-center"></div>
+            </div>
+          </div>
+
+          <!-- Row 4: Pointer j (Purple) -->
+          <div class="relative h-12 mt-1.5">
+            <div id="ptr-j" class="pointer-glide absolute top-0 left-0 flex flex-col items-center" style="width: var(--cell-w);">
+              <svg class="w-4 h-4 text-purple-600 mb-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 17a.75.75 0 01-.75-.75V5.612L5.29 9.77a.75.75 0 01-1.08-1.04l5.25-5.5a.75.75 0 011.08 0l5.25 5.5a.75.75 0 11-1.08 1.04l-3.96-4.158V16.25A.75.75 0 0110 17z" clip-rule="evenodd"/>
+              </svg>
+              <div class="px-2 py-0.5 rounded-md bg-purple-600 text-white text-[11px] font-bold whitespace-nowrap shadow-sm font-mono-code" id="ptr-j-label">
+                j=0
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Real-time Chinese Pedagogical Commentary Box -->
+      <div class="px-4 sm:px-6 pb-4">
+        <div id="commentary-box" class="rounded-xl border p-4 transition-colors duration-300 bg-slate-50 border-slate-200">
+          <div class="flex items-start gap-3">
+            <div id="commentary-icon" class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5 font-bold text-sm">
+              i
+            </div>
+            <div class="flex-1 min-w-0">
+              <div id="commentary-title" class="text-sm font-bold text-slate-900">准备开始 KMP 匹配</div>
+              <div id="commentary-desc" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                点击“下一步”或“自动播放”观察 KMP 算法如何执行。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playback Control Bar -->
+      <div class="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-center">
+          <button type="button" onclick="resetAnim()"
+            class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            重置
+          </button>
+          <button id="btn-prev" type="button" onclick="prevStep()"
+            class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+            ← 上一步
+          </button>
+          <button id="btn-play" type="button" onclick="togglePlay()"
+            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer min-w-[104px] flex items-center justify-center gap-1.5">
+            <span id="play-icon">▶</span>
+            <span id="play-text">自动播放</span>
+          </button>
+          <button id="btn-next" type="button" onclick="nextStep()"
+            class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+            下一步 →
+          </button>
+        </div>
+
+        <!-- Speed Control -->
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-slate-500 font-medium">速度：</span>
+          <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5">
+            <button type="button" onclick="setSpeed('slow')" id="spd-slow" class="speed-btn px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer">慢</button>
+            <button type="button" onclick="setSpeed('medium')" id="spd-medium" class="speed-btn px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer">中</button>
+            <button type="button" onclick="setSpeed('fast')" id="spd-fast" class="speed-btn px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer">快</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Next Array Quick Reference Table -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-1.5 h-4 rounded-full bg-amber-500 inline-block"></span>
+          模式串 <span class="font-mono-code text-indigo-600">next[j]</span> 数组速查表
+        </h2>
+        <p id="next-rule-hint" class="text-xs text-slate-500">
+          0-based 规则：next[0] = -1，其余 next[j] = 前 j 个字符的最长相等真前后缀长度
+        </p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-center border-collapse text-xs sm:text-sm">
+          <tbody id="next-table-body">
+            <!-- Populated dynamically by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Preset Examples & Application State
+    // =========================================================================
+    const PRESETS = [
+      {
+        name: '例题 1 · 408 真题',
+        S: 'abaabaabacacaabaabcc',
+        t: 'abaabc'
+      },
+      {
+        name: '例题 2 · 教材经典',
+        S: 'ababcabcacbab',
+        t: 'abcac'
+      },
+      {
+        name: '例题 3 · 防回退演示',
+        S: 'aaabaaaab',
+        t: 'aaaab'
+      }
+    ];
+
+    const SPEEDS = {
+      slow: 1800,
+      medium: 1100,
+      fast: 550
+    };
+
+    const state = {
+      S: PRESETS[0].S,
+      t: PRESETS[0].t,
+      activePreset: 0,
+      indexBase: 0,      // 0 for 0-based (next[0]=-1), 1 for 1-based (next[1]=0)
+      next0: [],         // Always stored internally as 0-based next array
+      lpsStrings: [],    // Longest proper prefix-suffix string for each j
+      steps: [],         // Generated KMP animation frames
+      currentStep: 0,
+      isPlaying: false,
+      speedKey: 'medium',
+      timerId: null
+    };
+
+    // =========================================================================
+    // 2. KMP Core Algorithms (100% Accurate 0-based -> Dynamic 0/1-based View)
+    // =========================================================================
+
+    /**
+     * Compute 0-based next array and longest equal proper prefix-suffix strings.
+     * Definition:
+     *   next0[0] = -1
+     *   For j >= 1: next0[j] = length of longest proper prefix of t[0..j-1] that is also a suffix.
+     * For 1-based textbook display:
+     *   next1[j1] = next0[j1 - 1] + 1  (so next1[1] = 0, next1[2] = 1, etc.)
+     */
+    function computeNext0(t) {
+      const m = t.length;
+      const next0 = new Array(m).fill(0);
+      const lpsStrings = new Array(m).fill('');
+      if (m === 0) return { next0, lpsStrings };
+
+      next0[0] = -1;
+      lpsStrings[0] = '—';
+
+      let j = 0;
+      let k = -1;
+      while (j < m - 1) {
+        if (k === -1 || t[j] === t[k]) {
+          j++;
+          k++;
+          next0[j] = k;
+          lpsStrings[j] = k > 0 ? t.slice(0, k) : '无';
+        } else {
+          k = next0[k];
+        }
+      }
+      return { next0, lpsStrings };
+    }
+
+    /**
+     * Generate complete step-by-step state frames for KMP matching.
+     * Step types:
+     *   - INIT: initial alignment
+     *   - MATCH_CHAR: S[i] === t[j]
+     *   - MISMATCH: S[i] !== t[j]
+     *   - PRE_JUMP: pause at mismatch, highlight next[j] + longest equal prefix & suffix
+     *   - AFTER_JUMP: pattern smoothly slides to new offset (i - next0[j]), i unchanged!
+     *   - ADVANCE_BOTH: when j === -1, both i and j increment by 1
+     *   - SUCCESS: full match found
+     *   - FAIL: reached end of S without match
+     */
+    function generateKmpSteps(S, t, next0) {
+      const n = S.length;
+      const m = t.length;
+      const steps = [];
+      let comparisons = 0;
+
+      // Step 0: Initial state
+      steps.push({
+        type: 'INIT',
+        i: 0,
+        j: 0,
+        offset: 0,
+        comparisons: 0
+      });
+
+      let i = 0;
+      let j = 0;
+
+      while (i < n && j < m) {
+        if (j === -1) {
+          // Both pointers advance by 1; pattern is already aligned at i + 1
+          i++;
+          j++;
+          if (i < n) {
+            steps.push({
+              type: 'ADVANCE_BOTH',
+              i,
+              j,
+              offset: i - j,
+              comparisons
+            });
+          }
+          continue;
+        }
+
+        // Compare S[i] and t[j]
+        comparisons++;
+        if (S[i] === t[j]) {
+          steps.push({
+            type: 'MATCH_CHAR',
+            i,
+            j,
+            offset: i - j,
+            comparisons
+          });
+
+          if (j === m - 1) {
+            // Complete match!
+            steps.push({
+              type: 'SUCCESS',
+              i,
+              j,
+              offset: i - j,
+              matchStart: i - j,
+              comparisons
+            });
+            return steps;
+          }
+          i++;
+          j++;
+        } else {
+          // Mismatch occurred
+          steps.push({
+            type: 'MISMATCH',
+            i,
+            j,
+            offset: i - j,
+            comparisons
+          });
+
+          const nextVal = next0[j];
+
+          // Pedagogical pause: show prefix/suffix & highlight next[j]
+          steps.push({
+            type: 'PRE_JUMP',
+            i,
+            j,
+            offset: i - j,
+            nextVal,
+            matchedLen: j,
+            lpsLen: nextVal > 0 ? nextVal : 0,
+            comparisons
+          });
+
+          // Execute jump: i stays FIXED, j becomes next0[j]
+          const oldJ = j;
+          j = nextVal;
+          steps.push({
+            type: 'AFTER_JUMP',
+            i,
+            j,
+            oldJ,
+            offset: i - j,
+            lpsLen: nextVal > 0 ? nextVal : 0,
+            comparisons
+          });
+        }
+      }
+
+      // If loop ends without matching
+      steps.push({
+        type: 'FAIL',
+        i: Math.min(i, n),
+        j: Math.max(j, 0),
+        offset: i - j,
+        comparisons
+      });
+
+      return steps;
+    }
+
+    // =========================================================================
+    // 3. Dynamic Index Formatting & Chinese Commentary Generator
+    // =========================================================================
+
+    function fmtIdx(val0) {
+      return val0 + state.indexBase;
+    }
+
+    function getStepCommentary(step) {
+      const b = state.indexBase;
+      const S = state.S;
+      const t = state.t;
+      const di = fmtIdx(step.i);
+      const dj = fmtIdx(step.j);
+
+      switch (step.type) {
+        case 'INIT':
+          return {
+            badge: '准备开始',
+            badgeCls: 'bg-slate-200 text-slate-700',
+            boxCls: 'bg-slate-50 border-slate-200',
+            iconCls: 'bg-indigo-100 text-indigo-600',
+            icon: 'i',
+            title: `初始化对齐：i = ${di}，j = ${dj}`,
+            desc: `当前采用【下标从 ${b} 开始】模式（next[${b}] = ${b - 1}）。主串与模式串左端对齐，准备从 S[${di}] 与 t[${dj}] 开始逐字符比对。`
+          };
+
+        case 'MATCH_CHAR':
+          return {
+            badge: '字符相等',
+            badgeCls: 'bg-emerald-100 text-emerald-700',
+            boxCls: 'bg-emerald-50/70 border-emerald-200',
+            iconCls: 'bg-emerald-500 text-white',
+            icon: '✓',
+            title: `匹配成功：S[${di}] == t[${dj}]（均为 '${S[step.i]}'）`,
+            desc: step.j === t.length - 1
+              ? `模式串最后一个字符也匹配成功！即将完成整串匹配。`
+              : `当前字符相等，主串指针 i 与模式串指针 j 准备同步右移 1 位，下一轮比较 S[${di + 1}] 与 t[${dj + 1}]。`
+          };
+
+        case 'MISMATCH':
+          return {
+            badge: '发生失配',
+            badgeCls: 'bg-rose-100 text-rose-700',
+            boxCls: 'bg-rose-50/70 border-rose-200',
+            iconCls: 'bg-rose-500 text-white',
+            icon: '✕',
+            title: `发生失配：S[${di}] ('${S[step.i]}') ≠ t[${dj}] ('${t[step.j]}')`,
+            desc: `按照 KMP 核心原则，主串指针 i = ${di} 绝不回退！下一步将查询 next[${dj}]，决定模式串向右滑动的距离。`
+          };
+
+        case 'PRE_JUMP': {
+          const dNext = fmtIdx(step.nextVal);
+          if (step.j === 0) {
+            return {
+              badge: '查表分析',
+              badgeCls: 'bg-amber-100 text-amber-800',
+              boxCls: 'bg-amber-50/80 border-amber-300',
+              iconCls: 'bg-amber-500 text-white',
+              icon: '⚡',
+              title: `首位失配，查表得 next[${dj}] = ${dNext}`,
+              desc: `模式串在第一个字符 t[${dj}] 就失配了。查表得 next[${dj}] = ${dNext}，说明主串当前字符 S[${di}] 无法作为匹配起点，模式串将直接向右滑过 S[${di}]。`
+            };
+          } else if (step.lpsLen > 0) {
+            const matchedSub = t.slice(0, step.j);
+            const lpsStr = t.slice(0, step.lpsLen);
+            return {
+              badge: '查表 · 前后缀对齐',
+              badgeCls: 'bg-amber-100 text-amber-800',
+              boxCls: 'bg-amber-50/80 border-amber-300',
+              iconCls: 'bg-amber-500 text-white',
+              icon: '⚡',
+              title: `查表得 next[${dj}] = ${dNext}（最长相等真前后缀为 "${lpsStr}"，长度 ${step.lpsLen}）`,
+              desc: `已匹配成功的部分为 "${matchedSub}"，其橙色真前缀 "${lpsStr}" 与蓝色真后缀 "${lpsStr}" 完全相等。主串指针 i = ${di} 保持不变，下一步直接把橙色前缀滑到蓝色后缀的位置，让 j 跳到 ${dNext}！`
+            };
+          } else {
+            const matchedSub = t.slice(0, step.j);
+            return {
+              badge: '查表分析',
+              badgeCls: 'bg-amber-100 text-amber-800',
+              boxCls: 'bg-amber-50/80 border-amber-300',
+              iconCls: 'bg-amber-500 text-white',
+              icon: '⚡',
+              title: `查表得 next[${dj}] = ${dNext}（无相等真前后缀）`,
+              desc: `已匹配部分 "${matchedSub}" 的最长相等真前后缀长度为 0。主串指针 i = ${di} 保持不变，模式串直接大幅右滑，让模式串首字符 t[${b}] 对齐当前失配的 S[${di}]。`
+            };
+          }
+        }
+
+        case 'AFTER_JUMP': {
+          const dOldJ = fmtIdx(step.oldJ);
+          if (step.j === -1) {
+            return {
+              badge: '模式串右滑',
+              badgeCls: 'bg-indigo-100 text-indigo-700',
+              boxCls: 'bg-indigo-50/70 border-indigo-200',
+              iconCls: 'bg-indigo-600 text-white',
+              icon: '→',
+              title: `跳转完成：i = ${di} 不动，j 跳至 ${dj}`,
+              desc: `此时 j = ${dj}（特殊标记值），模式串已向右滑过 S[${di}]。下一步将触发“双指针同时加 1”（i++, j++），从 S[${di + 1}] 与 t[${b}] 重新开始比对。`
+            };
+          } else if (step.lpsLen > 0) {
+            const lpsStr = t.slice(0, step.lpsLen);
+            return {
+              badge: '模式串右滑',
+              badgeCls: 'bg-indigo-100 text-indigo-700',
+              boxCls: 'bg-indigo-50/70 border-indigo-200',
+              iconCls: 'bg-indigo-600 text-white',
+              icon: '→',
+              title: `滑动完成：i = ${di} 保持不变，j 从 ${dOldJ} 跳至 ${dj}`,
+              desc: `前缀 "${lpsStr}" 已精准滑至原后缀位置并免去重复比较！下一轮直接比较 S[${di}] 与 t[${dj}]。`
+            };
+          } else {
+            return {
+              badge: '模式串右滑',
+              badgeCls: 'bg-indigo-100 text-indigo-700',
+              boxCls: 'bg-indigo-50/70 border-indigo-200',
+              iconCls: 'bg-indigo-600 text-white',
+              icon: '→',
+              title: `滑动完成：i = ${di} 保持不变，j 从 ${dOldJ} 跳回 ${dj}`,
+              desc: `模式串首字符 t[${dj}] 已对齐 S[${di}]，主串指针 i 依然没有回退。下一轮直接比较 S[${di}] 与 t[${dj}]。`
+            };
+          }
+        }
+
+        case 'ADVANCE_BOTH':
+          return {
+            badge: '双指针右移',
+            badgeCls: 'bg-sky-100 text-sky-700',
+            boxCls: 'bg-sky-50/70 border-sky-200',
+            iconCls: 'bg-sky-600 text-white',
+            icon: '⇒',
+            title: `双指针同步右移：i = ${di}，j = ${dj}`,
+            desc: `由上一轮的 j = ${b - 1} 执行 i++、j++，现已对齐新的起始位置，准备比较 S[${di}] 与 t[${dj}]。`
+          };
+
+        case 'SUCCESS': {
+          const dStart = fmtIdx(step.matchStart);
+          const dEnd = fmtIdx(step.matchStart + t.length - 1);
+          return {
+            badge: '匹配成功 🎉',
+            badgeCls: 'bg-emerald-600 text-white',
+            boxCls: 'bg-emerald-50 border-emerald-400',
+            iconCls: 'bg-emerald-600 text-white',
+            icon: '★',
+            title: `整串匹配成功！起始位置为下标 ${dStart}（区间 S[${dStart}..${dEnd}]）`,
+            desc: `共执行了 ${step.comparisons} 次字符比较即在主串中找到模式串 "${t}"，全程主串指针 i 从未回退！`
+          };
+        }
+
+        case 'FAIL':
+          return {
+            badge: '匹配失败',
+            badgeCls: 'bg-slate-700 text-white',
+            boxCls: 'bg-slate-100 border-slate-300',
+            iconCls: 'bg-slate-600 text-white',
+            icon: '!',
+            title: `匹配结束：主串 S 中不存在模式串 "${t}"`,
+            desc: `主串已扫描至末尾，共执行 ${step.comparisons} 次字符比较，未找到完全匹配的子串。`
+          };
+      }
+    }
+
+    // =========================================================================
+    // 4. DOM Rendering Functions
+    // =========================================================================
+
+    function getStepPx() {
+      const style = getComputedStyle(document.documentElement);
+      return parseFloat(style.getPropertyValue('--step-w')) || 54;
+    }
+
+    function getTrackPadPx() {
+      const style = getComputedStyle(document.documentElement);
+      return parseFloat(style.getPropertyValue('--track-pad')) || 60;
+    }
+
+    function buildStaticDOM() {
+      const rowS = document.getElementById('row-s');
+      const rowT = document.getElementById('row-t');
+      const stageInner = document.getElementById('stage-inner');
+      const stepW = getStepPx();
+      const pad = getTrackPadPx();
+
+      // Ensure stageInner has enough width for S and sliding t
+      const maxCols = Math.max(state.S.length + 2, state.t.length + 2);
+      stageInner.style.minWidth = `${maxCols * stepW + pad * 2}px`;
+
+      // Render S cells
+      rowS.innerHTML = '';
+      for (let idx = 0; idx < state.S.length; idx++) {
+        const cell = document.createElement('div');
+        cell.id = `s-cell-${idx}`;
+        cell.className = 'char-cell relative rounded-xl border-2 border-slate-200 bg-white flex flex-col items-center justify-center transition-colors duration-200';
+        cell.innerHTML = `
+          <span class="s-idx-lbl absolute -top-5 text-[10px] font-mono-code text-slate-400 font-medium">${fmtIdx(idx)}</span>
+          <span class="font-mono-code text-base sm:text-lg font-bold text-slate-800">${escapeHtml(state.S[idx])}</span>
+        `;
+        rowS.appendChild(cell);
+      }
+
+      // Render t cells
+      rowT.innerHTML = '';
+      for (let idx = 0; idx < state.t.length; idx++) {
+        const cell = document.createElement('div');
+        cell.id = `t-cell-${idx}`;
+        cell.className = 'char-cell relative rounded-xl border-2 border-slate-200 bg-white flex flex-col items-center justify-center transition-colors duration-200';
+        cell.innerHTML = `
+          <span class="font-mono-code text-base sm:text-lg font-bold text-slate-800">${escapeHtml(state.t[idx])}</span>
+          <span class="t-idx-lbl absolute -bottom-5 text-[10px] font-mono-code text-slate-400 font-medium">${fmtIdx(idx)}</span>
+        `;
+        rowT.appendChild(cell);
+      }
+
+      renderNextTable();
+    }
+
+    function renderNextTable(highlightJ = -1, isLookup = false) {
+      const tbody = document.getElementById('next-table-body');
+      const hint = document.getElementById('next-rule-hint');
+      const m = state.t.length;
+      const b = state.indexBase;
+
+      hint.textContent = b === 0
+        ? '0-based 规则：next[0] = -1，其余 next[j] = 前 j 个字符的最长相等真前后缀长度'
+        : '1-based 规则（严蔚敏教材）：next[1] = 0，其余 next[j] = 前 j-1 个字符的最长相等真前后缀长度 + 1';
+
+      let rowIdx = `<tr><th class="px-3 py-2 bg-slate-50 border border-slate-200 text-slate-500 font-semibold text-left whitespace-nowrap w-28">下标 j</th>`;
+      let rowChar = `<tr><th class="px-3 py-2 bg-slate-50 border border-slate-200 text-slate-500 font-semibold text-left whitespace-nowrap">字符 t[j]</th>`;
+      let rowNext = `<tr><th class="px-3 py-2 bg-slate-50 border border-slate-200 text-slate-500 font-semibold text-left whitespace-nowrap">next[j]</th>`;
+      let rowLps = `<tr><th class="px-3 py-2 bg-slate-50 border border-slate-200 text-slate-500 font-semibold text-left whitespace-nowrap">最长相等前后缀</th>`;
+
+      for (let k = 0; k < m; k++) {
+        const isCurrent = k === highlightJ;
+        const colBg = isCurrent && !isLookup ? 'bg-indigo-50/70' : 'bg-white';
+        const nextCellCls = isCurrent && isLookup
+          ? 'bg-amber-400 text-slate-950 font-extrabold lookup-highlight border-amber-500'
+          : (isCurrent ? 'bg-indigo-100 text-indigo-800 font-bold' : 'bg-white text-indigo-700 font-bold');
+
+        rowIdx += `<td class="px-3 py-2 border border-slate-200 font-mono-code ${colBg} text-slate-500">${fmtIdx(k)}</td>`;
+        rowChar += `<td class="px-3 py-2 border border-slate-200 font-mono-code font-bold ${colBg} text-slate-800">${escapeHtml(state.t[k])}</td>`;
+        rowNext += `<td class="px-3 py-2 border border-slate-200 font-mono-code transition-all ${nextCellCls}">${fmtIdx(state.next0[k])}</td>`;
+        rowLps += `<td class="px-3 py-2 border border-slate-200 font-mono-code text-[11px] sm:text-xs ${colBg} ${state.lpsStrings[k] !== '无' && state.lpsStrings[k] !== '—' ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${escapeHtml(state.lpsStrings[k])}</td>`;
+      }
+
+      rowIdx += '</tr>';
+      rowChar += '</tr>';
+      rowNext += '</tr>';
+      rowLps += '</tr>';
+
+      tbody.innerHTML = rowIdx + rowChar + rowNext + rowLps;
+    }
+
+    function renderStep(shouldAutoScroll = true) {
+      const step = state.steps[state.currentStep];
+      if (!step) return;
+
+      const stepW = getStepPx();
+      const pad = getTrackPadPx();
+
+      // 1. Update Status Bar
+      document.getElementById('stat-step').textContent = `${state.currentStep} / ${state.steps.length - 1}`;
+      document.getElementById('stat-i').textContent = fmtIdx(step.i);
+      document.getElementById('stat-j').textContent = fmtIdx(step.j);
+      document.getElementById('stat-comp').textContent = step.comparisons;
+
+      // 2. Update Index Labels on S and t (in case base toggled)
+      document.querySelectorAll('.s-idx-lbl').forEach((el, idx) => el.textContent = fmtIdx(idx));
+      document.querySelectorAll('.t-idx-lbl').forEach((el, idx) => el.textContent = fmtIdx(idx));
+
+      // 3. Position Pattern String t & Prefix/Suffix Hint Overlay
+      const rowTWrapper = document.getElementById('row-t-wrapper');
+      const hintTrack = document.getElementById('slide-hint-track');
+      const offsetPx = step.offset * stepW;
+      rowTWrapper.style.transform = `translateX(${offsetPx}px)`;
+      hintTrack.style.transform = `translateX(${offsetPx}px)`;
+
+      // 4. Position Pointers i and j
+      const ptrI = document.getElementById('ptr-i');
+      const ptrJ = document.getElementById('ptr-j');
+      const ptrILabel = document.getElementById('ptr-i-label');
+      const ptrJLabel = document.getElementById('ptr-j-label');
+
+      const clampedI = Math.min(step.i, state.S.length);
+      ptrI.style.transform = `translateX(${clampedI * stepW}px)`;
+      ptrILabel.textContent = `i=${fmtIdx(step.i)}`;
+
+      const jVisualCol = step.offset + step.j;
+      ptrJ.style.transform = `translateX(${jVisualCol * stepW}px)`;
+      ptrJLabel.textContent = `j=${fmtIdx(step.j)}`;
+
+      // 5. Reset & Apply Cell Visual States
+      const n = state.S.length;
+      const m = state.t.length;
+
+      for (let idx = 0; idx < n; idx++) {
+        const el = document.getElementById(`s-cell-${idx}`);
+        el.className = 'char-cell relative rounded-xl border-2 border-slate-200 bg-white flex flex-col items-center justify-center transition-colors duration-200';
+      }
+      for (let idx = 0; idx < m; idx++) {
+        const el = document.getElementById(`t-cell-${idx}`);
+        el.className = 'char-cell relative rounded-xl border-2 border-slate-200 bg-white flex flex-col items-center justify-center transition-colors duration-200';
+      }
+      hintTrack.innerHTML = '';
+
+      if (step.type === 'SUCCESS') {
+        for (let k = 0; k < m; k++) {
+          const sEl = document.getElementById(`s-cell-${step.matchStart + k}`);
+          const tEl = document.getElementById(`t-cell-${k}`);
+          if (sEl) sEl.className = 'char-cell relative rounded-xl border-2 border-emerald-500 bg-emerald-100 flex flex-col items-center justify-center shadow-sm';
+          if (tEl) tEl.className = 'char-cell relative rounded-xl border-2 border-emerald-500 bg-emerald-100 flex flex-col items-center justify-center shadow-sm';
+        }
+      } else if (step.type === 'MATCH_CHAR') {
+        // Already matched prefix (0..j-1) soft green, current j strong green
+        for (let k = 0; k < step.j; k++) {
+          styleCell(`s-cell-${step.offset + k}`, 'border-emerald-300 bg-emerald-50');
+          styleCell(`t-cell-${k}`, 'border-emerald-300 bg-emerald-50');
+        }
+        styleCell(`s-cell-${step.i}`, 'border-emerald-500 bg-emerald-200/80 ring-2 ring-emerald-400/40');
+        styleCell(`t-cell-${step.j}`, 'border-emerald-500 bg-emerald-200/80 ring-2 ring-emerald-400/40');
+      } else if (step.type === 'MISMATCH') {
+        for (let k = 0; k < step.j; k++) {
+          styleCell(`s-cell-${step.offset + k}`, 'border-emerald-300 bg-emerald-50');
+          styleCell(`t-cell-${k}`, 'border-emerald-300 bg-emerald-50');
+        }
+        styleCell(`s-cell-${step.i}`, 'border-rose-500 bg-rose-100 animate-shake ring-2 ring-rose-400/40');
+        styleCell(`t-cell-${step.j}`, 'border-rose-500 bg-rose-100 animate-shake ring-2 ring-rose-400/40');
+      } else if (step.type === 'PRE_JUMP') {
+        // Highlight matched region, then overlay prefix (amber) and suffix (sky)
+        for (let k = 0; k < step.j; k++) {
+          styleCell(`s-cell-${step.offset + k}`, 'border-emerald-200 bg-emerald-50/50');
+          styleCell(`t-cell-${k}`, 'border-emerald-200 bg-emerald-50/50');
+        }
+        styleCell(`s-cell-${step.i}`, 'border-rose-400 bg-rose-50');
+        styleCell(`t-cell-${step.j}`, 'border-rose-400 bg-rose-50');
+
+        const L = step.lpsLen;
+        if (L > 0) {
+          const sufStart = step.j - L;
+          for (let k = 0; k < step.j; k++) {
+            const isPre = k < L;
+            const isSuf = k >= sufStart;
+            if (isPre && isSuf) {
+              // Overlapping prefix & suffix (e.g. "aaa")
+              styleCell(`t-cell-${k}`, 'border-amber-500 bg-gradient-to-r from-amber-100 to-sky-100 border-b-4');
+              styleCell(`s-cell-${step.offset + k}`, 'border-sky-400 bg-sky-50');
+            } else if (isPre) {
+              styleCell(`t-cell-${k}`, 'border-amber-500 bg-amber-100 border-b-4');
+            } else if (isSuf) {
+              styleCell(`t-cell-${k}`, 'border-sky-500 bg-sky-100 border-b-4');
+              styleCell(`s-cell-${step.offset + k}`, 'border-sky-500 bg-sky-100');
+            }
+          }
+
+          // Render prefix & suffix visual labels in the hint track between S and t
+          const cellW = stepW - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cell-gap')) || 6);
+          const preWidth = L * stepW - (stepW - cellW);
+          const sufLeft = sufStart * stepW;
+
+          hintTrack.innerHTML = `
+            <div class="absolute top-0 flex items-center justify-center rounded-md bg-amber-500 text-white text-[10px] font-bold px-1.5 h-5 shadow-sm whitespace-nowrap"
+                 style="left: 0px; min-width: ${preWidth}px;">
+              真前缀 "${escapeHtml(state.t.slice(0, L))}"
+            </div>
+            <div class="absolute top-0 flex items-center justify-center rounded-md bg-sky-500 text-white text-[10px] font-bold px-1.5 h-5 shadow-sm whitespace-nowrap"
+                 style="left: ${sufLeft}px; min-width: ${preWidth}px;">
+              真后缀 "${escapeHtml(state.t.slice(0, L))}"
+            </div>
+          `;
+        }
+      } else if (step.type === 'AFTER_JUMP') {
+        // Show the reused prefix already aligned and matched
+        if (step.lpsLen > 0) {
+          for (let k = 0; k < step.lpsLen; k++) {
+            styleCell(`s-cell-${step.offset + k}`, 'border-emerald-400 bg-emerald-50');
+            styleCell(`t-cell-${k}`, 'border-amber-400 bg-amber-50');
+          }
+        }
+        if (step.j >= 0 && step.i < n) {
+          styleCell(`s-cell-${step.i}`, 'border-indigo-400 bg-indigo-50/70');
+          styleCell(`t-cell-${step.j}`, 'border-indigo-400 bg-indigo-50/70');
+        }
+      } else if (step.type === 'ADVANCE_BOTH' || step.type === 'INIT') {
+        if (step.i < n && step.j >= 0 && step.j < m) {
+          styleCell(`s-cell-${step.i}`, 'border-indigo-300 bg-indigo-50/50');
+          styleCell(`t-cell-${step.j}`, 'border-indigo-300 bg-indigo-50/50');
+        }
+      }
+
+      // 6. Update Next Table Highlights
+      const isLookup = step.type === 'PRE_JUMP';
+      const tableHighlightJ = (step.j >= 0 && step.j < m && step.type !== 'SUCCESS' && step.type !== 'FAIL') ? step.j : -1;
+      renderNextTable(tableHighlightJ, isLookup);
+
+      // 7. Update Commentary & Phase Badge
+      const info = getStepCommentary(step);
+      const badge = document.getElementById('phase-badge');
+      badge.textContent = info.badge;
+      badge.className = `px-3 py-1 rounded-full text-xs font-bold transition-colors ${info.badgeCls}`;
+
+      const box = document.getElementById('commentary-box');
+      box.className = `rounded-xl border p-4 transition-colors duration-300 ${info.boxCls}`;
+
+      const icon = document.getElementById('commentary-icon');
+      icon.className = `w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 font-bold text-sm ${info.iconCls}`;
+      icon.textContent = info.icon;
+
+      document.getElementById('commentary-title').textContent = info.title;
+      document.getElementById('commentary-desc').textContent = info.desc;
+
+      // 8. Update Button Disabled States
+      document.getElementById('btn-prev').disabled = state.currentStep === 0;
+      document.getElementById('btn-next').disabled = state.currentStep >= state.steps.length - 1;
+
+      // 9. Auto-center current pointer i in scrollable stage
+      if (shouldAutoScroll) {
+        const container = document.getElementById('stage-scroll');
+        const targetCenter = pad + clampedI * stepW + stepW / 2;
+        const desiredLeft = Math.max(0, targetCenter - container.clientWidth / 2);
+        container.scrollTo({ left: desiredLeft, behavior: 'smooth' });
+      }
+    }
+
+    function styleCell(id, extraClasses) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `char-cell relative rounded-xl border-2 flex flex-col items-center justify-center transition-colors duration-200 ${extraClasses}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 5. Controls, Presets, Index Base Switch & Keyboard Shortcuts
+    // =========================================================================
+
+    function initScenario(S, t, presetIdx = -1) {
+      stopPlay();
+      state.S = S;
+      state.t = t;
+      state.activePreset = presetIdx;
+
+      document.getElementById('input-s').value = S;
+      document.getElementById('input-t').value = t;
+      hideError();
+
+      const { next0, lpsStrings } = computeNext0(t);
+      state.next0 = next0;
+      state.lpsStrings = lpsStrings;
+      state.steps = generateKmpSteps(S, t, next0);
+      state.currentStep = 0;
+
+      updatePresetStyles();
+      buildStaticDOM();
+      renderStep(true);
+    }
+
+    function loadPreset(idx) {
+      const p = PRESETS[idx];
+      if (!p) return;
+      initScenario(p.S, p.t, idx);
+    }
+
+    function applyCustomInput() {
+      const rawS = document.getElementById('input-s').value.trim();
+      const rawT = document.getElementById('input-t').value.trim();
+
+      if (!rawS || !rawT) {
+        showError('主串 S 和模式串 t 均不能为空，请输入有效字符串。');
+        return;
+      }
+      if (rawS.length > 40 || rawT.length > 20) {
+        showError('为保证最佳动画展示效果，请将主串限制在 40 字符以内，模式串限制在 20 字符以内。');
+        return;
+      }
+      initScenario(rawS, rawT, -1);
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('input-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('input-error').classList.add('hidden');
+    }
+
+    function setIndexBase(base) {
+      if (state.indexBase === base) return;
+      state.indexBase = base;
+      updateBaseToggleStyles();
+      renderStep(false);
+    }
+
+    function updateBaseToggleStyles() {
+      const b0 = document.getElementById('btn-base-0');
+      const b1 = document.getElementById('btn-base-1');
+      if (state.indexBase === 0) {
+        b0.className = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer bg-white text-indigo-700 shadow-sm';
+        b1.className = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+      } else {
+        b1.className = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer bg-white text-indigo-700 shadow-sm';
+        b0.className = 'px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+      }
+    }
+
+    function updatePresetStyles() {
+      PRESETS.forEach((_, idx) => {
+        const btn = document.getElementById(`preset-${idx}`);
+        if (idx === state.activePreset) {
+          btn.className = 'preset-btn text-left p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/40 shadow-sm transition-all cursor-pointer';
+        } else {
+          btn.className = 'preset-btn text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 transition-all cursor-pointer';
+        }
+      });
+    }
+
+    function setSpeed(key) {
+      state.speedKey = key;
+      ['slow', 'medium', 'fast'].forEach(k => {
+        const btn = document.getElementById(`spd-${k}`);
+        if (k === key) {
+          btn.className = 'speed-btn px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer bg-white text-indigo-700 shadow-sm';
+        } else {
+          btn.className = 'speed-btn px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+        }
+      });
+      if (state.isPlaying) {
+        stopPlay();
+        startPlay();
+      }
+    }
+
+    function nextStep() {
+      if (state.currentStep < state.steps.length - 1) {
+        state.currentStep++;
+        renderStep(true);
+      } else {
+        stopPlay();
+      }
+    }
+
+    function prevStep() {
+      stopPlay();
+      if (state.currentStep > 0) {
+        state.currentStep--;
+        renderStep(true);
+      }
+    }
+
+    function resetAnim() {
+      stopPlay();
+      state.currentStep = 0;
+      renderStep(true);
+    }
+
+    function togglePlay() {
+      if (state.isPlaying) {
+        stopPlay();
+      } else {
+        if (state.currentStep >= state.steps.length - 1) {
+          state.currentStep = 0;
+          renderStep(true);
+        }
+        startPlay();
+      }
+    }
+
+    function startPlay() {
+      state.isPlaying = true;
+      updatePlayBtn();
+      state.timerId = setInterval(() => {
+        if (state.currentStep < state.steps.length - 1) {
+          state.currentStep++;
+          renderStep(true);
+        } else {
+          stopPlay();
+        }
+      }, SPEEDS[state.speedKey]);
+    }
+
+    function stopPlay() {
+      state.isPlaying = false;
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      updatePlayBtn();
+    }
+
+    function updatePlayBtn() {
+      const btn = document.getElementById('btn-play');
+      const icon = document.getElementById('play-icon');
+      const text = document.getElementById('play-text');
+      if (state.isPlaying) {
+        btn.className = 'px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer min-w-[104px] flex items-center justify-center gap-1.5';
+        icon.textContent = '⏸';
+        text.textContent = '暂停';
+      } else {
+        btn.className = 'px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer min-w-[104px] flex items-center justify-center gap-1.5';
+        icon.textContent = '▶';
+        text.textContent = '自动播放';
+      }
+    }
+
+    // Keyboard shortcuts (ignored when typing inside inputs)
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stopPlay();
+        nextStep();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevStep();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    // Re-align stage geometry cleanly on screen resize
+    window.addEventListener('resize', () => {
+      const stageInner = document.getElementById('stage-inner');
+      const stepW = getStepPx();
+      const pad = getTrackPadPx();
+      const maxCols = Math.max(state.S.length + 2, state.t.length + 2);
+      stageInner.style.minWidth = `${maxCols * stepW + pad * 2}px`;
+      renderStep(false);
+    });
+
+    // Bootstrap on load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateBaseToggleStyles();
+      setSpeed('medium');
+      loadPreset(0);
+    });
+  </script>
+</body>
+</html>
