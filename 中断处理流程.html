@@ -1,0 +1,2789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>408 中断处理全流程交互实验室</title>
+  <style>
+    /* ==========================================================================
+       1. 设计系统与颜色语义（纯本地 CSS，零外部依赖，离线与 GitHub Pages 秒开）
+       ========================================================================== */
+    :root {
+      --bg-page: #f4f6fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #eef2f6;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+
+      /* 408 颜色语义严格统一 */
+      --user: #10b981;
+      --user-bg: #ecfdf5;
+      --user-border: #a7f3d0;
+      --user-dark: #047857;
+
+      --hw: #f59e0b;
+      --hw-bg: #fffbeb;
+      --hw-border: #fde68a;
+      --hw-dark: #b45309;
+
+      --sw: #3b82f6;
+      --sw-bg: #eff6ff;
+      --sw-border: #bfdbfe;
+      --sw-dark: #1d4ed8;
+
+      --alert: #ef4444;
+      --alert-bg: #fef2f2;
+      --alert-border: #fecaca;
+      --alert-dark: #b91c1c;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button { font-family: inherit; font-size: inherit; cursor: pointer; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: var(--bg-muted);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--sw-dark);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       2. 顶部导航与语义图例栏
+       ========================================================================== */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--bg-subtle);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-user { background: var(--user); }
+    .dot-hw { background: var(--hw); }
+    .dot-sw { background: var(--sw); }
+    .dot-alert { background: var(--alert); }
+
+    .btn-cheatsheet {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid #bfdbfe;
+      background: var(--sw-bg);
+      color: var(--sw-dark);
+      font-weight: 700;
+      font-size: 13px;
+      transition: all 0.16s ease;
+    }
+
+    .btn-cheatsheet:hover {
+      background: var(--sw);
+      color: #fff;
+      border-color: var(--sw);
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.28);
+    }
+
+    /* ==========================================================================
+       3. 主容器与场景切换栏
+       ========================================================================== */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .scene-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .scene-tab {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .scene-tab:hover {
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+    }
+
+    .scene-tab.active {
+      border-color: var(--sw);
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+
+    .scene-tag {
+      display: inline-block;
+      width: fit-content;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .tag-normal { background: var(--user-bg); color: var(--user-dark); }
+    .tag-exam { background: var(--alert-bg); color: var(--alert-dark); }
+    .tag-special { background: var(--hw-bg); color: var(--hw-dark); }
+    .tag-diff { background: var(--sw-bg); color: var(--sw-dark); }
+
+    .scene-name {
+      font-size: 12.8px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    /* ==========================================================================
+       4. 通用卡片样式
+       ========================================================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 10px 15px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .card-body {
+      padding: 14px 15px;
+    }
+
+    /* ==========================================================================
+       5. 步骤解说卡片（常驻显眼位置）
+       ========================================================================== */
+    .narration-card {
+      border-left: 5px solid var(--sw);
+      transition: border-color 0.25s ease;
+    }
+    .narration-card.actor-user { border-left-color: var(--user); }
+    .narration-card.actor-hw { border-left-color: var(--hw); }
+    .narration-card.actor-sw { border-left-color: var(--sw); }
+    .narration-card.actor-alert { border-left-color: var(--alert); }
+
+    .narration-inner {
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .narration-left {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .narration-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .actor-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .actor-badge.user { background: var(--user); }
+    .actor-badge.hw { background: var(--hw); }
+    .actor-badge.sw { background: var(--sw); }
+    .actor-badge.alert { background: var(--alert); }
+
+    .step-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .step-desc {
+      font-size: 13.5px;
+      color: var(--text-sub);
+      line-height: 1.65;
+    }
+
+    .exam-tip-box {
+      background: var(--hw-bg);
+      border: 1px solid var(--hw-border);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .exam-tip-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--hw-dark);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .exam-tip-text {
+      font-size: 12.8px;
+      color: #78350f;
+      line-height: 1.55;
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       6. 主画布网格（标准视图：CPU状态 + 向量寻址 + 内存指令与内核栈）
+       ========================================================================== */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* CPU 状态灯与 IF 开关 */
+    .cpu-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .mode-lamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      border: 1.5px solid transparent;
+      transition: all 0.25s ease;
+    }
+
+    .mode-lamp.user {
+      background: var(--user-bg);
+      color: var(--user-dark);
+      border-color: var(--user-border);
+    }
+
+    .mode-lamp.kernel {
+      background: var(--alert-bg);
+      color: var(--alert-dark);
+      border-color: var(--alert-border);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+    }
+
+    .lamp-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .mode-lamp.user .lamp-dot { background: var(--user); }
+    .mode-lamp.kernel .lamp-dot {
+      background: var(--alert);
+      animation: pulseDot 1.2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    .if-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 12.5px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      transition: all 0.2s ease;
+    }
+
+    .if-switch.on {
+      background: var(--user-bg);
+      border-color: var(--user-border);
+      color: var(--user-dark);
+    }
+
+    .if-switch.off {
+      background: var(--hw-bg);
+      border-color: var(--hw-border);
+      color: var(--hw-dark);
+    }
+
+    .switch-pill {
+      width: 30px;
+      height: 16px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      position: relative;
+      transition: background 0.2s;
+    }
+
+    .switch-pill::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+
+    .if-switch.on .switch-pill { background: var(--user); }
+    .if-switch.on .switch-pill::after { transform: translateX(14px); }
+    .if-switch.off .switch-pill { background: var(--hw); }
+
+    /* 关键寄存器网格 */
+    .reg-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .reg-box {
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.22s ease;
+    }
+
+    .reg-box.changed {
+      border-color: var(--hw);
+      background: var(--hw-bg);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    }
+
+    .reg-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .reg-val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    /* 5 段式指令周期进度条 */
+    .cycle-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .cycle-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .cycle-stage {
+      padding: 7px 4px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .cycle-stage.done {
+      background: var(--user-bg);
+      border-color: var(--user-border);
+      color: var(--user-dark);
+    }
+
+    .cycle-stage.active-user {
+      background: var(--user);
+      border-color: var(--user);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
+    }
+
+    .cycle-stage.active-hw {
+      background: var(--hw);
+      border-color: var(--hw);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.32);
+    }
+
+    .cycle-stage.active-alert {
+      background: var(--alert);
+      border-color: var(--alert);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35);
+    }
+
+    /* 中断信号与向量寻址链 */
+    .signal-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .sig-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .sig-badge.sig-active {
+      background: var(--alert-bg);
+      border-color: var(--alert);
+      color: var(--alert-dark);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+    }
+
+    .sig-badge.sig-blocked {
+      background: var(--hw-bg);
+      border-color: var(--hw);
+      color: var(--hw-dark);
+      border-style: dashed;
+    }
+
+    .sig-badge.sig-pass {
+      background: var(--user-bg);
+      border-color: var(--user);
+      color: var(--user-dark);
+    }
+
+    .vector-chain {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 0.7fr;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .v-node {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      text-align: center;
+      transition: all 0.25s ease;
+    }
+
+    .v-node.lit {
+      border-color: var(--hw);
+      background: var(--hw-bg);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    }
+
+    .v-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .v-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 2px;
+    }
+
+    .v-arrow {
+      font-size: 16px;
+      font-weight: 800;
+      color: #cbd5e1;
+      text-align: center;
+      transition: color 0.25s;
+    }
+
+    .v-arrow.lit {
+      color: var(--hw);
+      animation: arrowPulse 1s infinite;
+    }
+
+    @keyframes arrowPulse {
+      0%, 100% { transform: translateX(0); opacity: 1; }
+      50% { transform: translateX(3px); opacity: 0.6; }
+    }
+
+    /* 内存指令区 + 内核栈双栏 */
+    .mem-stack-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .code-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .code-group-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .code-list {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-subtle);
+    }
+
+    .code-line {
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #eef2f6;
+      color: var(--text-sub);
+      transition: all 0.2s ease;
+    }
+
+    .code-line:last-child { border-bottom: none; }
+
+    .code-ptr {
+      width: 14px;
+      font-weight: 800;
+      color: transparent;
+      flex-shrink: 0;
+    }
+
+    .code-addr {
+      color: var(--text-muted);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .code-line.active-user {
+      background: var(--user-bg);
+      color: var(--user-dark);
+      font-weight: 700;
+    }
+    .code-line.active-user .code-ptr { color: var(--user); }
+
+    .code-line.active-sw {
+      background: var(--sw-bg);
+      color: var(--sw-dark);
+      font-weight: 700;
+    }
+    .code-line.active-sw .code-ptr { color: var(--sw); }
+
+    .code-line.active-alert {
+      background: var(--alert-bg);
+      color: var(--alert-dark);
+      font-weight: 700;
+    }
+    .code-line.active-alert .code-ptr { color: var(--alert); }
+
+    /* 内核栈动画区 */
+    .stack-box {
+      border: 1.5px solid var(--border-strong);
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      background: #f8fafc;
+      min-height: 220px;
+      padding: 10px 8px 8px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 6px;
+      position: relative;
+    }
+
+    .stack-top-hint {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .stack-empty {
+      margin: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .stack-item {
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1.5px solid transparent;
+      animation: stackPush 0.25s ease-out;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    @keyframes stackPush {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .stack-item.s-hw {
+      background: var(--hw-bg);
+      border-color: var(--hw);
+      color: var(--hw-dark);
+    }
+
+    .stack-item.s-sw {
+      background: var(--sw-bg);
+      border-color: var(--sw);
+      color: var(--sw-dark);
+    }
+
+    .stack-item.s-user {
+      background: var(--user-bg);
+      border-color: var(--user);
+      color: var(--user-dark);
+    }
+
+    .stack-tag {
+      font-size: 10px;
+      opacity: 0.85;
+    }
+
+    /* ==========================================================================
+       7. 场景 2 专属扩展视图：中断屏蔽字表 + SVG 轨迹图
+       ========================================================================== */
+    .scene2-ext {
+      display: none;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 14px;
+    }
+
+    .scene2-ext.visible { display: grid; }
+
+    .mask-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+    .mask-table th, .mask-table td {
+      padding: 8px 6px;
+      border: 1px solid var(--border);
+    }
+
+    .mask-table th {
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-weight: 800;
+    }
+
+    .mask-table tr.row-active {
+      background: var(--sw-bg);
+      font-weight: 800;
+    }
+
+    .bit-cell {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .bit-1 { color: var(--alert-dark); }
+    .bit-0 { color: var(--user-dark); }
+
+    .bit-check {
+      background: var(--hw-bg) !important;
+      outline: 2.5px solid var(--hw);
+      outline-offset: -2px;
+    }
+
+    .mask-rule-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-sub);
+      background: var(--bg-subtle);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px dashed var(--border-strong);
+    }
+
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    #trace-svg {
+      width: 100%;
+      min-width: 460px;
+      height: auto;
+      display: block;
+    }
+
+    /* ==========================================================================
+       8. 场景 6 专属扩展视图：CALL vs 中断 同屏对照
+       ========================================================================== */
+    .scene6-ext {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .scene6-ext.visible { display: grid; }
+
+    .compare-col-head {
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .compare-col-head.call-head {
+      background: var(--user-bg);
+      color: var(--user-dark);
+      border-bottom: 1px solid var(--user-border);
+    }
+
+    .compare-col-head.int-head {
+      background: var(--hw-bg);
+      color: var(--hw-dark);
+      border-bottom: 1px solid var(--hw-border);
+    }
+
+    .compare-checklist {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chk-row {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .chk-row.lit-user {
+      background: var(--user-bg);
+      border-color: var(--user);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+    }
+
+    .chk-row.lit-hw {
+      background: var(--hw-bg);
+      border-color: var(--hw);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+    }
+
+    .chk-k {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .chk-v {
+      font-size: 12.8px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: right;
+    }
+
+    /* ==========================================================================
+       9. 底部播放控制栏与步骤里程碑条
+       ========================================================================== */
+    .controls-card {
+      padding: 13px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .controls-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 13px;
+      transition: all 0.15s ease;
+      min-height: 38px;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      border-color: var(--sw);
+      color: var(--sw-dark);
+      background: var(--sw-bg);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.primary {
+      background: var(--sw);
+      border-color: var(--sw);
+      color: #fff;
+      min-width: 108px;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
+    }
+
+    .ctrl-btn.primary:hover {
+      background: var(--sw-dark);
+      color: #fff;
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      padding: 4px 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .speed-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    .speed-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .speed-btn.active {
+      background: var(--sw);
+      color: #fff;
+    }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    .milestone-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .milestone-btn {
+      flex: 1 0 auto;
+      min-width: 82px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .milestone-btn:hover {
+      border-color: var(--sw);
+      background: #fff;
+    }
+
+    .milestone-btn.active {
+      border-color: var(--sw);
+      background: var(--sw-bg);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.16);
+    }
+
+    .milestone-btn.passed {
+      border-color: var(--user-border);
+      background: var(--user-bg);
+    }
+
+    .ms-num {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .ms-text {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 130px;
+    }
+
+    /* ==========================================================================
+       10. 408 考点速查表弹窗（Modal）
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-dialog {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 920px;
+      width: 100%;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-subtle);
+    }
+
+    .modal-head h2 {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 18px;
+      line-height: 1;
+      color: var(--text-sub);
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .cs-section h3 {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--sw-dark);
+      margin-bottom: 8px;
+    }
+
+    .cs-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .cs-table th, .cs-table td {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .cs-table th {
+      background: var(--bg-subtle);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       11. 响应式适配（平板 / Notein 浏览器 / 手机）
+       ========================================================================== */
+    @media (max-width: 1120px) {
+      .scene-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stage-grid, .scene2-ext, .scene6-ext, .narration-inner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .container { padding: 12px 12px 28px; }
+      .topbar-inner { padding: 10px 12px; }
+      .scene-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mem-stack-grid { grid-template-columns: 1fr; }
+      .vector-chain { grid-template-columns: 1fr; gap: 4px; }
+      .v-arrow { transform: rotate(90deg); }
+      .legend-bar { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">408 中断处理全流程交互实验室</div>
+          <div class="brand-sub">计组 × 操作系统跨科核心考点动画 · 离线单文件版</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="legend-bar" aria-label="颜色语义图例">
+          <span class="legend-pill"><span class="dot dot-user"></span>用户程序 (User)</span>
+          <span class="legend-pill"><span class="dot dot-hw"></span>CPU硬件 · 中断隐指令</span>
+          <span class="legend-pill"><span class="dot dot-sw"></span>OS软件 · ISR</span>
+          <span class="legend-pill"><span class="dot dot-alert"></span>异常/紧急/核心态</span>
+        </div>
+        <button class="btn-cheatsheet" id="btn-open-modal" type="button">📋 408 考点速查表</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 6 大场景切换栏 -->
+    <section class="scene-tabs" id="scene-tabs" aria-label="选择中断场景"></section>
+
+    <!-- 常驻步骤解说与 408 考点警示卡片 -->
+    <section class="card narration-card" id="narration-card">
+      <div class="narration-inner">
+        <div class="narration-left">
+          <div class="narration-meta">
+            <span class="actor-badge sw" id="actor-badge">操作系统软件 · ISR</span>
+            <span class="step-title" id="step-title">加载中...</span>
+          </div>
+          <div class="step-desc" id="step-desc"></div>
+        </div>
+        <div class="exam-tip-box">
+          <div class="exam-tip-label">⚡ 408 高频考点 / 避坑警示</div>
+          <div class="exam-tip-text" id="exam-tip-text"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 标准核心交互舞台（场景 1~5 显示，场景 6 切换为专属对照视图） -->
+    <section class="stage-grid" id="standard-stage">
+      <!-- 左列：CPU 状态卡片 + 中断控制与向量寻址链 -->
+      <div class="stage-col">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">🖥️ CPU 状态与当前指令周期</span>
+            <span style="font-size:11.5px; color:var(--text-muted); font-weight:600;" id="cpu-subtitle">单核 CPU 内部视图</span>
+          </div>
+          <div class="card-body">
+            <div class="cpu-status-row">
+              <div class="mode-lamp user" id="mode-lamp">
+                <span class="lamp-dot"></span>
+                <span id="mode-text">用户态 (User Mode)</span>
+              </div>
+              <div class="if-switch on" id="if-switch">
+                <span>中断允许触发器 IF</span>
+                <span class="switch-pill"></span>
+                <span id="if-text">IF = 1 (开中断)</span>
+              </div>
+            </div>
+
+            <div class="reg-grid">
+              <div class="reg-box" id="reg-pc">
+                <span class="reg-name">PC (程序计数器)</span>
+                <span class="reg-val" id="val-pc">0x1004</span>
+              </div>
+              <div class="reg-box" id="reg-psw">
+                <span class="reg-name">PSW (状态字)</span>
+                <span class="reg-val" id="val-psw">User | IF=1</span>
+              </div>
+              <div class="reg-box" id="reg-gp">
+                <span class="reg-name">通用寄存器 R0, R1</span>
+                <span class="reg-val" id="val-gp">R0=12, R1=34</span>
+              </div>
+              <div class="reg-box" id="reg-imr">
+                <span class="reg-name">IMR (中断屏蔽字)</span>
+                <span class="reg-val" id="val-imr">0 0 0</span>
+              </div>
+            </div>
+
+            <div class="cycle-label">
+              <span>当前指令周期 5 阶段（区分外中断末检 vs 异常中途打断）</span>
+              <span id="cycle-note" style="color:var(--sw-dark);"></span>
+            </div>
+            <div class="cycle-bar" id="cycle-bar">
+              <div class="cycle-stage" data-stage="1">1.取指 IF</div>
+              <div class="cycle-stage" data-stage="2">2.译码 ID</div>
+              <div class="cycle-stage" data-stage="3">3.执行 EX</div>
+              <div class="cycle-stage" data-stage="4">4.访存 MEM</div>
+              <div class="cycle-stage" data-stage="5">5.末检 INT?</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">📡 中断信号检测 & 向量寻址链</span>
+            <span style="font-size:11.5px; color:var(--text-muted); font-weight:600;">向量地址 = 存放地址的地址</span>
+          </div>
+          <div class="card-body">
+            <div class="signal-row" id="signal-row"></div>
+            <div class="vector-chain" id="vector-chain">
+              <div class="v-node" id="v-node-1">
+                <div class="v-title">① 中断类型号 n</div>
+                <div class="v-val" id="v-val-1">—</div>
+              </div>
+              <div class="v-arrow" id="v-arr-1">→</div>
+              <div class="v-node" id="v-node-2">
+                <div class="v-title">② 中断向量地址</div>
+                <div class="v-val" id="v-val-2">—</div>
+              </div>
+              <div class="v-arrow" id="v-arr-2">→</div>
+              <div class="v-node" id="v-node-3">
+                <div class="v-title">③ 中断向量(入口)</div>
+                <div class="v-val" id="v-val-3">—</div>
+              </div>
+              <div class="v-arrow" id="v-arr-3">→</div>
+              <div class="v-node" id="v-node-4">
+                <div class="v-title">送入</div>
+                <div class="v-val" id="v-val-4">PC</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右列：内存指令区 & 内核栈动态卡片 -->
+      <div class="stage-col">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">💾 内存指令区 & 内核栈 (Kernel Stack)</span>
+            <span style="font-size:11.5px; color:var(--hw-dark); font-weight:700;">橙色=硬件压栈 · 蓝色=软件压栈</span>
+          </div>
+          <div class="card-body">
+            <div class="mem-stack-grid">
+              <div class="code-panel" id="code-panel"></div>
+              <div>
+                <div class="stack-top-hint">↓ 栈顶 (SP 增长方向) ↓</div>
+                <div class="stack-box" id="stack-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 场景 2 专属扩展视图：中断屏蔽字表 + 实时 SVG 执行轨迹图 -->
+    <section class="scene2-ext" id="scene2-ext">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">🛡️ 中断屏蔽字表（408 统考标准）</span>
+          <span style="font-size:11.5px; color:var(--alert-dark); font-weight:700;">1=屏蔽 · 0=允许 · 1越多处理级越高</span>
+        </div>
+        <div class="card-body">
+          <table class="mask-table" id="mask-table">
+            <thead>
+              <tr>
+                <th>中断源</th>
+                <th>硬件响应级</th>
+                <th>软件处理级</th>
+                <th>屏蔽 A</th>
+                <th>屏蔽 B</th>
+                <th>屏蔽 C</th>
+                <th>1 的个数</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="mask-row-B">
+                <td><strong>中断 B</strong></td>
+                <td>第 2</td>
+                <td style="color:var(--alert-dark); font-weight:800;">最高 (第 1)</td>
+                <td class="bit-cell bit-1" id="m-B-A">1</td>
+                <td class="bit-cell bit-1" id="m-B-B">1</td>
+                <td class="bit-cell bit-1" id="m-B-C">1</td>
+                <td><strong>3 个 1</strong></td>
+              </tr>
+              <tr id="mask-row-C">
+                <td><strong>中断 C</strong></td>
+                <td>第 3</td>
+                <td style="color:var(--sw-dark); font-weight:800;">中等 (第 2)</td>
+                <td class="bit-cell bit-1" id="m-C-A">1</td>
+                <td class="bit-cell bit-0" id="m-C-B">0</td>
+                <td class="bit-cell bit-1" id="m-C-C">1</td>
+                <td><strong>2 个 1</strong></td>
+              </tr>
+              <tr id="mask-row-A">
+                <td><strong>中断 A</strong></td>
+                <td>第 1</td>
+                <td style="color:var(--user-dark); font-weight:800;">最低 (第 3)</td>
+                <td class="bit-cell bit-1" id="m-A-A">1</td>
+                <td class="bit-cell bit-0" id="m-A-B">0</td>
+                <td class="bit-cell bit-0" id="m-A-C">0</td>
+                <td><strong>1 个 1</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="mask-rule-note">
+            <strong>核心法则：</strong>硬件排队决定同时到达时<strong>谁先响应（A &gt; B &gt; C）</strong>；屏蔽字决定<strong>谁先处理完毕（B &gt; C &gt; A）</strong>。某位为 <code>0</code> 表示允许该源打断自己，为 <code>1</code> 表示禁止。
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">📈 实时执行轨迹图（408 大题标准阶梯图）</span>
+          <span style="font-size:11.5px; color:var(--sw-dark); font-weight:700;">完结顺序：B → C → A</span>
+        </div>
+        <div class="card-body">
+          <div class="svg-wrap">
+            <svg id="trace-svg" viewBox="0 0 620 220" role="img" aria-label="多重中断执行轨迹图"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 场景 6 专属扩展视图：CALL vs 中断 同屏对照 -->
+    <section class="scene6-ext" id="scene6-ext">
+      <div class="card">
+        <div class="compare-col-head call-head">
+          <span>🟢 子程序调用（CALL / RET）</span>
+          <span style="font-size:12px;">用户态 · 用户栈</span>
+        </div>
+        <div class="compare-checklist" id="compare-call-list"></div>
+      </div>
+      <div class="card">
+        <div class="compare-col-head int-head">
+          <span>🟠 外部中断响应（INTR / IRET）</span>
+          <span style="font-size:12px;">切核心态 · 内核栈</span>
+        </div>
+        <div class="compare-checklist" id="compare-int-list"></div>
+      </div>
+    </section>
+
+    <!-- 底部播放控制栏与步骤里程碑条 -->
+    <section class="card controls-card">
+      <div class="controls-top">
+        <div class="btn-group">
+          <button class="ctrl-btn" id="btn-prev" type="button">← 上一步</button>
+          <button class="ctrl-btn primary" id="btn-play" type="button">▶ 播放</button>
+          <button class="ctrl-btn" id="btn-next" type="button">下一步 →</button>
+          <button class="ctrl-btn" id="btn-reset" type="button">↺ 重置</button>
+        </div>
+
+        <div class="btn-group">
+          <div class="speed-group" aria-label="倍速切换">
+            <span class="speed-label">倍速</span>
+            <button class="speed-btn" data-speed="0.7" type="button">0.7x</button>
+            <button class="speed-btn active" data-speed="1" type="button">1x</button>
+            <button class="speed-btn" data-speed="1.5" type="button">1.5x</button>
+            <button class="speed-btn" data-speed="2" type="button">2x</button>
+          </div>
+          <span class="step-counter" id="step-counter">第 1 / 10 步</span>
+        </div>
+      </div>
+
+      <div class="milestone-bar" id="milestone-bar" aria-label="步骤里程碑导航"></div>
+    </section>
+  </main>
+
+  <!-- 408 考点速查表弹窗 -->
+  <div class="modal-backdrop" id="cheatsheet-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="modal-title">📋 408 中断核心考点速查表</h2>
+        <button class="modal-close" id="btn-close-modal" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="cs-section">
+          <h3>1. 中断与异常分类对照</h3>
+          <table class="cs-table">
+            <thead>
+              <tr><th>大类</th><th>子类</th><th>典型例子</th><th>响应时机</th><th>受 IF=0 屏蔽？</th><th>返回地址</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>外中断</td><td>可屏蔽 INTR</td><td>I/O 完成、时钟、DMA 结束</td><td>指令末尾</td><td><strong>是（可屏蔽）</strong></td><td>下一条指令</td></tr>
+              <tr><td>外中断</td><td>不可屏蔽 NMI</td><td>电源掉电、内存校验错</td><td>指令末尾</td><td>否</td><td>视故障而定</td></tr>
+              <tr><td>内中断(异常)</td><td>陷阱 Trap</td><td>系统调用 <code>SYSCALL</code>、断点</td><td>指令中途</td><td>否</td><td>下一条指令</td></tr>
+              <tr><td>内中断(异常)</td><td>故障 Fault</td><td><strong>缺页异常</strong>、除 0、非法操作码</td><td>指令中途</td><td>否</td><td><strong>当前指令(重执)</strong></td></tr>
+              <tr><td>内中断(异常)</td><td>终止 Abort</td><td>硬件致命错误、控制器错</td><td>指令中途</td><td>否</td><td>不返回(终止)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cs-section">
+          <h3>2. 软硬件严格分工（必考）</h3>
+          <table class="cs-table">
+            <thead>
+              <tr><th>执行主体</th><th>核心动作</th><th>408 必记细节</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>CPU 硬件（中断隐指令）</strong></td><td>① 关中断 (IF=0) → ② 保存 PC、PSW 入内核栈并切核心态 → ③ 向量法引出 ISR 送入 PC</td><td>中断隐指令<strong>不是机器指令</strong>，指令集里查不到；向量地址 = 存放入口地址的地址</td></tr>
+              <tr><td><strong>OS 软件（ISR 服务程序）</strong></td><td>④ 保存现场（通用寄存器 + 原屏蔽字）→ [多重中断开中断] → ⑤ 执行服务 → [关中断] → ⑥ 恢复现场 → ⑦ 开中断 + <code>IRET</code> 返回</td><td><code>IRET</code> 是特权指令；多核 CPU 关中断不能实现互斥</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cs-section">
+          <h3>3. 屏蔽字法则 & CALL vs 中断</h3>
+          <table class="cs-table">
+            <thead>
+              <tr><th>对比项</th><th>核心结论</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>屏蔽字法则</strong></td><td><code>1</code>=屏蔽（禁止打断），<code>0</code>=允许打断；自己位必为 <code>1</code>；<strong>1 的个数越多，处理优先级越高</strong>。</td></tr>
+              <tr><td><strong>CALL vs 中断</strong></td><td><code>CALL</code> 同步预设、保持用户态/用户栈、<strong>仅压 PC</strong>、直接寻址；中断异步随机、切核心态/内核栈、<strong>压 PC+PSW</strong>、向量间接寻址。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ==========================================================================
+         1. 6 大场景的精确脚本数据
+         ========================================================================== */
+      const SCENES = [
+        /* -------------------- 场景 1：单重可屏蔽外中断 INTR -------------------- */
+        {
+          id: 's1',
+          tag: '普通例子',
+          tagClass: 'tag-normal',
+          name: '1. 单重可屏蔽外中断 (INTR)',
+          codeGroups: [
+            {
+              label: '用户主程序 (User Mode)',
+              lines: [
+                { addr: '0x1000', text: 'ADD R0, R1' },
+                { addr: '0x1004', text: 'SUB R0, #5   ; 当前执行' },
+                { addr: '0x1008', text: 'MUL R1, R0   ; 下一条(断点)' },
+                { addr: '0x100C', text: 'STORE [0x3000], R1' }
+              ]
+            },
+            {
+              label: '内核中断服务程序 ISR_IO (Kernel Mode)',
+              lines: [
+                { addr: '0x9000', text: 'PUSH R0, R1  ; 软件保存现场' },
+                { addr: '0x9004', text: 'IN R0, DEV   ; 搬运 I/O 数据' },
+                { addr: '0x9008', text: 'POP R1, R0   ; 软件恢复现场' },
+                { addr: '0x900C', text: 'STI; IRET    ; 开中断并返回' }
+              ]
+            }
+          ],
+          steps: [
+            {
+              short: '外设发INTR',
+              actor: 'user',
+              actorText: '用户程序',
+              title: '1. 主程序执行 0x1004 期间，外设发出 INTR=1',
+              desc: 'CPU 正在用户态执行 <code>0x1004: SUB R0, #5</code> 的 <strong>EX（执行）阶段</strong>，此时磁盘 I/O 完成发出可屏蔽中断信号 <code>INTR=1</code>。CPU 不会中途打断当前指令，而是继续把本条指令执行完。',
+              tip: '外中断是异步事件，CPU 绝不在指令执行中途响应，必须等到当前指令周期的末尾统一检测。',
+              mode: 'user', ifFlag: 1, pc: '0x1004', psw: 'User | IF=1', gp: 'R0=12, R1=34', imr: '0 0 0',
+              stage: 3, stageStyle: 'active-user', cycleNote: 'EX 阶段：忽略外中断，继续执行',
+              signals: [{ text: 'INTR = 1 (等待末检)', cls: 'sig-active' }, { text: 'IF = 1 (允许)', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1004', cls: 'active-user' },
+              stack: []
+            },
+            {
+              short: '指令末检测',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 中断隐指令',
+              title: '2. 指令末尾检测：满足外中断响应的 3 大硬条件',
+              desc: '<code>0x1004</code> 执行完毕（PC 已自增指向下一条 <code>0x1008</code>），进入阶段 5（指令末中断检测）：① 有请求 <code>INTR=1</code>；② 开中断 <code>IF=1</code>；③ 当前指令已结束。硬件决定立刻响应中断！',
+              tip: '牢记外中断响应的 3 个硬条件：有中断请求 + CPU 处于开中断状态 (IF=1) + 当前指令执行完毕。',
+              mode: 'user', ifFlag: 1, pc: '0x1008', psw: 'User | IF=1', gp: 'R0=7, R1=34', imr: '0 0 0', changed: ['pc', 'gp'],
+              stage: 5, stageStyle: 'active-hw', cycleNote: '阶段 5：检测到 INTR=1 && IF=1！',
+              signals: [{ text: 'INTR = 1 (响应!)', cls: 'sig-active' }, { text: 'IF = 1 (放行)', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1004', cls: 'active-user' },
+              stack: []
+            },
+            {
+              short: '硬件关中断',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 中断隐指令',
+              title: '3. [硬件·中断隐指令] 第一步：关中断 (IF ← 0)',
+              desc: '进入硬件自动执行的<strong>中断隐指令</strong>流程。硬件首先将中断允许触发器置为 <code>IF = 0</code>（关中断），防止在保存断点 PC 和 PSW 的脆弱瞬间被新中断冲毁。',
+              tip: '高频考点：中断隐指令不是一条真实的机器指令，在指令系统里查不到，它是 CPU 硬件自动完成的一串微操作。',
+              mode: 'user', ifFlag: 0, pc: '0x1008', psw: 'User | IF=0', gp: 'R0=7, R1=34', imr: '0 0 0', changed: ['psw'],
+              stage: 5, stageStyle: 'active-hw', cycleNote: '硬件隐指令：关中断保护',
+              signals: [{ text: '硬件自动置 IF=0', cls: 'sig-blocked' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: null,
+              stack: []
+            },
+            {
+              short: '硬件压PC/PSW',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 中断隐指令',
+              title: '4. [硬件·中断隐指令] 第二步：保存断点与状态，切核心态',
+              desc: '硬件自动将 CPU 从<strong>用户态切换为核心态</strong>（并切至内核栈），将断点 <code>PC = 0x1008</code>（下一条指令地址）和旧 <code>PSW</code> 压入内核栈。',
+              tip: '软硬件分工铁律：硬件只保存断点 PC 和 PSW（不保存通用寄存器），并且用户态→核心态的唯一入口就是中断/异常！',
+              mode: 'kernel', ifFlag: 0, pc: '0x1008', psw: 'Kernel | IF=0', gp: 'R0=7, R1=34', imr: '0 0 0', changed: ['psw'],
+              stage: 5, stageStyle: 'active-hw', cycleNote: '硬件隐指令：切核心态 + 压栈',
+              signals: [{ text: '已切换至 Kernel Mode', cls: 'sig-active' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: null,
+              stack: [{ type: 's-hw', tag: '[硬件压栈]', text: 'PC=0x1008 (下条) + PSW(User)' }]
+            },
+            {
+              short: '向量法寻址',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 中断隐指令',
+              title: '5. [硬件·中断隐指令] 第三步：中断向量法 3 步引出 ISR',
+              desc: '硬件读取外设送来的中断类型号 <code>n = 0x20</code> → 查向量表得中断向量地址 <code>0x0080</code>（丰巢柜门号）→ 取出里面存放的中断向量 <code>0x9000</code>（ISR_IO 入口地址）→ 送入 <code>PC</code>！',
+              tip: '区分易混三概念：中断向量 = ISR 入口地址；中断向量地址 = 存放中断向量的内存地址（地址的地址）。',
+              mode: 'kernel', ifFlag: 0, pc: '0x9000', psw: 'Kernel | IF=0', gp: 'R0=7, R1=34', imr: '0 0 0', changed: ['pc'],
+              stage: 5, stageStyle: 'active-hw', cycleNote: '硬件隐指令：向量寻址 → PC=0x9000',
+              signals: [{ text: '向量寻址完成 → 跳转 ISR_IO', cls: 'sig-pass' }],
+              vec: { lit: 4, v1: 'n = 0x20', v2: '0x0080', v3: '0x9000' },
+              activeCode: { addr: '0x9000', cls: 'active-sw' },
+              stack: [{ type: 's-hw', tag: '[硬件压栈]', text: 'PC=0x1008 (下条) + PSW(User)' }]
+            },
+            {
+              short: '软件保现场',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '6. [软件·ISR] 保存现场：将通用寄存器 R0, R1 压入内核栈',
+              desc: '正式进入操作系统编写的 <code>ISR_IO</code>。由于服务程序马上要使用 <code>R0</code> 搬运数据，软件第一件事就是执行 <code>PUSH R0, R1</code>，保护主程序的现场不被覆盖。',
+              tip: '必考分工：通用寄存器（现场）由操作系统软件（ISR）负责保存和恢复，不是硬件隐指令干的！',
+              mode: 'kernel', ifFlag: 0, pc: '0x9000', psw: 'Kernel | IF=0', gp: 'R0=7, R1=34', imr: '0 0 0',
+              stage: 3, stageStyle: 'active-hw', cycleNote: '执行内核指令：保存现场',
+              signals: [{ text: '单重中断：全程保持 IF=0', cls: 'sig-blocked' }],
+              vec: { lit: 0, v1: 'n = 0x20', v2: '0x0080', v3: '0x9000' },
+              activeCode: { addr: '0x9000', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[硬件压栈]', text: 'PC=0x1008 (下条) + PSW(User)' },
+                { type: 's-sw', tag: '[软件压栈]', text: '现场：R0=7, R1=34' }
+              ]
+            },
+            {
+              short: '执行I/O服务',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '7. [软件·ISR] 执行中断服务主体（全程关中断，不可嵌套）',
+              desc: '执行 <code>0x9004: IN R0, DEV</code> 将外设缓冲寄存器的数据读入 <code>R0</code>（R0 被改写为 <code>0xFF</code>）。因为这是单重中断，全程保持 <code>IF=0</code>，不响应其他可屏蔽中断。',
+              tip: '单重中断 vs 多重中断核心区别：单重中断在执行服务主体期间一直关中断，绝不允许嵌套。',
+              mode: 'kernel', ifFlag: 0, pc: '0x9004', psw: 'Kernel | IF=0', gp: 'R0=0xFF, R1=34', imr: '0 0 0', changed: ['pc', 'gp'],
+              stage: 3, stageStyle: 'active-hw', cycleNote: '执行 I/O 搬运主体',
+              signals: [{ text: 'IF=0 (单重中断不嵌套)', cls: 'sig-blocked' }],
+              vec: { lit: 0, v1: 'n = 0x20', v2: '0x0080', v3: '0x9000' },
+              activeCode: { addr: '0x9004', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[硬件压栈]', text: 'PC=0x1008 (下条) + PSW(User)' },
+                { type: 's-sw', tag: '[软件压栈]', text: '现场：R0=7, R1=34' }
+              ]
+            },
+            {
+              short: '软件恢现场',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '8. [软件·ISR] 恢复现场：弹出 R0, R1',
+              desc: 'I/O 数据处理完毕，软件执行 <code>0x9008: POP R1, R0</code>，从内核栈弹回主程序原本的通用寄存器值 <code>R0=7, R1=34</code>。',
+              tip: '栈遵循后进先出 (LIFO)：软件先恢复自己的现场，最后再由 IRET 弹出硬件压入的 PC 和 PSW。',
+              mode: 'kernel', ifFlag: 0, pc: '0x9008', psw: 'Kernel | IF=0', gp: 'R0=7, R1=34', imr: '0 0 0', changed: ['pc', 'gp'],
+              stage: 3, stageStyle: 'active-hw', cycleNote: '弹出通用寄存器现场',
+              signals: [{ text: '正在恢复现场', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: 'n = 0x20', v2: '0x0080', v3: '0x9000' },
+              activeCode: { addr: '0x9008', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[硬件压栈]', text: 'PC=0x1008 (下条) + PSW(User)' }
+              ]
+            },
+            {
+              short: '开中断+IRET',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '9. [软件·ISR] 开中断并执行特权指令 IRET 中断返回',
+              desc: '执行 <code>0x900C: STI; IRET</code>：打开中断 (<code>IF=1</code>)，<code>IRET</code> 自动从内核栈弹出 <code>PSW</code>（切回用户态）和断点 <code>PC=0x1008</code>。',
+              tip: '核心态 → 用户态的唯一方式：由操作系统执行修改 PSW 的特权指令（如 IRET）。',
+              mode: 'user', ifFlag: 1, pc: '0x1008', psw: 'User | IF=1', gp: 'R0=7, R1=34', imr: '0 0 0', changed: ['pc', 'psw'],
+              stage: 5, stageStyle: 'active-user', cycleNote: 'IRET 弹出 PC+PSW，切回用户态',
+              signals: [{ text: '已切回 User Mode，IF=1', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x900C', cls: 'active-sw' },
+              stack: []
+            },
+            {
+              short: '续执下一条',
+              actor: 'user',
+              actorText: '用户程序',
+              title: '10. 返回主程序，无缝继续执行下一条指令 0x1008',
+              desc: 'CPU 回到用户态，现场完好无损，从 <code>0x1008: MUL R1, R0</code> 继续执行主程序，仿佛什么都没发生过。',
+              tip: '外中断返回后执行的是【下一条】指令（0x1008），这与缺页异常返回重执【当前】指令形成鲜明对比。',
+              mode: 'user', ifFlag: 1, pc: '0x1008', psw: 'User | IF=1', gp: 'R0=7, R1=34', imr: '0 0 0',
+              stage: 1, stageStyle: 'active-user', cycleNote: '取指 0x1008，恢复正常运行',
+              signals: [{ text: '无挂起中断', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1008', cls: 'active-user' },
+              stack: []
+            }
+          ]
+        },
+
+        /* -------------------- 场景 2：多重中断嵌套与屏蔽字 -------------------- */
+        {
+          id: 's2',
+          tag: '高频大题',
+          tagClass: 'tag-exam',
+          name: '2. 多重中断与屏蔽字嵌套',
+          isScene2: true,
+          codeGroups: [
+            {
+              label: '多级嵌套代码区（硬件响应 A>B>C · 软件处理 B>C>A）',
+              lines: [
+                { addr: 'Main', text: '主程序运行 (原屏蔽字 000)' },
+                { addr: 'ISR_A', text: '保现场/IMR → 设100 → 开中断 → A主体' },
+                { addr: 'ISR_C', text: '保现场/IMR → 设101 → 开中断 → C主体' },
+                { addr: 'ISR_B', text: '保现场/IMR → 设111 → 开中断 → B主体' }
+              ]
+            }
+          ],
+          steps: [
+            {
+              short: 'A与C同时到',
+              actor: 'user',
+              actorText: '用户程序',
+              title: '1. 主程序运行中，中断 A 与 C 同时发出请求',
+              desc: '主程序正在运行（<code>IF=1</code>，屏蔽字 <code>0 0 0</code>）。t=1 时刻，外设 <strong>A</strong> 与 <strong>C</strong> 同时发出中断请求！硬件排队器按<strong>硬件响应优先级 A &gt; B &gt; C</strong> 裁决：先响应 <strong>A</strong>，C 在门外排队等待。',
+              tip: '区分两大优先级：硬件排队决定同时到达时【谁先响应 (A>B>C)】；屏蔽字决定【谁先处理完 (B>C>A)】！',
+              mode: 'user', ifFlag: 1, pc: 'Main', psw: 'User | IF=1', gp: '主程序现场', imr: '0 0 0',
+              stage: 5, stageStyle: 'active-hw', cycleNote: 'A, C 同时到达 → 硬件选 A',
+              signals: [{ text: 'A=1 (硬件优先响应)', cls: 'sig-active' }, { text: 'C=1 (排队等待)', cls: 'sig-blocked' }],
+              vec: { lit: 0, v1: 'A', v2: 'Vec_A', v3: 'ISR_A' },
+              activeCode: { addr: 'Main', cls: 'active-user' },
+              stack: [],
+              maskRow: null, maskCheck: null, traceStep: 1
+            },
+            {
+              short: '响应A进ISR_A',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 中断隐指令',
+              title: '2. 硬件响应 A：关中断、压栈断点并跳转 ISR_A',
+              desc: 'CPU 硬件执行中断隐指令：关中断 (<code>IF=0</code>)，保存主程序断点与 PSW 入内核栈，切核心态并跳转至 <code>ISR_A</code>。此时 C 仍在等待（因 <code>IF=0</code>）。',
+              tip: '无论单重还是多重中断，进入 ISR 的前奏都必须由硬件先关中断，确保保存现场和修改屏蔽字不被打断。',
+              mode: 'kernel', ifFlag: 0, pc: 'ISR_A', psw: 'Kernel | IF=0', gp: '主程序现场', imr: '0 0 0', changed: ['pc', 'psw'],
+              stage: 5, stageStyle: 'active-hw', cycleNote: '硬件隐指令响应 A',
+              signals: [{ text: '响应 A (IF=0)', cls: 'sig-active' }, { text: 'C=1 (等待中)', cls: 'sig-blocked' }],
+              vec: { lit: 4, v1: 'A', v2: 'Vec_A', v3: 'ISR_A' },
+              activeCode: { addr: 'ISR_A', cls: 'active-sw' },
+              stack: [{ type: 's-hw', tag: '[A硬件压栈]', text: 'Main 断点 + PSW' }],
+              maskRow: 'A', maskCheck: null, traceStep: 2
+            },
+            {
+              short: 'A设屏蔽开中断',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '3. ISR_A 保存现场与旧屏蔽字 000，设新屏蔽字 100 并【开中断】',
+              desc: '<code>ISR_A</code> 软件压栈保存现场和原屏蔽字 <code>000</code>，将 A 的屏蔽字 <code>1 0 0</code> 写入 IMR（1个1，最低处理级，允许 B、C 打断），随后执行多重中断的关键一步：<strong>开中断 (IF=1)</strong>！',
+              tip: '多重中断必考动作：软件保存完现场与新屏蔽字之后，必须立刻【开中断】，才能允许更高处理级的中断嵌套！',
+              mode: 'kernel', ifFlag: 1, pc: 'ISR_A', psw: 'Kernel | IF=1', gp: 'ISR_A 运行', imr: '1 0 0', changed: ['imr', 'psw'],
+              stage: 3, stageStyle: 'active-hw', cycleNote: 'A 设 IMR=100 并开中断',
+              signals: [{ text: 'IMR=100 (C位=0 允许!)', cls: 'sig-pass' }, { text: 'C=1 准备抢占!', cls: 'sig-active' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: 'ISR_A', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[A硬件压栈]', text: 'Main 断点 + PSW' },
+                { type: 's-sw', tag: '[A软件压栈]', text: '现场 + 旧IMR(000)' }
+              ],
+              maskRow: 'A', maskCheck: 'm-A-C', traceStep: 3
+            },
+            {
+              short: 'C立刻抢占A',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 中断隐指令',
+              title: '4. 刚开中断，等待中的 C 查屏蔽字 C位=0 → C 立刻抢占 A！',
+              desc: 'A 刚打开中断，硬件检测到挂起的 C 请求，且 A 的屏蔽字中 C 位为 <code>0</code>（允许打断）。于是 <strong>C 立刻抢占 A</strong>（A 主体甚至还没来得及跑完）！硬件关中断、压入 A 的断点并跳转 <code>ISR_C</code>。',
+              tip: '408 经典大题现象：A 先被硬件响应，但因 A 的处理优先级低于 C，A 一开中断就立刻被 C 抢占，形成第 2 层嵌套！',
+              mode: 'kernel', ifFlag: 0, pc: 'ISR_C', psw: 'Kernel | IF=0', gp: 'ISR_A 暂停', imr: '1 0 0', changed: ['pc', 'psw'],
+              stage: 5, stageStyle: 'active-alert', cycleNote: 'C 抢占 A！第 2 层嵌套',
+              signals: [{ text: 'C 抢占 A 成功!', cls: 'sig-active' }],
+              vec: { lit: 4, v1: 'C', v2: 'Vec_C', v3: 'ISR_C' },
+              activeCode: { addr: 'ISR_C', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[A硬件压栈]', text: 'Main 断点 + PSW' },
+                { type: 's-sw', tag: '[A软件压栈]', text: '现场 + 旧IMR(000)' },
+                { type: 's-hw', tag: '[C硬件压栈]', text: 'ISR_A 断点 + PSW' }
+              ],
+              maskRow: 'C', maskCheck: null, traceStep: 4
+            },
+            {
+              short: 'C设101跑前半',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '5. ISR_C 压栈旧屏蔽字 100，设新屏蔽字 101，开中断执行 C 前半段',
+              desc: '<code>ISR_C</code> 保存现场与旧屏蔽字 <code>100</code>，写入 C 的屏蔽字 <code>1 0 1</code>（2个1：屏蔽 A 和自己，仅 B 位为 <code>0</code> 允许 B 打断），随后开中断开始执行 C 的服务主体前半段。',
+              tip: '屏蔽字规律：自己对应的位必为 1（不能自己打断自己）；1 的个数越多，处理优先级越高。',
+              mode: 'kernel', ifFlag: 1, pc: 'ISR_C', psw: 'Kernel | IF=1', gp: 'ISR_C 执行中', imr: '1 0 1', changed: ['imr', 'psw'],
+              stage: 3, stageStyle: 'active-hw', cycleNote: 'C 设 IMR=101，执行主体',
+              signals: [{ text: 'IMR=101 (仅允许 B 打断)', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: 'ISR_C', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[A硬件压栈]', text: 'Main 断点 + PSW' },
+                { type: 's-sw', tag: '[A软件压栈]', text: '现场 + 旧IMR(000)' },
+                { type: 's-hw', tag: '[C硬件压栈]', text: 'ISR_A 断点 + PSW' },
+                { type: 's-sw', tag: '[C软件压栈]', text: '现场 + 旧IMR(100)' }
+              ],
+              maskRow: 'C', maskCheck: null, traceStep: 5
+            },
+            {
+              short: 'B到达抢占C',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 中断隐指令',
+              title: '6. 中断 B 到达！查 C 屏蔽字 B位=0 → B 抢占 C（第 3 层嵌套）',
+              desc: 'C 运行中途，最高处理级的 <strong>B</strong> 到达。检查当前屏蔽字 <code>1 0 1</code> 的 B 位为 <code>0</code>（允许打断），硬件立刻关中断、压入 C 的断点并跳转 <code>ISR_B</code>！',
+              tip: '此时内核栈中已经堆叠了 3 层嵌套栈帧（Main → A → C），全靠内核栈的 LIFO 特性保证逐层精确返回。',
+              mode: 'kernel', ifFlag: 0, pc: 'ISR_B', psw: 'Kernel | IF=0', gp: 'ISR_C 暂停', imr: '1 0 1', changed: ['pc', 'psw'],
+              stage: 5, stageStyle: 'active-alert', cycleNote: 'B 抢占 C！第 3 层嵌套',
+              signals: [{ text: 'B=1 查 C 的 B位=0 → 抢占!', cls: 'sig-active' }],
+              vec: { lit: 4, v1: 'B', v2: 'Vec_B', v3: 'ISR_B' },
+              activeCode: { addr: 'ISR_B', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[A硬件压栈]', text: 'Main 断点 + PSW' },
+                { type: 's-sw', tag: '[A软件压栈]', text: '现场 + 旧IMR(000)' },
+                { type: 's-hw', tag: '[C硬件压栈]', text: 'ISR_A 断点 + PSW' },
+                { type: 's-sw', tag: '[C软件压栈]', text: '现场 + 旧IMR(100)' },
+                { type: 's-hw', tag: '[B硬件压栈]', text: 'ISR_C 断点 + PSW' }
+              ],
+              maskRow: 'C', maskCheck: 'm-C-B', traceStep: 6
+            },
+            {
+              short: 'B设111跑完',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '7. ISR_B 写入屏蔽字 111（全1最高级），不受打断一口气执行完！',
+              desc: '<code>ISR_B</code> 保存现场与旧屏蔽字 <code>101</code>，写入屏蔽字 <code>1 1 1</code>（3 个 1，禁止任何中断打断），开中断并一口气执行完整个 B 服务程序！<strong>B 第 1 个处理完毕</strong>。',
+              tip: '最高处理优先级的中断源，其屏蔽字必然全为 1，即使开了中断也没有任何其他中断源能抢占它。',
+              mode: 'kernel', ifFlag: 1, pc: 'ISR_B', psw: 'Kernel | IF=1', gp: 'ISR_B 执行完毕', imr: '1 1 1', changed: ['imr', 'psw'],
+              stage: 3, stageStyle: 'active-hw', cycleNote: 'B(111) 最高级，完整执行完毕',
+              signals: [{ text: 'IMR=111 (全屏蔽，无人可打断)', cls: 'sig-blocked' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: 'ISR_B', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[A硬件压栈]', text: 'Main 断点 + PSW' },
+                { type: 's-sw', tag: '[A软件压栈]', text: '现场 + 旧IMR(000)' },
+                { type: 's-hw', tag: '[C硬件压栈]', text: 'ISR_A 断点 + PSW' },
+                { type: 's-sw', tag: '[C软件压栈]', text: '现场 + 旧IMR(100)' },
+                { type: 's-hw', tag: '[B硬件压栈]', text: 'ISR_C 断点 + PSW' },
+                { type: 's-sw', tag: '[B软件压栈]', text: '现场 + 旧IMR(101)' }
+              ],
+              maskRow: 'B', maskCheck: null, traceStep: 7
+            },
+            {
+              short: 'B关中断返回C',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '8. B 关中断 → 恢复现场与旧屏蔽字 101 → 开中断 IRET 返回 C',
+              desc: 'B 执行完毕后，先<strong>关中断</strong>（保护恢复过程），弹出 B 的现场与旧屏蔽字 <code>101</code> 写回 IMR，再开中断执行 <code>IRET</code> 弹出 C 的断点，回到 <code>ISR_C</code>！',
+              tip: '多重中断收尾三连：关中断 → 恢复现场与旧屏蔽字 → 开中断并返回（避免恢复一半被抢占导致栈错乱）。',
+              mode: 'kernel', ifFlag: 1, pc: 'ISR_C', psw: 'Kernel | IF=1', gp: 'ISR_C 恢复', imr: '1 0 1', changed: ['pc', 'imr'],
+              stage: 5, stageStyle: 'active-hw', cycleNote: 'B 完毕，返回 C',
+              signals: [{ text: '完结顺序：B (第1)', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: 'ISR_C', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[A硬件压栈]', text: 'Main 断点 + PSW' },
+                { type: 's-sw', tag: '[A软件压栈]', text: '现场 + 旧IMR(000)' },
+                { type: 's-hw', tag: '[C硬件压栈]', text: 'ISR_A 断点 + PSW' },
+                { type: 's-sw', tag: '[C软件压栈]', text: '现场 + 旧IMR(100)' }
+              ],
+              maskRow: 'C', maskCheck: null, traceStep: 8
+            },
+            {
+              short: 'C跑完返回A',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '9. C 跑完剩余部分 → 关中断恢复旧屏蔽字 100 → 返回 A',
+              desc: '<code>ISR_C</code> 继续执行完后半段（<strong>C 第 2 个处理完毕</strong>），随后关中断、恢复现场与旧屏蔽字 <code>100</code>，开中断执行 <code>IRET</code> 弹出 A 的断点，回到 <code>ISR_A</code>。',
+              tip: '此时完结顺序已明确呈现：B → C，接下来轮到最早响应却最后干完的 A。',
+              mode: 'kernel', ifFlag: 1, pc: 'ISR_A', psw: 'Kernel | IF=1', gp: 'ISR_A 恢复', imr: '1 0 0', changed: ['pc', 'imr'],
+              stage: 5, stageStyle: 'active-hw', cycleNote: 'C 完毕，返回 A',
+              signals: [{ text: '完结顺序：B → C', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: 'ISR_A', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[A硬件压栈]', text: 'Main 断点 + PSW' },
+                { type: 's-sw', tag: '[A软件压栈]', text: '现场 + 旧IMR(000)' }
+              ],
+              maskRow: 'A', maskCheck: null, traceStep: 9
+            },
+            {
+              short: 'A跑完主主体',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '10. ISR_A 执行完自己的服务主体',
+              desc: '在 B 和 C 都彻底处理完毕后，处理优先级最低的 <code>ISR_A</code> 终于把自己的服务主体执行完毕（<strong>A 第 3 个处理完毕</strong>）。',
+              tip: '大题验算必看：响应顺序（A → C → B）与处理完毕顺序（B → C → A）完全不同！',
+              mode: 'kernel', ifFlag: 1, pc: 'ISR_A', psw: 'Kernel | IF=1', gp: 'ISR_A 执行完毕', imr: '1 0 0',
+              stage: 3, stageStyle: 'active-hw', cycleNote: 'A 终于执行完毕',
+              signals: [{ text: '完结顺序：B → C → A', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: 'ISR_A', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[A硬件压栈]', text: 'Main 断点 + PSW' },
+                { type: 's-sw', tag: '[A软件压栈]', text: '现场 + 旧IMR(000)' }
+              ],
+              maskRow: 'A', maskCheck: null, traceStep: 10
+            },
+            {
+              short: 'A返回主程序',
+              actor: 'user',
+              actorText: '用户程序',
+              title: '11. A 关中断恢复旧屏蔽字 000，IRET 切回用户态主程序',
+              desc: '<code>ISR_A</code> 关中断，弹出主程序现场与原屏蔽字 <code>000</code>，开中断并执行 <code>IRET</code> 弹出主程序断点与 PSW，内核栈彻底清空，CPU 回到用户态继续执行主程序！',
+              tip: '总结：408 画轨迹图时，只要盯紧“开中断后查屏蔽字 0 放 1 锁”和“LIFO 逐层退栈”，大题稳拿满分。',
+              mode: 'user', ifFlag: 1, pc: 'Main', psw: 'User | IF=1', gp: '主程序现场', imr: '0 0 0', changed: ['pc', 'psw', 'imr'],
+              stage: 1, stageStyle: 'active-user', cycleNote: '全部嵌套结束，回归主程序',
+              signals: [{ text: '全部处理完毕：B → C → A', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: 'Main', cls: 'active-user' },
+              stack: [],
+              maskRow: null, maskCheck: null, traceStep: 11
+            }
+          ]
+        },
+
+        /* -------------------- 场景 3：缺页异常 Fault -------------------- */
+        {
+          id: 's3',
+          tag: '高频特例',
+          tagClass: 'tag-exam',
+          name: '3. 缺页异常 (Fault 重执本条)',
+          codeGroups: [
+            {
+              label: '用户程序 (注意：故意处于 IF=0 关中断状态)',
+              lines: [
+                { addr: '0x1000', text: 'MOV R1, #0x8000' },
+                { addr: '0x1004', text: 'LOAD R0, [0x8000] ; 访存缺页!' },
+                { addr: '0x1008', text: 'ADD R0, #1' }
+              ]
+            },
+            {
+              label: '内核缺页异常处理程序 ISR_PageFault',
+              lines: [
+                { addr: '0xA000', text: 'PUSH R0, R1      ; 保存现场' },
+                { addr: '0xA004', text: 'ALLOC_FRAME + DISK_READ' },
+                { addr: '0xA008', text: 'SET_PTE(V=1)     ; 更新页表' },
+                { addr: '0xA00C', text: 'POP R1, R0; IRET ; 弹0x1004重执' }
+              ]
+            }
+          ],
+          steps: [
+            {
+              short: '访存阶段缺页',
+              actor: 'alert',
+              actorText: '异常信号 · Fault',
+              title: '1. 执行 0x1004 的 MEM 访存阶段，查页表有效位 V=0 → 缺页！',
+              desc: '当前 CPU 故意设为 <code>IF=0</code>（关中断）。指令 <code>0x1004: LOAD R0, [0x8000]</code> 刚走到 <strong>阶段 4 (MEM 访存)</strong>，MMU 查页表发现该页不在内存（有效位 <code>V=0</code>），在<strong>指令执行中途</strong>立刻触发缺页异常（Fault）！',
+              tip: '核心区别 1：缺页属于内部异常 (Fault)，在指令执行【中途】立刻触发，绝不等指令结束，且一条指令可能触发多次缺页！',
+              mode: 'user', ifFlag: 0, pc: '0x1004', psw: 'User | IF=0', gp: 'R0=?, R1=0x8000', imr: '0 0 0',
+              stage: 4, stageStyle: 'active-alert', cycleNote: 'MEM 阶段中途卡住！V=0 缺页',
+              signals: [{ text: 'PageFault (V=0)', cls: 'sig-active' }, { text: 'IF=0 (挡不住异常!)', cls: 'sig-blocked' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1004', cls: 'active-alert' },
+              stack: []
+            },
+            {
+              short: '无视IF=0响应',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 异常处理',
+              title: '2. 硬件无视 IF=0，强制中止当前未完成指令',
+              desc: '因为缺页是<strong>内中断（异常）</strong>，完全不受关中断触发器 <code>IF=0</code> 的屏蔽。CPU 硬件强行打断未完成的 <code>LOAD</code> 指令，准备转入内核修复。',
+              tip: '必背结论：关中断 (IF=0) 只能屏蔽外部可屏蔽中断 (INTR)，对所有内部异常（缺页、除0、Trap）和 NMI 均无效！',
+              mode: 'user', ifFlag: 0, pc: '0x1004', psw: 'User | IF=0', gp: 'R0=?, R1=0x8000', imr: '0 0 0',
+              stage: 4, stageStyle: 'active-alert', cycleNote: '无视 IF=0，强制进入异常流程',
+              signals: [{ text: 'Fault 绕过 IF=0 强制响应', cls: 'sig-active' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1004', cls: 'active-alert' },
+              stack: []
+            },
+            {
+              short: '压入当前PC',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 异常处理',
+              title: '3. [核心考点] 硬件压栈保存【当前指令地址 PC=0x1004】并切核心态',
+              desc: '硬件切入核心态，把 <strong>当前出错的指令地址 <code>PC = 0x1004</code>（不是 0x1008！）</strong> 和 <code>PSW</code> 压入内核栈。因为这条 <code>LOAD</code> 指令还没拿到数据，修好后必须重来一遍！',
+              tip: '408 必考对比：外中断/Trap 保存【下一条 PC】；故障 Fault（如缺页）保存【当前 PC】，以便修复后重新执行本条指令！',
+              mode: 'kernel', ifFlag: 0, pc: '0x1004', psw: 'Kernel | IF=0', gp: 'R0=?, R1=0x8000', imr: '0 0 0', changed: ['psw'],
+              stage: 4, stageStyle: 'active-hw', cycleNote: '压入当前 PC=0x1004',
+              signals: [{ text: '切核心态 + 压当前 PC=0x1004', cls: 'sig-active' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1004', cls: 'active-alert' },
+              stack: [{ type: 's-hw', tag: '[硬件压栈 · 当前PC]', text: 'PC=0x1004 (本条!) + PSW' }]
+            },
+            {
+              short: '引出缺页程序',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 异常处理',
+              title: '4. 查异常向量表，引出 ISR_PageFault (0xA000)',
+              desc: '通过缺页异常类型号 <code>n = 14</code> 查向量表，取得入口地址 <code>0xA000</code> 送入 <code>PC</code>。',
+              tip: '缺页异常处理程序属于操作系统内核代码，运行在核心态。',
+              mode: 'kernel', ifFlag: 0, pc: '0xA000', psw: 'Kernel | IF=0', gp: 'R0=?, R1=0x8000', imr: '0 0 0', changed: ['pc'],
+              stage: 4, stageStyle: 'active-hw', cycleNote: '跳转至 0xA000',
+              signals: [{ text: '跳转缺页处理程序', cls: 'sig-pass' }],
+              vec: { lit: 4, v1: 'n = 14', v2: '0x0038', v3: '0xA000' },
+              activeCode: { addr: '0xA000', cls: 'active-sw' },
+              stack: [{ type: 's-hw', tag: '[硬件压栈 · 当前PC]', text: 'PC=0x1004 (本条!) + PSW' }]
+            },
+            {
+              short: '调页并改页表',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '5. OS 分配物理页框、从磁盘调入缺页、置页表有效位 V=1',
+              desc: '内核保存现场后，为进程分配空闲物理页框（若无则按 LRU/Clock 置换），启动磁盘 I/O 将缺失页面调入内存（期间进程阻塞），完成后更新页表项置 <code>V = 1</code>。',
+              tip: 'OS 串联考点：缺页调页期间需要访问磁盘，当前进程会从运行态转入阻塞态，触发进程调度。',
+              mode: 'kernel', ifFlag: 0, pc: '0xA008', psw: 'Kernel | IF=0', gp: '调页完成 V=1', imr: '0 0 0', changed: ['pc', 'gp'],
+              stage: 3, stageStyle: 'active-hw', cycleNote: '磁盘调页 → 更新页表 V=1',
+              signals: [{ text: '页表已修复 (V=1)', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: 'n = 14', v2: '0x0038', v3: '0xA000' },
+              activeCode: { addr: '0xA008', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[硬件压栈 · 当前PC]', text: 'PC=0x1004 (本条!) + PSW' },
+                { type: 's-sw', tag: '[软件压栈]', text: '现场：R0, R1' }
+              ]
+            },
+            {
+              short: 'IRET返回0x1004',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '6. 恢复现场，IRET 弹出 PC=0x1004 与 PSW，切回用户态',
+              desc: '执行 <code>0xA00C: POP R1, R0; IRET</code>，弹出通用寄存器现场，再弹出 <code>PC=0x1004</code> 与 <code>PSW</code>，切回用户态。',
+              tip: '注意栈里弹出的 PC 是 0x1004，CPU 马上会重新执行刚才卡住的那一条指令！',
+              mode: 'user', ifFlag: 0, pc: '0x1004', psw: 'User | IF=0', gp: 'R0=?, R1=0x8000', imr: '0 0 0', changed: ['pc', 'psw'],
+              stage: 5, stageStyle: 'active-user', cycleNote: 'IRET 弹回 0x1004',
+              signals: [{ text: '切回 User Mode', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0xA00C', cls: 'active-sw' },
+              stack: []
+            },
+            {
+              short: '重执0x1004命中',
+              actor: 'user',
+              actorText: '用户程序',
+              title: '7. 重新执行 0x1004: LOAD R0, [0x8000] → 查页表 V=1 成功命中！',
+              desc: 'CPU 重新取指并执行 <code>0x1004</code>，在 MEM 阶段查页表发现 <code>V=1</code>，顺利将数据 <code>42</code> 读入 <code>R0</code>，随后继续执行下一条 <code>0x1008</code>。',
+              tip: '记住“草稿纸写满”类比：拿完新草稿纸回来，要重算刚才卡住的那同一道题！',
+              mode: 'user', ifFlag: 0, pc: '0x1004', psw: 'User | IF=0', gp: 'R0=42, R1=0x8000', imr: '0 0 0', changed: ['gp'],
+              stage: 4, stageStyle: 'active-user', cycleNote: '重执 0x1004：MEM 命中成功！',
+              signals: [{ text: '页表命中 (V=1) ✓', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1004', cls: 'active-user' },
+              stack: []
+            }
+          ]
+        },
+
+        /* -------------------- 场景 4：系统调用 Trap -------------------- */
+        {
+          id: 's4',
+          tag: '高频特例',
+          tagClass: 'tag-special',
+          name: '4. 系统调用 (Trap 访管)',
+          codeGroups: [
+            {
+              label: '用户态程序 (调用 read 库函数)',
+              lines: [
+                { addr: '0x1000', text: 'MOV R0, #SYS_READ ; 传调用号' },
+                { addr: '0x1004', text: 'SYSCALL (TRAP)    ; 非特权指令!' },
+                { addr: '0x1008', text: 'CMP R0, #0        ; 下条指令' }
+              ]
+            },
+            {
+              label: '内核系统调用总控程序 ISR_Syscall',
+              lines: [
+                { addr: '0xB000', text: 'PUSH R1          ; 保存现场' },
+                { addr: '0xB004', text: 'CALL sys_read    ; 执行内核读' },
+                { addr: '0xB008', text: 'POP R1; IRET     ; 返回用户态' }
+              ]
+            }
+          ],
+          steps: [
+            {
+              short: '执行SYSCALL',
+              actor: 'user',
+              actorText: '用户程序',
+              title: '1. 用户态执行 0x1004: SYSCALL（访管/陷入指令）',
+              desc: '用户程序需要读文件，先将系统调用号放入 <code>R0</code>，然后在<strong>用户态</strong>执行 <code>0x1004: SYSCALL</code>（陷入指令）。',
+              tip: '408 必考排雷：访管指令（TRAP / SYSCALL）绝不是特权指令！它必须在用户态执行，否则用户程序永远无法向内核求助。',
+              mode: 'user', ifFlag: 1, pc: '0x1004', psw: 'User | IF=1', gp: 'R0=SYS_READ', imr: '0 0 0',
+              stage: 3, stageStyle: 'active-user', cycleNote: 'EX 阶段：主动执行访管指令',
+              signals: [{ text: 'TRAP 同步触发', cls: 'sig-active' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1004', cls: 'active-user' },
+              stack: []
+            },
+            {
+              short: '硬件切核心态',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 异常处理',
+              title: '2. 硬件自动切换 User → Kernel，压栈保存【下一条 PC=0x1008】',
+              desc: 'CPU 硬件响应 Trap 异常：自动将特权级切换为<strong>核心态</strong>，切至内核栈，压入 <strong>下一条指令地址 <code>PC = 0x1008</code></strong> 与 <code>PSW</code>（Trap 是刻意触发的，办完后接着走下一条，无需重执 SYSCALL）。',
+              tip: '双重点：① 用户态→核心态只能靠中断/异常由硬件完成；② Trap 保存【下一条 PC】，Fault 保存【当前 PC】。',
+              mode: 'kernel', ifFlag: 0, pc: '0x1008', psw: 'Kernel | IF=0', gp: 'R0=SYS_READ', imr: '0 0 0', changed: ['pc', 'psw'],
+              stage: 3, stageStyle: 'active-hw', cycleNote: '硬件切核心态 + 压下一条 PC',
+              signals: [{ text: 'User → Kernel (唯一入口)', cls: 'sig-active' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1004', cls: 'active-user' },
+              stack: [{ type: 's-hw', tag: '[硬件压栈 · 下条PC]', text: 'PC=0x1008 + PSW(User)' }]
+            },
+            {
+              short: '引出总控程序',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 异常处理',
+              title: '3. 查中断向量表，跳转至系统调用总控程序 0xB000',
+              desc: '硬件根据陷入指令对应的向量号 <code>n = 0x80</code> 查表，取出系统调用总控入口 <code>0xB000</code> 送入 <code>PC</code>。',
+              tip: 'Linux 经典系统调用号就是 int 0x80 / syscall，通过统一入口再按寄存器里的调用号分发。',
+              mode: 'kernel', ifFlag: 0, pc: '0xB000', psw: 'Kernel | IF=0', gp: 'R0=SYS_READ', imr: '0 0 0', changed: ['pc'],
+              stage: 3, stageStyle: 'active-hw', cycleNote: '跳转 0xB000',
+              signals: [{ text: '进入系统调用总控', cls: 'sig-pass' }],
+              vec: { lit: 4, v1: 'n = 0x80', v2: '0x0200', v3: '0xB000' },
+              activeCode: { addr: '0xB000', cls: 'active-sw' },
+              stack: [{ type: 's-hw', tag: '[硬件压栈 · 下条PC]', text: 'PC=0x1008 + PSW(User)' }]
+            },
+            {
+              short: '执行sys_read',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '4. 内核保存现场，按调用号执行 sys_read 并将返回值放入 R0',
+              desc: '内核软件保存现场后，根据 <code>R0=SYS_READ</code> 分发执行 <code>sys_read</code>，安全完成磁盘读取，并将读取字节数 <code>128</code> 放入 <code>R0</code> 作为返回值。',
+              tip: '真正执行 I/O 特权操作的是内核里的 sys_read，而不是用户态的 SYSCALL 指令本身。',
+              mode: 'kernel', ifFlag: 0, pc: '0xB004', psw: 'Kernel | IF=0', gp: 'R0=128 (返回值)', imr: '0 0 0', changed: ['pc', 'gp'],
+              stage: 3, stageStyle: 'active-hw', cycleNote: '内核态执行 sys_read',
+              signals: [{ text: '核心态安全执行 I/O', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: 'n = 0x80', v2: '0x0200', v3: '0xB000' },
+              activeCode: { addr: '0xB004', cls: 'active-sw' },
+              stack: [
+                { type: 's-hw', tag: '[硬件压栈 · 下条PC]', text: 'PC=0x1008 + PSW(User)' },
+                { type: 's-sw', tag: '[软件压栈]', text: '现场：R1' }
+              ]
+            },
+            {
+              short: 'IRET回用户态',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '5. 恢复现场并执行特权指令 IRET，切回用户态',
+              desc: '内核弹出 <code>R1</code>，随后执行特权指令 <code>IRET</code>，弹出 <code>PSW</code>（切回用户态）与 <code>PC=0x1008</code>。',
+              tip: '牢记“平民进皇宫”类比：敲登闻鼓 (SYSCALL) 非特权，进宫靠禁军 (硬件)，出宫靠圣旨 (特权指令 IRET)。',
+              mode: 'user', ifFlag: 1, pc: '0x1008', psw: 'User | IF=1', gp: 'R0=128 (返回值)', imr: '0 0 0', changed: ['pc', 'psw'],
+              stage: 5, stageStyle: 'active-user', cycleNote: 'IRET 切回用户态',
+              signals: [{ text: '返回 User Mode', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0xB008', cls: 'active-sw' },
+              stack: []
+            },
+            {
+              short: '继续执行0x1008',
+              actor: 'user',
+              actorText: '用户程序',
+              title: '6. 用户程序拿到返回值 R0=128，继续执行下一条指令 0x1008',
+              desc: '用户态程序从 <code>0x1008: CMP R0, #0</code> 继续运行，系统调用完整闭环结束。',
+              tip: '对比记忆：Trap 返回下一条指令；Fault 返回当前指令；Abort 不返回直接终止进程。',
+              mode: 'user', ifFlag: 1, pc: '0x1008', psw: 'User | IF=1', gp: 'R0=128', imr: '0 0 0',
+              stage: 1, stageStyle: 'active-user', cycleNote: '继续执行 0x1008',
+              signals: [{ text: '系统调用完成 ✓', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x1008', cls: 'active-user' },
+              stack: []
+            }
+          ]
+        },
+
+        /* -------------------- 场景 5：关中断拦截 INTR vs NMI 强行响应 -------------------- */
+        {
+          id: 's5',
+          tag: '高频特例',
+          tagClass: 'tag-special',
+          name: '5. 关中断拦 INTR vs NMI',
+          codeGroups: [
+            {
+              label: '内核临界区代码 (IF=0 关中断保护)',
+              lines: [
+                { addr: '0x2000', text: 'CLI              ; 关中断(特权)' },
+                { addr: '0x2004', text: 'INC [SHARED_CNT] ; 临界区操作' },
+                { addr: '0x2008', text: 'STI              ; 开中断' }
+              ]
+            },
+            {
+              label: '不可屏蔽掉电抢救程序 ISR_NMI',
+              lines: [
+                { addr: '0xF000', text: 'SAVE_DIRTY_DATA  ; 紧急刷盘' },
+                { addr: '0xF004', text: 'HALT_SAFE        ; 安全停机' }
+              ]
+            }
+          ],
+          steps: [
+            {
+              short: '内核临界区IF=0',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '1. CPU 在内核临界区执行 0x2000: CLI，进入关中断状态 (IF=0)',
+              desc: '单核 CPU 为保护共享变量不被打断，在内核态执行特权指令 <code>CLI</code>，将 <code>IF</code> 置为 <code>0</code>。',
+              tip: 'OS 必考避坑：关中断指令是特权指令；且仅适用于【单核 CPU】内核极短临界区，【多核 CPU】上关中断无法实现互斥！',
+              mode: 'kernel', ifFlag: 0, pc: '0x2000', psw: 'Kernel | IF=0', gp: 'CNT=10', imr: '0 0 0',
+              stage: 3, stageStyle: 'active-hw', cycleNote: '关中断保护临界区',
+              signals: [{ text: 'IF = 0 (硬件屏蔽门关闭)', cls: 'sig-blocked' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x2000', cls: 'active-sw' },
+              stack: []
+            },
+            {
+              short: 'INTR到达被拦截',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 中断隐指令',
+              title: '2. 外设发出可屏蔽中断 INTR=1 → 被 IF=0 拦截在门外！',
+              desc: '外设发出 <code>INTR=1</code>，但指令末尾检测发现 <code>IF=0</code>，硬件屏蔽门直接挡住 <code>INTR</code>（信号保持挂起等待，直到后续开中断再处理），CPU 继续执行 <code>0x2004</code>。',
+              tip: '就像手机开了“勿扰模式”(IF=0)，普通微信消息 (INTR) 会被静音拦截，等你关掉勿扰再看。',
+              mode: 'kernel', ifFlag: 0, pc: '0x2004', psw: 'Kernel | IF=0', gp: 'CNT=11', imr: '0 0 0', changed: ['pc', 'gp'],
+              stage: 5, stageStyle: 'active-hw', cycleNote: 'IF=0 拦截 INTR，继续执行 0x2004',
+              signals: [{ text: 'INTR=1 (被 IF=0 拦截挂起)', cls: 'sig-blocked' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x2004', cls: 'active-sw' },
+              stack: []
+            },
+            {
+              short: '突发掉电NMI=1',
+              actor: 'alert',
+              actorText: '紧急信号 · NMI',
+              title: '3. 突发电源掉电！不可屏蔽中断 NMI=1 到达！',
+              desc: '在 <code>0x2004</code> 执行完毕瞬间，电源检测电路发出紧急的不可屏蔽中断信号 <code>NMI = 1</code>（硬件独立引脚，完全绕过 <code>IF</code> 屏蔽门）。',
+              tip: 'NMI 典型例子：电源掉电、内存奇偶校验错。就像宿舍火警铃响，开了手机勿扰也必须立刻撤离！',
+              mode: 'kernel', ifFlag: 0, pc: '0x2008', psw: 'Kernel | IF=0', gp: 'CNT=11', imr: '0 0 0', changed: ['pc'],
+              stage: 5, stageStyle: 'active-alert', cycleNote: 'NMI 绕过 IF=0，强行触发！',
+              signals: [{ text: 'INTR=1 (仍被拦)', cls: 'sig-blocked' }, { text: 'NMI=1 (无视 IF=0!)', cls: 'sig-active' }],
+              vec: { lit: 0, v1: '—', v2: '—', v3: '—' },
+              activeCode: { addr: '0x2004', cls: 'active-alert' },
+              stack: []
+            },
+            {
+              short: '强制压栈引ISR',
+              actor: 'hw',
+              actorText: 'CPU硬件 · 中断隐指令',
+              title: '4. 硬件强制响应 NMI：压栈断点并跳转 ISR_NMI (0xF000)',
+              desc: '即便 <code>IF=0</code>，CPU 硬件仍立刻压栈保存断点 <code>PC=0x2008</code> 与 <code>PSW</code>，通过固定向量号 <code>n = 2</code> 引出掉电抢救程序 <code>0xF000</code>。',
+              tip: 'NMI 优先级高于所有可屏蔽外中断 INTR，且不受关中断标志 IF 控制。',
+              mode: 'kernel', ifFlag: 0, pc: '0xF000', psw: 'Kernel | IF=0', gp: 'CNT=11', imr: '0 0 0', changed: ['pc'],
+              stage: 5, stageStyle: 'active-alert', cycleNote: '向量寻址 → 0xF000',
+              signals: [{ text: '强制跳转 ISR_NMI', cls: 'sig-active' }],
+              vec: { lit: 4, v1: 'n = 2', v2: '0x0008', v3: '0xF000' },
+              activeCode: { addr: '0xF000', cls: 'active-alert' },
+              stack: [{ type: 's-hw', tag: '[NMI硬件压栈]', text: 'PC=0x2008 + PSW(Kernel)' }]
+            },
+            {
+              short: '紧急刷盘抢救',
+              actor: 'sw',
+              actorText: '操作系统软件 · ISR',
+              title: '5. 执行 ISR_NMI：利用电容余电将关键脏数据刷入磁盘并安全停机',
+              desc: '<code>ISR_NMI</code> 迅速把内存里未保存的关键数据写入持久存储，随后执行 <code>HALT_SAFE</code> 安全停机，避免数据损坏。',
+              tip: '总结：受 IF=0 屏蔽的【仅有可屏蔽外中断 INTR】；NMI 和所有内部异常 (Trap/Fault/Abort) 均不可屏蔽！',
+              mode: 'kernel', ifFlag: 0, pc: '0xF004', psw: 'Kernel | IF=0', gp: '数据已安全保存', imr: '0 0 0', changed: ['pc', 'gp'],
+              stage: 3, stageStyle: 'active-alert', cycleNote: '紧急抢救完成',
+              signals: [{ text: 'NMI 抢救完成 ✓', cls: 'sig-pass' }],
+              vec: { lit: 0, v1: 'n = 2', v2: '0x0008', v3: '0xF000' },
+              activeCode: { addr: '0xF004', cls: 'active-sw' },
+              stack: [{ type: 's-hw', tag: '[NMI硬件压栈]', text: 'PC=0x2008 + PSW(Kernel)' }]
+            }
+          ]
+        },
+
+        /* -------------------- 场景 6：CALL vs 中断 同屏对照 -------------------- */
+        {
+          id: 's6',
+          tag: '高频辨析',
+          tagClass: 'tag-diff',
+          name: '6. CALL vs 中断同屏对照',
+          isScene6: true,
+          compareItems: [
+            { k: '1. 触发时机', call: '程序预先写好，同步确定跳转', int: '外设随机异步到达，发生时刻不可预知' },
+            { k: '2. 特权级与栈', call: '保持【用户态】+ 使用【用户栈】', int: '硬件切【核心态】+ 切至【内核栈】' },
+            { k: '3. 硬件压栈内容', call: '仅保存断点【PC】（不保存 PSW！）', int: '必须保存【PC + PSW】双字' },
+            { k: '4. 目标地址获取', call: '直接从 CALL 指令中读目标地址', int: '经【中断向量表】间接寻址获取' },
+            { k: '5. 现场保护', call: '按函数调用约定可选保存寄存器', int: 'ISR 软件显式保存/恢复通用寄存器' },
+            { k: '6. 返回指令', call: 'RET（非特权，仅弹出 PC）', int: 'IRET（特权指令，弹 PC+PSW 并回用户态）' }
+          ],
+          steps: [
+            {
+              short: '1.触发时机',
+              actor: 'user',
+              actorText: '同屏辨析 · 第 1 项',
+              title: '对比 1：触发时机（同步预设 vs 异步随机）',
+              desc: '<code>CALL</code> 是程序员提前写在代码里的正常跳转，什么时候跳完全确定；而外部中断（如键盘按下、I/O 完成）是随机发生的异步事件。',
+              tip: '类比：CALL 是提前写在日程本里的会议；中断是半路突然响起的火警！',
+              highlightIdx: 0
+            },
+            {
+              short: '2.特权级与栈',
+              actor: 'hw',
+              actorText: '同屏辨析 · 第 2 项',
+              title: '对比 2：特权级与堆栈（用户态用户栈 vs 核心态内核栈）',
+              desc: '<code>CALL</code> 调用普通函数全程停留在<strong>用户态</strong>，使用用户栈；而中断响应一定由硬件切换至<strong>核心态</strong>，并切换至内核栈。',
+              tip: '408 必考：CALL 指令绝对不能改变 CPU 的特权级！',
+              highlightIdx: 1
+            },
+            {
+              short: '3.硬件压栈内容',
+              actor: 'alert',
+              actorText: '同屏辨析 · 第 3 项',
+              title: '对比 3：硬件压栈内容（仅压 PC vs 压 PC + PSW）',
+              desc: '<strong>头号选择题高频点</strong>：<code>CALL</code> 执行时硬件<strong>只把返回地址 PC 压栈</strong>（不保存 PSW）；中断隐指令必须同时保存 <strong>PC 和 PSW</strong>！',
+              tip: '口诀：CALL 只保 PC，中断保双字（PC + PSW）。',
+              highlightIdx: 2
+            },
+            {
+              short: '4.目标地址获取',
+              actor: 'hw',
+              actorText: '同屏辨析 · 第 4 项',
+              title: '对比 4：目标地址获取（指令直接给出 vs 中断向量表间接寻址）',
+              desc: '<code>CALL 0x4000</code> 的跳转地址直接写在指令操作数里；中断服务程序入口则通过“中断类型号 → 向量地址 → 中断向量”间接查表得到。',
+              tip: '因为中断源众多且异步，硬件只能靠中断向量表动态定位对应的 ISR。',
+              highlightIdx: 3
+            },
+            {
+              short: '5.现场保护',
+              actor: 'sw',
+              actorText: '同屏辨析 · 第 5 项',
+              title: '对比 5：现场保护（调用约定 vs ISR 软件显式保存）',
+              desc: '子程序调用按 ABI 约定部分寄存器可被破坏；中断随时可能打断主程序，因此 ISR 必须由软件显式保存/恢复所有会改动的通用寄存器。',
+              tip: '注意：无论哪种情况，断点 PC 都必须由硬件保存，否则无法返回。',
+              highlightIdx: 4
+            },
+            {
+              short: '6.返回指令',
+              actor: 'sw',
+              actorText: '同屏辨析 · 第 6 项',
+              title: '对比 6：返回指令（RET 非特权 vs IRET 特权指令）',
+              desc: '<code>RET</code> 是普通用户态指令，只从用户栈弹出 PC；<code>IRET</code> 是<strong>特权指令</strong>，从内核栈弹出 PC 和 PSW，同时把 CPU 切回用户态。',
+              tip: '6 项对比全通关！考场上遇到 CALL 与中断辨析题，直接套这 6 条秒杀。',
+              highlightIdx: 5
+            }
+          ]
+        }
+      ];
+
+      /* ==========================================================================
+         2. 应用状态与 DOM 引用
+         ========================================================================== */
+      const state = {
+        sceneIdx: 0,
+        stepIdx: 0,
+        playing: false,
+        speed: 1,
+        timer: null
+      };
+
+      const el = {
+        sceneTabs: document.getElementById('scene-tabs'),
+        narrationCard: document.getElementById('narration-card'),
+        actorBadge: document.getElementById('actor-badge'),
+        stepTitle: document.getElementById('step-title'),
+        stepDesc: document.getElementById('step-desc'),
+        examTipText: document.getElementById('exam-tip-text'),
+        standardStage: document.getElementById('standard-stage'),
+        scene2Ext: document.getElementById('scene2-ext'),
+        scene6Ext: document.getElementById('scene6-ext'),
+        modeLamp: document.getElementById('mode-lamp'),
+        modeText: document.getElementById('mode-text'),
+        ifSwitch: document.getElementById('if-switch'),
+        ifText: document.getElementById('if-text'),
+        valPc: document.getElementById('val-pc'),
+        valPsw: document.getElementById('val-psw'),
+        valGp: document.getElementById('val-gp'),
+        valImr: document.getElementById('val-imr'),
+        regPc: document.getElementById('reg-pc'),
+        regPsw: document.getElementById('reg-psw'),
+        regGp: document.getElementById('reg-gp'),
+        regImr: document.getElementById('reg-imr'),
+        cycleNote: document.getElementById('cycle-note'),
+        cycleBar: document.getElementById('cycle-bar'),
+        signalRow: document.getElementById('signal-row'),
+        codePanel: document.getElementById('code-panel'),
+        stackBox: document.getElementById('stack-box'),
+        traceSvg: document.getElementById('trace-svg'),
+        compareCallList: document.getElementById('compare-call-list'),
+        compareIntList: document.getElementById('compare-int-list'),
+        btnPrev: document.getElementById('btn-prev'),
+        btnPlay: document.getElementById('btn-play'),
+        btnNext: document.getElementById('btn-next'),
+        btnReset: document.getElementById('btn-reset'),
+        stepCounter: document.getElementById('step-counter'),
+        milestoneBar: document.getElementById('milestone-bar'),
+        modal: document.getElementById('cheatsheet-modal'),
+        btnOpenModal: document.getElementById('btn-open-modal'),
+        btnCloseModal: document.getElementById('btn-close-modal')
+      };
+
+      /* ==========================================================================
+         3. 渲染函数
+         ========================================================================== */
+      function renderSceneTabs() {
+        el.sceneTabs.innerHTML = SCENES.map((sc, idx) => `
+          <button class="scene-tab ${idx === state.sceneIdx ? 'active' : ''}" data-idx="${idx}" type="button">
+            <span class="scene-tag ${sc.tagClass}">${sc.tag}</span>
+            <span class="scene-name">${sc.name}</span>
+          </button>
+        `).join('');
+
+        el.sceneTabs.querySelectorAll('.scene-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            stopPlay();
+            state.sceneIdx = parseInt(btn.dataset.idx, 10);
+            state.stepIdx = 0;
+            renderSceneTabs();
+            renderAll();
+          });
+        });
+      }
+
+      function renderTraceSvg(traceStep) {
+        // 纵轴：Main(y=40), A(y=88), C(y=136), B(y=184)
+        const yMap = { Main: 40, A: 88, C: 136, B: 184 };
+        const xPts = [70, 120, 165, 205, 250, 300, 355, 420, 465, 515, 560, 600];
+
+        let svg = `
+          <defs>
+            <marker id="arr-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"></path>
+            </marker>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"></path>
+            </marker>
+          </defs>
+        `;
+
+        // 水平参考虚线与纵轴标签
+        const rows = [
+          { name: '主程序', y: 40, color: '#047857' },
+          { name: '中断 A (100)', y: 88, color: '#b45309' },
+          { name: '中断 C (101)', y: 136, color: '#1d4ed8' },
+          { name: '中断 B (111)', y: 184, color: '#b91c1c' }
+        ];
+
+        rows.forEach((r) => {
+          svg += `<line x1="70" y1="${r.y}" x2="605" y2="${r.y}" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />`;
+          svg += `<text x="64" y="${r.y + 4}" text-anchor="end" font-size="11" font-weight="700" fill="${r.color}">${r.name}</text>`;
+        });
+
+        // 随步骤逐步绘制的轨迹段
+        const segs = [
+          // step 1: 主程序运行
+          { s: 1, type: 'line', x1: xPts[0], y1: yMap.Main, x2: xPts[1], y2: yMap.Main, c: '#10b981', lbl: 'A,C同到' },
+          // step 2: Main -> A
+          { s: 2, type: 'jump', x1: xPts[1], y1: yMap.Main, x2: xPts[1], y2: yMap.A, c: '#ef4444', m: 'arr-red' },
+          // step 3: A 设屏蔽开中断
+          { s: 3, type: 'line', x1: xPts[1], y1: yMap.A, x2: xPts[2], y2: yMap.A, c: '#f59e0b', lbl: 'A开中断' },
+          // step 4: A -> C (C抢占A)
+          { s: 4, type: 'jump', x1: xPts[2], y1: yMap.A, x2: xPts[2], y2: yMap.C, c: '#ef4444', m: 'arr-red' },
+          // step 5: C 跑前半段
+          { s: 5, type: 'line', x1: xPts[2], y1: yMap.C, x2: xPts[4], y2: yMap.C, c: '#3b82f6', lbl: 'C前半' },
+          // step 6: C -> B (B抢占C)
+          { s: 6, type: 'jump', x1: xPts[4], y1: yMap.C, x2: xPts[4], y2: yMap.B, c: '#ef4444', m: 'arr-red' },
+          // step 7: B 完整执行
+          { s: 7, type: 'line', x1: xPts[4], y1: yMap.B, x2: xPts[6], y2: yMap.B, c: '#ef4444', lbl: 'B完(1)' },
+          // step 8: B -> C 返回
+          { s: 8, type: 'jump', x1: xPts[6], y1: yMap.B, x2: xPts[6], y2: yMap.C, c: '#3b82f6', m: 'arr-blue' },
+          // step 9: C 跑完后半段 -> A
+          { s: 9, type: 'line', x1: xPts[6], y1: yMap.C, x2: xPts[8], y2: yMap.C, c: '#3b82f6', lbl: 'C完(2)' },
+          { s: 9, type: 'jump', x1: xPts[8], y1: yMap.C, x2: xPts[8], y2: yMap.A, c: '#3b82f6', m: 'arr-blue' },
+          // step 10: A 跑完主体
+          { s: 10, type: 'line', x1: xPts[8], y1: yMap.A, x2: xPts[10], y2: yMap.A, c: '#f59e0b', lbl: 'A完(3)' },
+          // step 11: A -> Main 返回并继续
+          { s: 11, type: 'jump', x1: xPts[10], y1: yMap.A, x2: xPts[10], y2: yMap.Main, c: '#3b82f6', m: 'arr-blue' },
+          { s: 11, type: 'line', x1: xPts[10], y1: yMap.Main, x2: xPts[11], y2: yMap.Main, c: '#10b981', lbl: '续执' }
+        ];
+
+        segs.forEach((g) => {
+          if (g.s <= traceStep) {
+            if (g.type === 'line') {
+              svg += `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="${g.c}" stroke-width="5" stroke-linecap="round" />`;
+              if (g.lbl) {
+                svg += `<text x="${(g.x1 + g.x2) / 2}" y="${g.y1 - 9}" text-anchor="middle" font-size="10" font-weight="700" fill="${g.c}">${g.lbl}</text>`;
+              }
+            } else {
+              svg += `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="${g.c}" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#${g.m})" />`;
+            }
+          }
+        });
+
+        el.traceSvg.innerHTML = svg;
+      }
+
+      function renderAll() {
+        const sc = SCENES[state.sceneIdx];
+        const st = sc.steps[state.stepIdx];
+
+        // 1. 解说卡片
+        el.narrationCard.className = `card narration-card actor-${st.actor}`;
+        el.actorBadge.className = `actor-badge ${st.actor}`;
+        el.actorBadge.textContent = st.actorText;
+        el.stepTitle.textContent = st.title;
+        el.stepDesc.innerHTML = st.desc;
+        el.examTipText.textContent = st.tip;
+
+        // 2. 切换标准舞台 / 场景 2 扩展 / 场景 6 专属对照
+        if (sc.isScene6) {
+          el.standardStage.style.display = 'none';
+          el.scene2Ext.classList.remove('visible');
+          el.scene6Ext.classList.add('visible');
+
+          el.compareCallList.innerHTML = sc.compareItems.map((it, idx) => `
+            <div class="chk-row ${idx === st.highlightIdx ? 'lit-user' : ''}">
+              <span class="chk-k">${it.k}</span>
+              <span class="chk-v">${it.call}</span>
+            </div>
+          `).join('');
+
+          el.compareIntList.innerHTML = sc.compareItems.map((it, idx) => `
+            <div class="chk-row ${idx === st.highlightIdx ? 'lit-hw' : ''}">
+              <span class="chk-k">${it.k}</span>
+              <span class="chk-v">${it.int}</span>
+            </div>
+          `).join('');
+        } else {
+          el.standardStage.style.display = 'grid';
+          el.scene6Ext.classList.remove('visible');
+
+          // CPU 模式灯
+          el.modeLamp.className = `mode-lamp ${st.mode}`;
+          el.modeText.textContent = st.mode === 'user' ? '用户态 (User Mode)' : '核心态 (Kernel Mode)';
+
+          // IF 开关
+          el.ifSwitch.className = `if-switch ${st.ifFlag ? 'on' : 'off'}`;
+          el.ifText.textContent = st.ifFlag ? 'IF = 1 (开中断)' : 'IF = 0 (关中断)';
+
+          // 寄存器值与高亮
+          el.valPc.textContent = st.pc;
+          el.valPsw.textContent = st.psw;
+          el.valGp.textContent = st.gp;
+          el.valImr.textContent = st.imr;
+
+          const ch = st.changed || [];
+          el.regPc.classList.toggle('changed', ch.includes('pc'));
+          el.regPsw.classList.toggle('changed', ch.includes('psw'));
+          el.regGp.classList.toggle('changed', ch.includes('gp'));
+          el.regImr.classList.toggle('changed', ch.includes('imr'));
+
+          // 5 段指令周期
+          el.cycleNote.textContent = st.cycleNote || '';
+          el.cycleBar.querySelectorAll('.cycle-stage').forEach((node) => {
+            const num = parseInt(node.dataset.stage, 10);
+            node.className = 'cycle-stage';
+            if (num < st.stage) node.classList.add('done');
+            else if (num === st.stage) node.classList.add(st.stageStyle || 'active-user');
+          });
+
+          // 信号徽章
+          el.signalRow.innerHTML = (st.signals || []).map((s) => `<span class="sig-badge ${s.cls}">${s.text}</span>`).join('');
+
+          // 向量寻址链
+          const v = st.vec || { lit: 0, v1: '—', v2: '—', v3: '—' };
+          document.getElementById('v-val-1').textContent = v.v1;
+          document.getElementById('v-val-2').textContent = v.v2;
+          document.getElementById('v-val-3').textContent = v.v3;
+          for (let i = 1; i <= 4; i++) {
+            document.getElementById(`v-node-${i}`).classList.toggle('lit', v.lit >= i);
+            if (i <= 3) document.getElementById(`v-arr-${i}`).classList.toggle('lit', v.lit >= i);
+          }
+
+          // 代码区
+          el.codePanel.innerHTML = sc.codeGroups.map((grp) => `
+            <div class="code-group-label">${grp.label}</div>
+            <div class="code-list">
+              ${grp.lines.map((ln) => {
+                const isAct = st.activeCode && st.activeCode.addr === ln.addr;
+                return `
+                  <div class="code-line ${isAct ? st.activeCode.cls : ''}">
+                    <span class="code-ptr">▶</span>
+                    <span class="code-addr">${ln.addr}</span>
+                    <span>${ln.text}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `).join('');
+
+          // 内核栈
+          if (!st.stack || st.stack.length === 0) {
+            el.stackBox.innerHTML = '<div class="stack-empty">内核栈当前为空</div>';
+          } else {
+            el.stackBox.innerHTML = st.stack.map((item) => `
+              <div class="stack-item ${item.type}">
+                <span class="stack-tag">${item.tag}</span>
+                <span>${item.text}</span>
+              </div>
+            `).join('');
+          }
+
+          // 场景 2 专属：屏蔽字表 + SVG 轨迹图
+          if (sc.isScene2) {
+            el.scene2Ext.classList.add('visible');
+            ['A', 'B', 'C'].forEach((k) => {
+              document.getElementById(`mask-row-${k}`).classList.toggle('row-active', st.maskRow === k);
+            });
+            document.querySelectorAll('.bit-cell').forEach((c) => c.classList.remove('bit-check'));
+            if (st.maskCheck) {
+              const targetCell = document.getElementById(st.maskCheck);
+              if (targetCell) targetCell.classList.add('bit-check');
+            }
+            renderTraceSvg(st.traceStep || 1);
+          } else {
+            el.scene2Ext.classList.remove('visible');
+          }
+        }
+
+        // 3. 控制栏与里程碑条
+        const total = sc.steps.length;
+        el.stepCounter.textContent = `第 ${state.stepIdx + 1} / ${total} 步`;
+        el.btnPrev.disabled = state.stepIdx <= 0;
+        el.btnNext.disabled = state.stepIdx >= total - 1;
+
+        el.milestoneBar.innerHTML = sc.steps.map((s, idx) => {
+          let cls = 'milestone-btn';
+          if (idx === state.stepIdx) cls += ' active';
+          else if (idx < state.stepIdx) cls += ' passed';
+          return `
+            <button class="${cls}" data-step="${idx}" type="button">
+              <div class="ms-num">STEP ${idx + 1}</div>
+              <div class="ms-text">${s.short}</div>
+            </button>
+          `;
+        }).join('');
+
+        el.milestoneBar.querySelectorAll('.milestone-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            stopPlay();
+            state.stepIdx = parseInt(btn.dataset.step, 10);
+            renderAll();
+          });
+        });
+      }
+
+      /* ==========================================================================
+         4. 播放控制与事件绑定
+         ========================================================================== */
+      function stopPlay() {
+        state.playing = false;
+        if (state.timer) {
+          clearInterval(state.timer);
+          state.timer = null;
+        }
+        el.btnPlay.textContent = '▶ 播放';
+      }
+
+      function startPlay() {
+        const sc = SCENES[state.sceneIdx];
+        if (state.stepIdx >= sc.steps.length - 1) {
+          state.stepIdx = 0;
+          renderAll();
+        }
+        state.playing = true;
+        el.btnPlay.textContent = '⏸ 暂停';
+        const ms = Math.round(1900 / state.speed);
+        state.timer = setInterval(() => {
+          const curSc = SCENES[state.sceneIdx];
+          if (state.stepIdx < curSc.steps.length - 1) {
+            state.stepIdx += 1;
+            renderAll();
+          } else {
+            stopPlay();
+          }
+        }, ms);
+      }
+
+      function togglePlay() {
+        if (state.playing) stopPlay();
+        else startPlay();
+      }
+
+      el.btnPrev.addEventListener('click', () => {
+        stopPlay();
+        if (state.stepIdx > 0) {
+          state.stepIdx -= 1;
+          renderAll();
+        }
+      });
+
+      el.btnNext.addEventListener('click', () => {
+        stopPlay();
+        const sc = SCENES[state.sceneIdx];
+        if (state.stepIdx < sc.steps.length - 1) {
+          state.stepIdx += 1;
+          renderAll();
+        }
+      });
+
+      el.btnReset.addEventListener('click', () => {
+        stopPlay();
+        state.stepIdx = 0;
+        renderAll();
+      });
+
+      el.btnPlay.addEventListener('click', togglePlay);
+
+      document.querySelectorAll('.speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.speed-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.speed = parseFloat(btn.dataset.speed) || 1;
+          if (state.playing) {
+            stopPlay();
+            startPlay();
+          }
+        });
+      });
+
+      // 速查表弹窗
+      el.btnOpenModal.addEventListener('click', () => el.modal.classList.add('open'));
+      el.btnCloseModal.addEventListener('click', () => el.modal.classList.remove('open'));
+      el.modal.addEventListener('click', (e) => {
+        if (e.target === el.modal) el.modal.classList.remove('open');
+      });
+
+      // 键盘快捷键
+      document.addEventListener('keydown', (e) => {
+        if (el.modal.classList.contains('open')) {
+          if (e.key === 'Escape') el.modal.classList.remove('open');
+          return;
+        }
+        if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          el.btnPrev.click();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          el.btnNext.click();
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlay();
+        }
+      });
+
+      // 初始化
+      renderSceneTabs();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

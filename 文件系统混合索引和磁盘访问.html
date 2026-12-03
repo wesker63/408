@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文件系统混合索引结构与磁盘块访问演示（408 原题精讲）</title>
+<style>
+  :root {
+    --bg-main: #060b16;
+    --bg-panel: #0c1424;
+    --bg-card: #111c33;
+    --border: #1e2f52;
+    --border-bright: #334e85;
+    --text-main: #e2e8f0;
+    --text-sub: #94a3b8;
+    --text-dim: #64748b;
+    --blue: #38bdf8;
+    --cyan: #22d3ee;
+    --green: #10b981;
+    --purple: #a855f7;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --rose: #f43f5e;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    background-image:
+      linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding-bottom: 36px;
+  }
+
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* 顶部标题栏 */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.3);
+  }
+
+  .header h1 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: 0.3px;
+  }
+
+  .header p {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .spec-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .spec-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #bae6fd;
+  }
+
+  /* 交互控制条 */
+  .control-bar {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .control-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preset-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn {
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: #cbd5e1;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .btn:hover {
+    border-color: var(--blue);
+    color: #fff;
+    background: #162544;
+  }
+
+  .btn.active {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(139, 92, 246, 0.25));
+    border-color: var(--blue);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+  }
+
+  .custom-input-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .custom-input-group label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+
+  .offset-input {
+    width: 150px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-bright);
+    background: #070d19;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    outline: none;
+  }
+
+  .offset-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+  }
+
+  .toggle-group {
+    display: flex;
+    background: #070d19;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 4px;
+  }
+
+  .toggle-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .toggle-btn.active-mem {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+    box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.5);
+  }
+
+  .toggle-btn.active-disk {
+    background: rgba(244, 63, 94, 0.2);
+    color: #fda4af;
+    box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.5);
+  }
+
+  .error-tip {
+    font-size: 12px;
+    color: #fda4af;
+    display: none;
+  }
+
+  /* 通用面板 */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .panel-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .result-pill {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(244, 63, 94, 0.16);
+    border: 1px solid rgba(244, 63, 94, 0.55);
+    color: #fecdd3;
+  }
+
+  /* SVG 容器 */
+  .svg-wrapper {
+    width: 100%;
+    background: #070d19;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+  }
+
+  .svg-wrapper svg {
+    display: block;
+    width: 100%;
+    min-width: 820px;
+    height: auto;
+  }
+
+  /* 连线流动动画 */
+  @keyframes flowDash {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .flow-line {
+    stroke-dasharray: 8 4;
+    animation: flowDash 0.8s linear infinite;
+  }
+
+  /* 核心区域 B：微观解剖对比 */
+  .anatomy-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+
+  @media (max-width: 780px) {
+    .anatomy-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .anatomy-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .anatomy-card h3 {
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .anatomy-card p {
+    font-size: 12.5px;
+    color: var(--text-sub);
+    line-height: 1.5;
+  }
+
+  .anatomy-card strong {
+    color: #fff;
+  }
+
+  .scale-bar {
+    height: 46px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border-bright);
+    background: #070d19;
+    display: flex;
+    align-items: stretch;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .ptr-cell {
+    flex: 1;
+    border-right: 1px solid rgba(56, 189, 248, 0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.1);
+  }
+
+  .ptr-cell.ellipsis {
+    flex: 1.6;
+    background: rgba(148, 163, 184, 0.08);
+    color: #94a3b8;
+    font-size: 12px;
+  }
+
+  .ptr-cell:last-child {
+    border-right: none;
+  }
+
+  .data-bar-fill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.28));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #6ee7b7;
+    position: relative;
+  }
+
+  .offset-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #f43f5e;
+    box-shadow: 0 0 8px #f43f5e;
+  }
+
+  /* 核心区域 C：分步公式推演 */
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 960px) {
+    .steps-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .steps-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .step-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .step-num {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .step-formula {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    background: #070d19;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    line-height: 1.55;
+  }
+
+  .step-note {
+    font-size: 12px;
+    color: var(--text-sub);
+    line-height: 1.45;
+  }
+
+  .hl-blue { color: #38bdf8; }
+  .hl-green { color: #34d399; }
+  .hl-amber { color: #fbbf24; }
+  .hl-purple { color: #c084fc; }
+  .hl-red { color: #fb7185; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 1. 顶部精简标题栏 -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">🗂️</div>
+      <div>
+        <h1>文件系统混合索引结构与磁盘块访问演示（408 原题精讲）</h1>
+        <p>理清「索引结点 i-node · 4B 索引指针 · 1KB 索引块 · 1KB 数据块」的包含与指向关系</p>
+      </div>
+    </div>
+    <div class="spec-badges">
+      <span class="spec-badge">直接指针 × 10</span>
+      <span class="spec-badge">一级间址 × 1</span>
+      <span class="spec-badge">二级间址 × 1</span>
+      <span class="spec-badge">块大小 = 1KB (1024B)</span>
+      <span class="spec-badge">指针 = 4B</span>
+    </div>
+  </header>
+
+  <!-- 交互控制条 -->
+  <section class="control-bar">
+    <div class="control-row">
+      <div class="preset-group" id="presetGroup">
+        <button class="btn active" data-offset="1234" type="button">① 原题：偏移量 1234（直接索引）</button>
+        <button class="btn" data-offset="307400" type="button">② 原题：偏移量 307400（二级索引）</button>
+        <button class="btn" data-offset="20000" type="button">③ 演示：偏移量 20000（一级索引）</button>
+      </div>
+
+      <div class="toggle-group" role="group" aria-label="索引结点位置切换">
+        <button class="toggle-btn active-mem" id="btnInodeMem" type="button">索引结点在内存中 (+0次访盘)</button>
+        <button class="toggle-btn" id="btnInodeDisk" type="button">索引结点在磁盘中 (+1次访盘)</button>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <div class="custom-input-group">
+        <label for="offsetInput">自定义字节偏移量（0 ~ 67,381,247）：</label>
+        <input class="offset-input" id="offsetInput" type="number" min="0" max="67381247" value="1234">
+        <button class="btn" id="btnApply" type="button">🔍 定位路径</button>
+        <span class="error-tip" id="errorTip">请输入 0 ~ 67381247 之间的整数</span>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;">
+        文件最大支持逻辑块号：<strong style="color:#fff;">#0 ~ #65801</strong>（共 65,802 块 ≈ 64.26 MB）
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 核心区域 A：SVG 混合索引层级结构图 -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">🗺️ 混合索引层级结构与寻址路径（点击上方预设或输入偏移量实时切换）</div>
+      <div class="result-pill" id="summaryPill">当前需访问磁盘块：1 次</div>
+    </div>
+    <div class="svg-wrapper">
+      <svg id="diagramSvg" viewBox="0 0 1100 500" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </section>
+
+  <!-- 3. 核心区域 B：索引块 vs 指针 vs 数据块 微观解剖对比 -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">🔬 微观解剖：同样是一个 1KB (1024B) 物理磁盘块，当作「索引块」和「数据块」有什么区别？</div>
+    </div>
+    <div class="anatomy-grid">
+      <div class="anatomy-card" style="border-color: rgba(56, 189, 248, 0.4);">
+        <h3 style="color:#7dd3fc;">
+          <span>📇 用途 1：当作【索引块】使用</span>
+          <span style="font-size:11.5px;background:rgba(56,189,248,0.15);padding:2px 8px;border-radius:999px;">存 256 个 4B 指针</span>
+        </h3>
+        <div class="scale-bar">
+          <div class="ptr-cell"><span>指针 0</span><span style="font-size:9.5px;color:#94a3b8;">4B</span></div>
+          <div class="ptr-cell"><span>指针 1</span><span style="font-size:9.5px;color:#94a3b8;">4B</span></div>
+          <div class="ptr-cell"><span>指针 2</span><span style="font-size:9.5px;color:#94a3b8;">4B</span></div>
+          <div class="ptr-cell ellipsis">··· 共 1024B ÷ 4B = 256 格 ···</div>
+          <div class="ptr-cell"><span>指针 255</span><span style="font-size:9.5px;color:#94a3b8;">4B</span></div>
+        </div>
+        <p>
+          <strong>本质是“门牌号目录本”：</strong>不存任何文件内容！整个 1024B 磁盘块被切成 <strong>256 个 4B 小格子</strong>，每个格子就是一个<strong>索引指针</strong>，里面只写着“下一级磁盘块的物理块号”。每多经过一层索引块，就必须多读 1 次磁盘。
+        </p>
+      </div>
+
+      <div class="anatomy-card" style="border-color: rgba(16, 185, 129, 0.4);">
+        <h3 style="color:#6ee7b7;">
+          <span>📄 用途 2：当作【数据块】使用</span>
+          <span style="font-size:11.5px;background:rgba(16,185,129,0.15);padding:2px 8px;border-radius:999px;" id="anatomyDataTag">当前块内偏移：210 B</span>
+        </h3>
+        <div class="scale-bar">
+          <div class="data-bar-fill">
+            <span id="anatomyDataLabel">完整 1024B 存放真实文件字节（0 ~ 1023 B）</span>
+            <div class="offset-marker" id="offsetMarker" style="left: 20.5%;"></div>
+          </div>
+        </div>
+        <p>
+          <strong>本质是“真正装货的仓库”：</strong>整块 1024B 全部用来存放用户的真实文件数据。通过前面索引指针找到这个数据块并读入内存后，直接按<strong>块内偏移量（红线位置）</strong>即可精准取出目标字节。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 核心区域 C：分步公式推演面板 -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">🧮 当前偏移量的 4 步标准运算推演（408 考场答题模板）</div>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">步骤 1 · 算每个索引块容量</div>
+        <div class="step-formula">
+          指针数 = 1KB ÷ 4B<br>
+          = 1024B ÷ 4B = <span class="hl-blue">256 个</span>
+        </div>
+        <div class="step-note">决定了一级间址能管 256 块，二级间址能管 256×256 = 65,536 块。</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-num">步骤 2 · 算逻辑块号与块内偏移</div>
+        <div class="step-formula" id="step2Formula"></div>
+        <div class="step-note">字节偏移量除以块大小（1024B），商为逻辑块号（从 #0 起算），余数为块内偏移。</div>
+      </div>
+
+      <div class="step-card">
+        <div class="step-num">步骤 3 · 区间定位与表项计算</div>
+        <div class="step-formula" id="step3Formula"></div>
+        <div class="step-note" id="step3Note"></div>
+      </div>
+
+      <div class="step-card" style="border-color: rgba(244, 63, 94, 0.45);">
+        <div class="step-num" style="color:#fb7185;">步骤 4 · 统计总访问磁盘块数</div>
+        <div class="step-formula" id="step4Formula"></div>
+        <div class="step-note" id="step4Note"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const BLOCK_SIZE = 1024;
+  const PTR_SIZE = 4;
+  const PTRS_PER_BLOCK = BLOCK_SIZE / PTR_SIZE; // 256
+  const DIRECT_COUNT = 10;                      // #0 ~ #9
+  const L1_START = DIRECT_COUNT;                // 10
+  const L1_END = L1_START + PTRS_PER_BLOCK - 1; // 265
+  const L2_START = L1_END + 1;                  // 266
+  const L2_END = L2_START + PTRS_PER_BLOCK * PTRS_PER_BLOCK - 1; // 65801
+  const MAX_OFFSET = (L2_END + 1) * BLOCK_SIZE - 1; // 67381247
+
+  const state = {
+    offset: 1234,
+    inodeInMem: true
+  };
+
+  function compute(offset, inodeInMem) {
+    const blockNo = Math.floor(offset / BLOCK_SIZE);
+    const innerOffset = offset % BLOCK_SIZE;
+    let level = 'direct'; // 'direct' | 'l1' | 'l2'
+    let l2Slot = 0;
+    let l1Slot = 0;
+    let indexReads = 0;
+
+    if (blockNo < DIRECT_COUNT) {
+      level = 'direct';
+      indexReads = 0;
+    } else if (blockNo <= L1_END) {
+      level = 'l1';
+      l1Slot = blockNo - L1_START;
+      indexReads = 1;
+    } else {
+      level = 'l2';
+      const rel = blockNo - L2_START;
+      l2Slot = Math.floor(rel / PTRS_PER_BLOCK);
+      l1Slot = rel % PTRS_PER_BLOCK;
+      indexReads = 2;
+    }
+
+    const inodeReads = inodeInMem ? 0 : 1;
+    const dataReads = 1;
+    const totalReads = inodeReads + indexReads + dataReads;
+
+    return {
+      offset,
+      blockNo,
+      innerOffset,
+      level,
+      l2Slot,
+      l1Slot,
+      inodeReads,
+      indexReads,
+      dataReads,
+      totalReads
+    };
+  }
+
+  function badgeSvg(x, y, text) {
+    const w = 96;
+    return `
+      <g transform="translate(${x - w / 2}, ${y - 13})">
+        <rect width="${w}" height="24" rx="12" fill="#e11d48" stroke="#fecdd3" stroke-width="1.5"/>
+        <text x="${w / 2}" y="16" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800">${text}</text>
+      </g>
+    `;
+  }
+
+  function renderDiagram(info) {
+    const svg = document.getElementById('diagramSvg');
+    const isDirect = info.level === 'direct';
+    const isL1 = info.level === 'l1';
+    const isL2 = info.level === 'l2';
+    const baseRead = info.inodeReads; // 0 if in mem, 1 if on disk
+
+    // 左侧区域（内存区 vs 磁盘中的 i-node）
+    const leftZoneColor = state.inodeInMem ? '#10b981' : '#f43f5e';
+    const leftZoneFill = state.inodeInMem ? 'rgba(16, 185, 129, 0.06)' : 'rgba(244, 63, 94, 0.07)';
+    const leftZoneTitle = state.inodeInMem ? '内存区 (RAM) · 访盘 0 次' : '磁盘区 · i-node 未读入内存';
+
+    // 动态展示直接索引槽、一级索引槽、二级索引槽的文本
+    const directSlotLabel = isDirect ? `槽 ${info.blockNo} → 逻辑块 #${info.blockNo}` : '槽 1 → 逻辑块 #1';
+    const l2TargetL1Block = isL2 ? info.l2Slot : 0;
+    const l2RangeStart = L2_START + l2TargetL1Block * PTRS_PER_BLOCK;
+    const l2RangeEnd = l2RangeStart + PTRS_PER_BLOCK - 1;
+
+    // 路径连线样式辅助
+    const lineAttr = (active, color) => active
+      ? `stroke="${color}" stroke-width="3" class="flow-line" marker-end="url(#arr_${color.replace('#','')})"`
+      : `stroke="#334155" stroke-width="1.8" opacity="0.55" marker-end="url(#arr_dim)"`;
+
+    let html = `
+      <defs>
+        <marker id="arr_dim" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <polygon points="0 0, 8 4, 0 8" fill="#475569"/>
+        </marker>
+        <marker id="arr_10b981" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <polygon points="0 0, 8 4, 0 8" fill="#10b981"/>
+        </marker>
+        <marker id="arr_38bdf8" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <polygon points="0 0, 8 4, 0 8" fill="#38bdf8"/>
+        </marker>
+        <marker id="arr_a855f7" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <polygon points="0 0, 8 4, 0 8" fill="#a855f7"/>
+        </marker>
+      </defs>
+
+      <!-- ================= 左侧区：内存 / i-node ================= -->
+      <rect x="16" y="18" width="234" height="464" rx="12" fill="${leftZoneFill}" stroke="${leftZoneColor}" stroke-width="1.8" stroke-dasharray="6 5"/>
+      <text x="133" y="42" text-anchor="middle" fill="${leftZoneColor}" font-size="13" font-weight="800">${leftZoneTitle}</text>
+
+      <!-- i-node 主卡片 -->
+      <g transform="translate(30, 62)">
+        <rect width="206" height="402" rx="10" fill="#0f172a" stroke="${state.inodeInMem ? '#34d399' : '#f43f5e'}" stroke-width="2"/>
+        <text x="103" y="26" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="800">文件索引结点 (i-node)</text>
+        <text x="103" y="44" text-anchor="middle" fill="#94a3b8" font-size="11">共存放 12 个 4B 索引指针</text>
+
+        <!-- 直接索引区 (槽 0 ~ 9) -->
+        <rect x="12" y="58" width="182" height="142" rx="8" fill="${isDirect ? 'rgba(16,185,129,0.12)' : '#111c33'}" stroke="${isDirect ? '#10b981' : '#1e2f52'}" stroke-width="1.5"/>
+        <text x="22" y="77" fill="#6ee7b7" font-size="11.5" font-weight="800">直接索引指针（10 个）</text>
+
+        <rect x="20" y="86" width="166" height="24" rx="5" fill="#070d19" stroke="${isDirect && info.blockNo === 0 ? '#10b981' : '#1e2f52'}"/>
+        <text x="103" y="102" text-anchor="middle" fill="#cbd5e1" font-size="11">槽 0 → 逻辑块 #0</text>
+
+        <rect x="20" y="115" width="166" height="28" rx="5" fill="${isDirect ? 'rgba(16,185,129,0.22)' : '#070d19'}" stroke="${isDirect ? '#10b981' : '#1e2f52'}" stroke-width="${isDirect ? 1.8 : 1}"/>
+        <text x="103" y="133" text-anchor="middle" fill="${isDirect ? '#ffffff' : '#cbd5e1'}" font-size="11.5" font-weight="800">${directSlotLabel}</text>
+
+        <text x="103" y="159" text-anchor="middle" fill="#64748b" font-size="11">··· 省略中间槽位 ···</text>
+
+        <rect x="20" y="168" width="166" height="24" rx="5" fill="#070d19" stroke="${isDirect && info.blockNo === 9 ? '#10b981' : '#1e2f52'}"/>
+        <text x="103" y="184" text-anchor="middle" fill="#cbd5e1" font-size="11">槽 9 → 逻辑块 #9</text>
+
+        <!-- 一级索引指针 (槽 10) -->
+        <rect x="12" y="218" width="182" height="62" rx="8" fill="${isL1 ? 'rgba(56,189,248,0.18)' : '#111c33'}" stroke="${isL1 ? '#38bdf8' : '#1e2f52'}" stroke-width="${isL1 ? 2 : 1.5}"/>
+        <text x="103" y="242" text-anchor="middle" fill="${isL1 ? '#ffffff' : '#7dd3fc'}" font-size="12" font-weight="800">槽 10：一级索引指针 (1个)</text>
+        <text x="103" y="262" text-anchor="middle" fill="#94a3b8" font-size="10.5">指向 1 个一级索引块 (4B)</text>
+
+        <!-- 二级索引指针 (槽 11) -->
+        <rect x="12" y="304" width="182" height="80" rx="8" fill="${isL2 ? 'rgba(168,85,247,0.2)' : '#111c33'}" stroke="${isL2 ? '#a855f7' : '#1e2f52'}" stroke-width="${isL2 ? 2 : 1.5}"/>
+        <text x="103" y="330" text-anchor="middle" fill="${isL2 ? '#ffffff' : '#d8b4fe'}" font-size="12" font-weight="800">槽 11：二级索引指针 (1个)</text>
+        <text x="103" y="350" text-anchor="middle" fill="#94a3b8" font-size="10.5">指向 1 个二级索引块 (4B)</text>
+        <text x="103" y="368" text-anchor="middle" fill="#a855f7" font-size="10.5" font-weight="700">覆盖 #266 ~ #65801</text>
+      </g>
+
+      ${!state.inodeInMem ? badgeSvg(133, 62, '第1次读盘') : ''}
+
+      <!-- ================= 右侧区：磁盘区 (Disk) ================= -->
+      <rect x="272" y="18" width="812" height="464" rx="12" fill="rgba(56, 189, 248, 0.04)" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6 5"/>
+      <text x="678" y="42" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="800">磁盘区 (Disk) · 每访问 1 个蓝色/高亮方块 = 读盘 1 次</text>
+
+      <!-- ================= 连线层 ================= -->
+      <!-- 直接索引连线：槽1 -> 直接数据块 -->
+      <path d="M 224 191 L 814 114" fill="none" ${lineAttr(isDirect, '#10b981')}/>
+
+      <!-- 一级索引连线：槽10 -> 一级索引块 -> 一级数据块 -->
+      <path d="M 224 311 L 296 254" fill="none" ${lineAttr(isL1, '#38bdf8')}/>
+      <path d="M 508 254 L 814 254" fill="none" ${lineAttr(isL1, '#38bdf8')}/>
+
+      <!-- 二级索引连线：槽11 -> 二级索引块 -> 一级索引块#k -> 二级数据块 -->
+      <path d="M 224 406 L 296 400" fill="none" ${lineAttr(isL2, '#a855f7')}/>
+      <path d="M 508 400 L 552 400" fill="none" ${lineAttr(isL2, '#a855f7')}/>
+      <path d="M 764 400 L 814 400" fill="none" ${lineAttr(isL2, '#a855f7')}/>
+
+      <!-- ================= 第 1 行：直接数据块 (Col 3) ================= -->
+      <g transform="translate(822, 62)">
+        <rect width="244" height="104" rx="10" fill="${isDirect ? 'rgba(16,185,129,0.16)' : '#0f172a'}" stroke="${isDirect ? '#10b981' : '#1e2f52'}" stroke-width="${isDirect ? 2.4 : 1.5}"/>
+        <text x="122" y="26" text-anchor="middle" fill="${isDirect ? '#ffffff' : '#6ee7b7'}" font-size="13" font-weight="800">
+          ${isDirect ? `目标数据块 #${info.blockNo}（1KB）` : '直接数据块 #0 ~ #9（各 1KB）'}
+        </text>
+        <text x="122" y="48" text-anchor="middle" fill="#cbd5e1" font-size="11.5">
+          ${isDirect ? `含偏移量 ${info.offset}（块内偏移 ${info.innerOffset}B）` : '例如：数据块 #1 含原题偏移 1234'}
+        </text>
+        <rect x="16" y="62" width="212" height="28" rx="6" fill="#070d19" stroke="${isDirect ? '#10b981' : '#1e2f52'}"/>
+        <text x="122" y="80" text-anchor="middle" fill="${isDirect ? '#34d399' : '#94a3b8'}" font-size="11" font-weight="700">直接指向，无需经过任何索引块</text>
+      </g>
+      ${isDirect ? badgeSvg(944, 62, `第${baseRead + 1}次读盘`) : ''}
+
+      <!-- ================= 第 2 行：一级索引路径 ================= -->
+      <!-- Col 1: 一级索引块 -->
+      <g transform="translate(302, 202)">
+        <rect width="206" height="104" rx="10" fill="${isL1 ? 'rgba(56,189,248,0.16)' : '#0f172a'}" stroke="${isL1 ? '#38bdf8' : '#1e2f52'}" stroke-width="${isL1 ? 2.4 : 1.5}"/>
+        <text x="103" y="26" text-anchor="middle" fill="${isL1 ? '#ffffff' : '#7dd3fc'}" font-size="13" font-weight="800">一级索引块 (1KB)</text>
+        <text x="103" y="46" text-anchor="middle" fill="#94a3b8" font-size="11">内含 256 个 4B 指针</text>
+        <rect x="14" y="60" width="178" height="30" rx="6" fill="#070d19" stroke="${isL1 ? '#38bdf8' : '#1e2f52'}"/>
+        <text x="103" y="79" text-anchor="middle" fill="${isL1 ? '#38bdf8' : '#94a3b8'}" font-size="11" font-weight="700">
+          ${isL1 ? `表项 [${info.l1Slot}] → 块 #${info.blockNo}` : '表项 [0..255] → #10~#265'}
+        </text>
+      </g>
+      ${isL1 ? badgeSvg(405, 202, `第${baseRead + 1}次读盘`) : ''}
+
+      <!-- Col 3: 一级间址数据块 -->
+      <g transform="translate(822, 202)">
+        <rect width="244" height="104" rx="10" fill="${isL1 ? 'rgba(56,189,248,0.16)' : '#0f172a'}" stroke="${isL1 ? '#38bdf8' : '#1e2f52'}" stroke-width="${isL1 ? 2.4 : 1.5}"/>
+        <text x="122" y="26" text-anchor="middle" fill="${isL1 ? '#ffffff' : '#7dd3fc'}" font-size="13" font-weight="800">
+          ${isL1 ? `目标数据块 #${info.blockNo}（1KB）` : '一级间址数据块 #10 ~ #265'}
+        </text>
+        <text x="122" y="48" text-anchor="middle" fill="#cbd5e1" font-size="11.5">
+          ${isL1 ? `含偏移量 ${info.offset}（块内偏移 ${info.innerOffset}B）` : '共 256 个数据块（256 KB）'}
+        </text>
+        <rect x="16" y="62" width="212" height="28" rx="6" fill="#070d19" stroke="${isL1 ? '#38bdf8' : '#1e2f52'}"/>
+        <text x="122" y="80" text-anchor="middle" fill="${isL1 ? '#38bdf8' : '#94a3b8'}" font-size="11" font-weight="700">经 1 个索引块到达目标数据块</text>
+      </g>
+      ${isL1 ? badgeSvg(944, 202, `第${baseRead + 2}次读盘`) : ''}
+
+      <!-- ================= 第 3 行：二级索引路径 ================= -->
+      <!-- Col 1: 二级索引块 -->
+      <g transform="translate(302, 344)">
+        <rect width="206" height="114" rx="10" fill="${isL2 ? 'rgba(168,85,247,0.18)' : '#0f172a'}" stroke="${isL2 ? '#a855f7' : '#1e2f52'}" stroke-width="${isL2 ? 2.4 : 1.5}"/>
+        <text x="103" y="26" text-anchor="middle" fill="${isL2 ? '#ffffff' : '#d8b4fe'}" font-size="13" font-weight="800">二级索引块 (1KB)</text>
+        <text x="103" y="46" text-anchor="middle" fill="#94a3b8" font-size="11">内含 256 个 4B 指针</text>
+        <rect x="14" y="60" width="178" height="38" rx="6" fill="#070d19" stroke="${isL2 ? '#a855f7' : '#1e2f52'}"/>
+        <text x="103" y="76" text-anchor="middle" fill="${isL2 ? '#c084fc' : '#94a3b8'}" font-size="11" font-weight="700">
+          ${isL2 ? `表项 [${info.l2Slot}] → 一级索引块 #${info.l2Slot}` : '表项 [0] → 一级索引块 #0'}
+        </text>
+        <text x="103" y="92" text-anchor="middle" fill="#64748b" font-size="10">共指向 256 个一级索引块</text>
+      </g>
+      ${isL2 ? badgeSvg(405, 344, `第${baseRead + 1}次读盘`) : ''}
+
+      <!-- Col 2: 一级索引块 #k -->
+      <g transform="translate(558, 344)">
+        <rect width="206" height="114" rx="10" fill="${isL2 ? 'rgba(168,85,247,0.18)' : '#0f172a'}" stroke="${isL2 ? '#a855f7' : '#1e2f52'}" stroke-width="${isL2 ? 2.4 : 1.5}"/>
+        <text x="103" y="26" text-anchor="middle" fill="${isL2 ? '#ffffff' : '#d8b4fe'}" font-size="13" font-weight="800">一级索引块 #${l2TargetL1Block} (1KB)</text>
+        <text x="103" y="46" text-anchor="middle" fill="#94a3b8" font-size="11">内含 256 个 4B 指针</text>
+        <rect x="14" y="60" width="178" height="38" rx="6" fill="#070d19" stroke="${isL2 ? '#a855f7' : '#1e2f52'}"/>
+        <text x="103" y="76" text-anchor="middle" fill="${isL2 ? '#c084fc' : '#94a3b8'}" font-size="11" font-weight="700">
+          ${isL2 ? `表项 [${info.l1Slot}] → 块 #${info.blockNo}` : '表项 [34] → 块 #300'}
+        </text>
+        <text x="103" y="92" text-anchor="middle" fill="#64748b" font-size="10">管辖逻辑块 #${l2RangeStart} ~ #${l2RangeEnd}</text>
+      </g>
+      ${isL2 ? badgeSvg(661, 344, `第${baseRead + 2}次读盘`) : ''}
+
+      <!-- Col 3: 二级间址数据块 -->
+      <g transform="translate(822, 344)">
+        <rect width="244" height="114" rx="10" fill="${isL2 ? 'rgba(168,85,247,0.18)' : '#0f172a'}" stroke="${isL2 ? '#a855f7' : '#1e2f52'}" stroke-width="${isL2 ? 2.4 : 1.5}"/>
+        <text x="122" y="26" text-anchor="middle" fill="${isL2 ? '#ffffff' : '#d8b4fe'}" font-size="13" font-weight="800">
+          ${isL2 ? `目标数据块 #${info.blockNo}（1KB）` : '二级间址数据块 #266 ~ #65801'}
+        </text>
+        <text x="122" y="48" text-anchor="middle" fill="#cbd5e1" font-size="11.5">
+          ${isL2 ? `含偏移量 ${info.offset}（块内偏移 ${info.innerOffset}B）` : '例如：块 #300 含原题偏移 307400'}
+        </text>
+        <rect x="16" y="64" width="212" height="34" rx="6" fill="#070d19" stroke="${isL2 ? '#a855f7' : '#1e2f52'}"/>
+        <text x="122" y="85" text-anchor="middle" fill="${isL2 ? '#c084fc' : '#94a3b8'}" font-size="11" font-weight="700">经 2 个索引块到达（共覆 65536 块）</text>
+      </g>
+      ${isL2 ? badgeSvg(944, 344, `第${baseRead + 3}次读盘`) : ''}
+    `;
+
+    svg.innerHTML = html;
+  }
+
+  function renderPanels(info) {
+    // 顶部结果胶囊
+    const pill = document.getElementById('summaryPill');
+    const levelName = info.level === 'direct' ? '直接索引' : (info.level === 'l1' ? '一级索引' : '二级索引');
+    pill.textContent = `偏移 ${info.offset} → 逻辑块 #${info.blockNo}（${levelName}）→ 共需访问磁盘块：${info.totalReads} 次`;
+
+    // 微观解剖数据块红线位置
+    const pct = ((info.innerOffset / BLOCK_SIZE) * 100).toFixed(1);
+    document.getElementById('offsetMarker').style.left = `${pct}%`;
+    document.getElementById('anatomyDataTag').textContent = `当前块内偏移：${info.innerOffset} B`;
+    document.getElementById('anatomyDataLabel').textContent = `数据块 #${info.blockNo}（1024B）· 红线位于第 ${info.innerOffset} 字节`;
+
+    // 步骤 2
+    document.getElementById('step2Formula').innerHTML = `
+      逻辑块号 = ⌊${info.offset} ÷ 1024⌋ = <span class="hl-amber">#${info.blockNo}</span><br>
+      块内偏移 = ${info.offset} mod 1024 = <span class="hl-green">${info.innerOffset} B</span>
+    `;
+
+    // 步骤 3
+    const s3f = document.getElementById('step3Formula');
+    const s3n = document.getElementById('step3Note');
+    if (info.level === 'direct') {
+      s3f.innerHTML = `
+        0 ≤ <span class="hl-green">#${info.blockNo}</span> ≤ 9<br>
+        命中：<span class="hl-green">直接索引区（槽 ${info.blockNo}）</span>
+      `;
+      s3n.textContent = '逻辑块号落在 0~9 之间，直接由 i-node 里的直接指针指向目标数据块。';
+    } else if (info.level === 'l1') {
+      s3f.innerHTML = `
+        10 ≤ <span class="hl-blue">#${info.blockNo}</span> ≤ 265<br>
+        一级表项 = ${info.blockNo} - 10 = <span class="hl-blue">第 ${info.l1Slot} 项</span>
+      `;
+      s3n.textContent = '逻辑块号落在 10~265 之间，需先读入 1 个一级索引块，再查表找到数据块。';
+    } else {
+      const rel = info.blockNo - L2_START;
+      s3f.innerHTML = `
+        266 ≤ <span class="hl-purple">#${info.blockNo}</span> ≤ 65801<br>
+        相对块号 = ${info.blockNo} - 266 = ${rel}<br>
+        二级表项 = ⌊${rel}÷256⌋ = <span class="hl-purple">#${info.l2Slot}</span>，一级表项 = <span class="hl-purple">[${info.l1Slot}]</span>
+      `;
+      s3n.textContent = `先读二级索引块找到「一级索引块 #${info.l2Slot}」，再读它查表项 [${info.l1Slot}] 找到数据块 #${info.blockNo}。`;
+    }
+
+    // 步骤 4
+    document.getElementById('step4Formula').innerHTML = `
+      读索引结点(${info.inodeReads}) + 读索引块(${info.indexReads})<br>
+      + 读数据块(${info.dataReads}) = <span class="hl-red">${info.totalReads} 次访盘</span>
+    `;
+    document.getElementById('step4Note').textContent = state.inodeInMem
+      ? '因题目说明“索引结点已在内存中”，读取 i-node 本身不计入磁盘访问次数（+0）。'
+      : '若索引结点不在内存中，则必须先多花 1 次读盘将 i-node 调入内存（+1）。';
+  }
+
+  function updateAll() {
+    const info = compute(state.offset, state.inodeInMem);
+    renderDiagram(info);
+    renderPanels(info);
+
+    // 同步预设按钮高亮
+    document.querySelectorAll('#presetGroup .btn').forEach(btn => {
+      const val = Number(btn.getAttribute('data-offset'));
+      btn.classList.toggle('active', val === state.offset);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('offsetInput');
+    const errTip = document.getElementById('errorTip');
+    const btnMem = document.getElementById('btnInodeMem');
+    const btnDisk = document.getElementById('btnInodeDisk');
+
+    function applyOffset(rawVal) {
+      const n = Number(rawVal);
+      if (!Number.isFinite(n) || !Number.isInteger(n) || n < 0 || n > MAX_OFFSET) {
+        errTip.style.display = 'inline';
+        return;
+      }
+      errTip.style.display = 'none';
+      state.offset = n;
+      input.value = String(n);
+      updateAll();
+    }
+
+    document.querySelectorAll('#presetGroup .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyOffset(btn.getAttribute('data-offset'));
+      });
+    });
+
+    document.getElementById('btnApply').addEventListener('click', () => {
+      applyOffset(input.value);
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') applyOffset(input.value);
+    });
+
+    btnMem.addEventListener('click', () => {
+      state.inodeInMem = true;
+      btnMem.className = 'toggle-btn active-mem';
+      btnDisk.className = 'toggle-btn';
+      updateAll();
+    });
+
+    btnDisk.addEventListener('click', () => {
+      state.inodeInMem = false;
+      btnMem.className = 'toggle-btn';
+      btnDisk.className = 'toggle-btn active-disk';
+      updateAll();
+    });
+
+    updateAll();
+  });
+})();
+</script>
+</body>
+</html>

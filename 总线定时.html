@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>总线定时四种方式：交互式原理动画（408 计组）</title>
+<style>
+  :root {
+    --bg-main: #060b16;
+    --bg-panel: #0d1526;
+    --bg-card: #111c33;
+    --bg-hover: #192847;
+    --border: #1e2f52;
+    --border-bright: #2e487a;
+    --text-main: #e2e8f0;
+    --text-sub: #94a3b8;
+    --text-dim: #64748b;
+    --blue: #38bdf8;
+    --blue-dark: #0284c7;
+    --purple: #a855f7;
+    --gold: #f59e0b;
+    --red: #ef4444;
+    --rose: #f43f5e;
+    --green: #10b981;
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* 严禁在 html / body 使用 overflow: hidden 或 overflow-x: hidden，确保 sticky 完美吸顶 */
+  html, body {
+    background-color: var(--bg-main);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.08), transparent 40%),
+      radial-gradient(circle at 85% 10%, rgba(168, 85, 247, 0.08), transparent 40%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  /* 顶部标题与视图切换栏 */
+  .top-header {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px 16px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    flex-shrink: 0;
+  }
+
+  .brand-title h1 {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    background: linear-gradient(90deg, #fff, #93c5fd);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand-title p {
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  .view-switch {
+    display: flex;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .view-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .view-tab:hover {
+    color: #fff;
+  }
+
+  .view-tab.active {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(168, 85, 247, 0.24));
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+  }
+
+  /* 全局吸顶悬浮控制条 */
+  .sticky-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(8, 14, 28, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-bright);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .sticky-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .ctrl-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--blue);
+    transform: translateY(-1px);
+  }
+
+  .ctrl-btn:active {
+    transform: translateY(0);
+  }
+
+  .ctrl-btn.primary {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border-color: #38bdf8;
+    box-shadow: 0 0 14px rgba(14, 165, 233, 0.35);
+    min-width: 92px;
+    justify-content: center;
+  }
+
+  .ctrl-btn.primary:hover {
+    filter: brightness(1.1);
+  }
+
+  .scrubber-wrap {
+    flex: 1;
+    min-width: 160px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .scrubber {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #1e293b;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--rose);
+    border: 2px solid #fff;
+    box-shadow: 0 0 10px rgba(244, 63, 94, 0.8);
+    cursor: pointer;
+  }
+
+  .phase-badge {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #bae6fd;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .phase-badge.danger {
+    background: rgba(244, 63, 94, 0.2);
+    border-color: var(--rose);
+    color: #fecdd3;
+  }
+
+  .speed-group {
+    display: flex;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  .speed-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .speed-btn.active {
+    background: var(--blue-dark);
+    color: #fff;
+  }
+
+  .kbd-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: none;
+  }
+
+  @media (min-width: 1080px) {
+    .kbd-hint {
+      display: inline-block;
+    }
+  }
+
+  /* 主内容容器 */
+  .main-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* 模式选择与案例选择面板 */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 720px) {
+    .mode-tabs {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .mode-tab {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-sub);
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+  }
+
+  .mode-tab:hover {
+    border-color: var(--border-bright);
+    color: #fff;
+  }
+
+  .mode-tab.active {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(37, 99, 235, 0.16));
+    border-color: var(--blue);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.15);
+  }
+
+  .mode-tab .m-name {
+    font-size: 14px;
+    font-weight: 800;
+    display: block;
+  }
+
+  .mode-tab .m-sub {
+    font-size: 11px;
+    color: var(--text-sub);
+    display: block;
+    margin-top: 2px;
+  }
+
+  .sub-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .sub-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+
+  .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill-btn {
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text-sub);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .pill-btn:hover {
+    color: #fff;
+    border-color: var(--blue);
+  }
+
+  .pill-btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  .pill-btn.fault.active {
+    background: rgba(244, 63, 94, 0.22);
+    border-color: var(--rose);
+    color: #fecdd3;
+  }
+
+  /* 面板标题行 */
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* SVG 包装区 */
+  .svg-box {
+    width: 100%;
+    background: #070d19;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .svg-box svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  .osc-interactive {
+    cursor: ew-resize;
+    touch-action: none;
+  }
+
+  /* 4 部件实时分工看板 */
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 860px) {
+    .status-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .status-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .status-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    transition: border-color 0.2s;
+  }
+
+  .sc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .sc-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #e2e8f0;
+  }
+
+  .sc-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+  }
+
+  .sc-desc {
+    font-size: 12px;
+    color: var(--text-sub);
+    line-height: 1.45;
+  }
+
+  /* 408 考点提炼卡 */
+  .notes-card {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(56, 189, 248, 0.06));
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  .notes-card h3 {
+    font-size: 14px;
+    font-weight: 800;
+    color: #7dd3fc;
+    margin-bottom: 8px;
+  }
+
+  .notes-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notes-list li {
+    font-size: 13px;
+    color: #cbd5e1;
+    padding-left: 16px;
+    position: relative;
+  }
+
+  .notes-list li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: var(--blue);
+    font-weight: 800;
+  }
+
+  .notes-list strong {
+    color: #fff;
+  }
+
+  /* 视图二：同屏对比布局 */
+  .compare-row {
+    display: grid;
+    grid-template-columns: 1fr 240px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+
+  .compare-row:last-child {
+    border-bottom: none;
+  }
+
+  @media (max-width: 820px) {
+    .compare-row {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .compare-stats {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .stat-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+
+  .stat-val {
+    font-weight: 800;
+  }
+
+  .bar-track {
+    height: 6px;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 顶部标题与视图切换 -->
+  <header class="top-header">
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div class="brand-title">
+        <h1>总线定时四种方式：交互式原理动画</h1>
+        <p>考研 408 计组 · 硬件归属权 / 内部部件协同 / 异步故障模拟 / 四路效率对比</p>
+      </div>
+    </div>
+    <div class="view-switch" role="tablist">
+      <button class="view-tab active" id="tabSingle" type="button">🔍 单模式深度拆解</button>
+      <button class="view-tab" id="tabCompare" type="button">🏁 四种方式同屏对比</button>
+    </div>
+  </header>
+
+  <!-- 全局吸顶悬浮控制条 -->
+  <div class="sticky-bar" id="stickyBar">
+    <div class="sticky-inner">
+      <div class="btn-group">
+        <button class="ctrl-btn primary" id="btnPlay" type="button">⏸ 暂停</button>
+        <button class="ctrl-btn" id="btnReset" type="button">↺ 重置</button>
+        <button class="ctrl-btn" id="btnPrev" type="button">⏮ 上一步</button>
+        <button class="ctrl-btn" id="btnNext" type="button">⏭ 下一步</button>
+      </div>
+
+      <div class="scrubber-wrap">
+        <input class="scrubber" id="timeSlider" type="range" min="0" max="1000" value="0" aria-label="时间轴进度">
+      </div>
+
+      <div class="phase-badge" id="phaseBadge">阶段 1/4：初始化</div>
+
+      <div class="speed-group" aria-label="倍速选择">
+        <button class="speed-btn" data-speed="0.5" type="button">0.5x</button>
+        <button class="speed-btn active" data-speed="1" type="button">1x</button>
+        <button class="speed-btn" data-speed="2" type="button">2x</button>
+      </div>
+
+      <span class="kbd-hint">快捷键: Space 播放 · ←/→ 切步 · R 重置</span>
+    </div>
+  </div>
+
+  <!-- 主内容区 -->
+  <main class="main-container">
+
+    <!-- ================= 视图一：单模式深度拆解 ================= -->
+    <section id="viewSingle">
+      <!-- 模式与案例切换 -->
+      <div class="panel">
+        <div class="mode-tabs" id="modeTabs">
+          <button class="mode-tab active" data-mode="sync" type="button">
+            <span class="m-name">① 同步定时</span>
+            <span class="m-sub">统一时钟 · 固定周期</span>
+          </button>
+          <button class="mode-tab" data-mode="async" type="button">
+            <span class="m-name">② 异步定时</span>
+            <span class="m-sub">无时钟 · Req/Ack 握手</span>
+          </button>
+          <button class="mode-tab" data-mode="semi" type="button">
+            <span class="m-name">③ 半同步定时</span>
+            <span class="m-sub">统一时钟 + WAIT 信号</span>
+          </button>
+          <button class="mode-tab" data-mode="split" type="button">
+            <span class="m-name">④ 分离式定时</span>
+            <span class="m-sub">拆分子周期 · 角色反转</span>
+          </button>
+        </div>
+
+        <!-- 动态案例与异步专属控制区 -->
+        <div class="sub-controls" id="subControls"></div>
+      </div>
+
+      <!-- SVG 硬件原理架构动画 + 4 部件看板 -->
+      <div class="panel">
+        <div class="section-head">
+          <div class="section-title">🖥️ 硬件架构与实时归属权动画</div>
+          <div class="legend-row">
+            <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>有效传输</span>
+            <span class="legend-item"><i class="dot" style="background:#ef4444"></i>霸占空等浪费</span>
+            <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>外设B复用</span>
+            <span class="legend-item"><i class="dot" style="background:#a855f7"></i>主存回传</span>
+            <span class="legend-item"><i class="dot" style="background:#f43f5e"></i>死锁/故障</span>
+            <span class="legend-item"><i class="dot" style="background:#10b981"></i>CPU 内部运算</span>
+          </div>
+        </div>
+
+        <div class="svg-box">
+          <svg id="archSvg" viewBox="0 0 960 290" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <!-- 4 部件实时分工看板 -->
+        <div class="status-grid">
+          <div class="status-card" id="cardBus">
+            <div class="sc-head">
+              <span class="sc-title">🛣️ 总线归属与状态</span>
+              <span class="sc-tag" id="tagBus">空闲</span>
+            </div>
+            <div class="sc-desc" id="descBus">准备中...</div>
+          </div>
+          <div class="status-card" id="cardCpu">
+            <div class="sc-head">
+              <span class="sc-title">🧠 CPU 正在干嘛</span>
+              <span class="sc-tag" id="tagCpu">主设备</span>
+            </div>
+            <div class="sc-desc" id="descCpu">准备中...</div>
+          </div>
+          <div class="status-card" id="cardMem">
+            <div class="sc-head">
+              <span class="sc-title">💾 主存正在干嘛</span>
+              <span class="sc-tag" id="tagMem">从设备</span>
+            </div>
+            <div class="sc-desc" id="descMem">准备中...</div>
+          </div>
+          <div class="status-card" id="cardDevb">
+            <div class="sc-head">
+              <span class="sc-title">🔌 外设 B (DMA)</span>
+              <span class="sc-tag" id="tagDevb">排队</span>
+            </div>
+            <div class="sc-desc" id="descDevb">准备中...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 同步示波器波形图 + 资源占用泳道 -->
+      <div class="panel">
+        <div class="section-head">
+          <div class="section-title">📈 同步示波器波形 &amp; 资源占用泳道 <span style="font-size:12px;color:#94a3b8;font-weight:400;">（可直接点击或按住拖动红线逐帧观察）</span></div>
+          <div class="legend-row">
+            <span class="legend-item" style="color:#fca5a5;">斜纹红区 = 霸占总线却无数据传输（浪费）</span>
+          </div>
+        </div>
+
+        <div class="svg-box osc-interactive" id="oscWrap">
+          <svg id="oscSvg" viewBox="0 0 960 360" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+
+      <!-- 底部 408 考点提炼卡 -->
+      <div class="notes-card">
+        <h3 id="notesTitle">🎯 408 高频考点提炼</h3>
+        <ul class="notes-list" id="notesList"></ul>
+      </div>
+    </section>
+
+    <!-- ================= 视图二：四种方式同屏效率对比 ================= -->
+    <section id="viewCompare" class="hidden">
+      <div class="panel">
+        <div class="section-head">
+          <div class="section-title">🏁 统一时间轴：四种定时方式总线利用率与 CPU 状态同屏对比</div>
+          <div class="legend-row">
+            <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>CPU/有效传输</span>
+            <span class="legend-item"><i class="dot" style="background:#ef4444"></i>霸占空等浪费</span>
+            <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>外设B插队复用</span>
+            <span class="legend-item"><i class="dot" style="background:#a855f7"></i>主存👑回传</span>
+            <span class="legend-item"><i class="dot" style="background:#10b981"></i>CPU 解放运算</span>
+          </div>
+        </div>
+        <p style="font-size:12px;color:#94a3b8;margin-bottom:12px;">
+          假设同一时刻 CPU 发起一次「读慢速主存」请求，同时外设 B (DMA) 也在排队等待总线。点击或拖动任意泳道可同步调节全局红线：
+        </p>
+
+        <div id="compareContainer"></div>
+      </div>
+
+      <div class="notes-card">
+        <h3>🏆 同屏对比核心结论（408 选择题秒杀）</h3>
+        <ul class="notes-list">
+          <li><strong>为什么只有分离式定时利用率最高？</strong>前三种方式在主存漫长的“内部译码读取期”内，CPU 始终<strong>霸占总线不释放</strong>（红斜纹空等浪费），外设 B 只能干瞪眼；而分离式定时发完请求立刻释放总线，把空档让给外设 B 复用，彻底消除总线空闲等待。</li>
+          <li><strong>分离式定时的硬件代价：</strong>子周期 2 中，原本的从设备（主存）必须具备<strong>总线仲裁能力</strong>，主动申请成为<strong>👑 临时主设备</strong>才能把数据送回给 CPU；且每个子周期内部都采用<strong>同步方式</strong>。</li>
+          <li><strong>同步 vs 半同步 vs 异步：</strong>同步靠统一时钟最快但迁就最慢设备；半同步加一根 <strong>WAIT 线</strong>插入等待周期 Tw 兼顾灵活；异步彻底取消时钟，靠 <strong>Req/Ack 握手</strong>适配速度悬殊的设备。</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================================
+   * 1. 全局状态定义
+   * ========================================================================= */
+  const state = {
+    view: 'single',       // 'single' | 'compare'
+    mode: 'sync',         // 'sync' | 'async' | 'semi' | 'split'
+    caseMap: {
+      sync: 'sync_std',   // 'sync_std' | 'sync_slow'
+      semi: 'semi_std',   // 'semi_std' | 'semi_long'
+      split: 'split_std'  // 'split_std' | 'split_pipe'
+    },
+    asyncLock: 'full',    // 'none' | 'half' | 'full'
+    asyncFault: 'normal', // 'normal' | 'ack_lost' | 'req_stuck'
+    playing: true,
+    speed: 1,
+    progress: 0,          // 0.0 ~ 1.0
+    draggingOsc: false,
+    draggingCmp: false,
+    lastTime: 0
+  };
+
+  /* =========================================================================
+   * 2. 场景数据工厂（完整覆盖 4 种方式 + 所有特殊案例 + 异步 3×3 组合）
+   * ========================================================================= */
+  function getScenario(mode, caseId, asyncLock, asyncFault) {
+    /* -------------------- ① 同步定时 -------------------- */
+    if (mode === 'sync') {
+      if (caseId === 'sync_slow') {
+        return {
+          title: '同步定时 · 木桶效应（慢速设备拖慢周期 / 未就绪读错风险）',
+          hasClk: true,
+          clkCycles: 4,
+          isDeadlock: false,
+          steps: [
+            {
+              t0: 0, t1: 0.25, label: 'T1：发地址与读命令',
+              busOwner: 'cpu', busType: 'valid', cpuRole: '主设备', memRole: '从设备', devBRole: '排队阻塞',
+              alu: false, cpuBlocked: false, memDecode: true, memArray: false, memArb: false, memCrown: false, devBActive: false,
+              pkt: { bus: 'AB', dir: 1, text: 'Addr + 读命令', color: '#38bdf8' },
+              busDesc: 'CPU 占用地址总线 AB 与控制总线 CB，发出读地址。',
+              cpuDesc: 'MAR 输出地址，控制单元发出读命令，等待固定周期后采样。',
+              memDesc: '地址译码器收到地址，但本设备速度极慢，开始缓慢译码。',
+              devBDesc: '总线被 CPU 锁定，外设 B 只能排队等待。'
+            },
+            {
+              t0: 0.25, t1: 0.50, label: 'T2：慢存内部译码（未就绪）',
+              busOwner: 'cpu', busType: 'waste', cpuRole: '主设备(空等)', memRole: '慢速准备中', devBRole: '排队阻塞',
+              alu: false, cpuBlocked: true, memDecode: true, memArray: true, memArb: false, memCrown: false, devBActive: false,
+              pkt: null,
+              busDesc: 'CPU 霸占总线不释放，但总线上无有效数据（空等浪费）。',
+              cpuDesc: '同步总线无 WAIT 线，CPU 只能按固定时钟拍数干等。',
+              memDesc: '存储矩阵读取缓慢，预计到 T3 结束仍来不及准备好数据！',
+              devBDesc: '总线空转但未释放，外设 B 无法使用总线。'
+            },
+            {
+              t0: 0.50, t1: 0.75, label: 'T3：强行采样 → 读到错误脏数据！',
+              busOwner: 'cpu', busType: 'fault', cpuRole: '主设备(读错)', memRole: '尚未就绪', devBRole: '排队阻塞',
+              alu: false, cpuBlocked: false, memDecode: false, memArray: true, memArb: false, memCrown: false, devBActive: false,
+              pkt: { bus: 'DB', dir: -1, text: '⚠ 未就绪/错误数据', color: '#f43f5e' },
+              busDesc: '时钟已到 T3 约定采样点，但主存尚未把有效数据送上 DB！',
+              cpuDesc: 'CPU 按死规矩在 T3 锁存 DB 数据，结果读入无效乱码。',
+              memDesc: '存储矩阵还在读取中，根本来不及响应（若要不出错，全系统时钟必须拉长迁就它）。',
+              devBDesc: '仍被阻塞在总线之外。'
+            },
+            {
+              t0: 0.75, t1: 1.0, label: 'T4：撤销信号，传输结束',
+              busOwner: 'idle', busType: 'idle', cpuRole: '已释放', memRole: '姗姗来迟', devBRole: '准备申请',
+              alu: true, cpuBlocked: false, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+              pkt: null,
+              busDesc: '本次定长周期结束，CPU 撤销地址和读命令，释放总线。',
+              cpuDesc: '结束本次失败访存。为避免此错误，同步总线必须按最慢设备拉长时钟周期。',
+              memDesc: '此时才刚把数据准备好，但已经错过了采样窗口。',
+              devBDesc: '总线释放，外设 B 终于可以参与下一轮仲裁。'
+            }
+          ],
+          signals: [
+            { name: 'CLK', type: 'clk', cycles: 4, color: '#38bdf8' },
+            { name: 'Addr', type: 'bus', segs: [{ t0: 0, t1: 0.75, text: '地址有效', color: '#38bdf8' }] },
+            { name: 'Data', type: 'bus', segs: [{ t0: 0.50, t1: 0.75, text: '⚠ 采样时未就绪(错)', color: '#f43f5e' }, { t0: 0.78, t1: 0.96, text: '迟到数据', color: '#64748b' }] }
+          ],
+          arrows: [],
+          busLanes: [
+            { t0: 0, t1: 0.25, label: 'CPU 发地址', type: 'valid' },
+            { t0: 0.25, t1: 0.50, label: 'CPU 霸占空等', type: 'waste' },
+            { t0: 0.50, t1: 0.75, label: '强行采样出错', type: 'fault' },
+            { t0: 0.75, t1: 1.0, label: '释放空闲', type: 'idle' }
+          ],
+          cpuLanes: [
+            { t0: 0, t1: 0.25, label: '发地址', type: 'valid' },
+            { t0: 0.25, t1: 0.50, label: '死等时钟', type: 'waste' },
+            { t0: 0.50, t1: 0.75, label: '读错数据', type: 'fault' },
+            { t0: 0.75, t1: 1.0, label: '内部处理', type: 'alu' }
+          ],
+          notes: [
+            '<strong>木桶效应（408 高频考点）：</strong>同步总线的时钟周期必须按照系统中<strong>最慢的部件</strong>来设计，否则就会像本案例一样发生“未就绪强行采样”的致命错误。',
+            '<strong>高速设备被迫降速：</strong>为了迁就慢速设备而拉长统一时钟后，所有高速部件也只能跟着变慢，因此同步定时仅适合<strong>总线短、各部件存取速度接近</strong>的场景（如 CPU 内部总线）。'
+          ]
+        };
+      }
+
+      // 案例 A：标准高速读
+      return {
+        title: '同步定时 · 标准高速读（4 个统一时钟周期定长完成）',
+        hasClk: true,
+        clkCycles: 4,
+        isDeadlock: false,
+        steps: [
+          {
+            t0: 0, t1: 0.25, label: 'T1：发地址与读命令',
+            busOwner: 'cpu', busType: 'valid', cpuRole: '主设备', memRole: '从设备', devBRole: '排队等待',
+            alu: false, cpuBlocked: false, memDecode: true, memArray: false, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'AB', dir: 1, text: 'Addr + 读命令', color: '#38bdf8' },
+            busDesc: 'CPU 在 T1 上升沿将地址送上 AB，读命令送上 CB。',
+            cpuDesc: 'MAR 输出目标地址，控制单元严格按统一时钟节拍发出读信号。',
+            memDesc: '地址译码器锁存地址，准备从高速存储矩阵中读出数据。',
+            devBDesc: '总线归属 CPU，外设 B 排队等待。'
+          },
+          {
+            t0: 0.25, t1: 0.50, label: 'T2：主存读取（总线保持）',
+            busOwner: 'cpu', busType: 'waste', cpuRole: '主设备(等待)', memRole: '读取中', devBRole: '排队等待',
+            alu: false, cpuBlocked: true, memDecode: true, memArray: true, memArb: false, memCrown: false, devBActive: false,
+            pkt: null,
+            busDesc: '主存内部读取期间，CPU 仍持续占用总线，总线上无数据流动。',
+            cpuDesc: '等待进入约定的 T3 数据读取周期，期间阻塞。',
+            memDesc: '高速存储矩阵在 1 个时钟周期内完成数据读出并送到输出缓冲。',
+            devBDesc: '总线未释放，外设 B 继续排队。'
+          },
+          {
+            t0: 0.50, t1: 0.75, label: 'T3：主存送数据，CPU 采样',
+            busOwner: 'cpu', busType: 'valid', cpuRole: '主设备(读入)', memRole: '从设备(输出)', devBRole: '排队等待',
+            alu: false, cpuBlocked: false, memDecode: false, memArray: true, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'DB', dir: -1, text: 'Data 有效数据', color: '#38bdf8' },
+            busDesc: '主存将数据送上数据总线 DB，CPU 在 T3 结束前准确锁存。',
+            cpuDesc: 'MDR 从数据总线接收有效数据，无需任何额外握手信号。',
+            memDesc: '按约定节拍将数据驱动到 DB 上并保持稳定。',
+            devBDesc: '总线仍在传输中，外设 B 等待。'
+          },
+          {
+            t0: 0.75, t1: 1.0, label: 'T4：撤销信号，释放总线',
+            busOwner: 'idle', busType: 'idle', cpuRole: '已释放', memRole: '待命', devBRole: '可申请',
+            alu: true, cpuBlocked: false, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+            pkt: null,
+            busDesc: 'CPU 撤销地址和读命令，总线恢复空闲状态。',
+            cpuDesc: 'ALU 拿到数据开始执行内部运算指令。',
+            memDesc: '撤下数据总线驱动，回归待命。',
+            devBDesc: '总线已释放，外设 B 可以申请使用。'
+          }
+        ],
+        signals: [
+          { name: 'CLK', type: 'clk', cycles: 4, color: '#38bdf8' },
+          { name: 'Addr', type: 'bus', segs: [{ t0: 0, t1: 0.75, text: '地址 & 读命令', color: '#38bdf8' }] },
+          { name: 'Data', type: 'bus', segs: [{ t0: 0.50, t1: 0.75, text: '有效数据 (CPU 采样)', color: '#10b981' }] }
+        ],
+        arrows: [],
+        busLanes: [
+          { t0: 0, t1: 0.25, label: 'CPU 发地址', type: 'valid' },
+          { t0: 0.25, t1: 0.50, label: 'CPU 占用等待', type: 'waste' },
+          { t0: 0.50, t1: 0.75, label: '主存送数据', type: 'valid' },
+          { t0: 0.75, t1: 1.0, label: '释放空闲', type: 'idle' }
+        ],
+        cpuLanes: [
+          { t0: 0, t1: 0.25, label: '发地址', type: 'valid' },
+          { t0: 0.25, t1: 0.50, label: '等待主存', type: 'waste' },
+          { t0: 0.50, t1: 0.75, label: '锁存数据', type: 'valid' },
+          { t0: 0.75, t1: 1.0, label: 'ALU 运算', type: 'alu' }
+        ],
+        notes: [
+          '<strong>核心机制：</strong>通信双方共用一个<strong>统一时钟（CLK）</strong>，所有操作都在固定时钟边沿触发，<strong>控制逻辑最简单、传送速率高</strong>。',
+          '<strong>没有握手信号：</strong>主从双方全靠“提前约定好第几拍干什么”来配合，因此不需要 Req/Ack 或 WAIT 信号线。'
+        ]
+      };
+    }
+
+    /* -------------------- ② 异步定时（3种互锁 × 3种场景） -------------------- */
+    if (mode === 'async') {
+      const lockName = asyncLock === 'none' ? '不互锁' : (asyncLock === 'half' ? '半互锁' : '全互锁');
+
+      // 故障 1：Ack 丢失（从设备故障未回应）
+      if (asyncFault === 'ack_lost') {
+        const isDead = (asyncLock === 'half' || asyncLock === 'full');
+        return {
+          title: `异步定时（${lockName}）· ❌ 故障：从设备未返回 Ack`,
+          hasClk: false,
+          isDeadlock: isDead,
+          steps: [
+            {
+              t0: 0, t1: 0.30, label: '① CPU 发地址并拉高 Req',
+              busOwner: 'cpu', busType: 'valid', cpuRole: '主设备', memRole: '从设备(故障)', devBRole: '排队等待',
+              alu: false, cpuBlocked: false, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+              pkt: { bus: 'CB', dir: 1, text: 'Req = 1 (请求)', color: '#38bdf8' },
+              busDesc: 'CPU 占用总线，发出地址并将请求线 Req 置高。',
+              cpuDesc: '发出 Req 请求后，开始等待从设备返回 Ack 回答信号。',
+              memDesc: '⚠ 从设备发生故障/掉线，未能响应 Req，不发 Ack！',
+              devBDesc: '总线被 CPU 占用，外设 B 排队等待。'
+            },
+            {
+              t0: 0.30, t1: 0.65, label: '② 从设备无响应，Ack 始终为 0',
+              busOwner: 'cpu', busType: isDead ? 'fault' : 'waste', cpuRole: '主设备(苦等)', memRole: '❌ 故障无响应', devBRole: '排队阻塞',
+              alu: false, cpuBlocked: true, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+              pkt: { bus: 'CB', dir: -1, text: '❌ Ack 丢失 (=0)', color: '#f43f5e' },
+              busDesc: 'Ack 信号线一直为低电平，总线上没有任何有效数据。',
+              cpuDesc: isDead
+                ? `${lockName}规定“必须收到 Ack 才能撤销 Req”，CPU 开始陷入死等！`
+                : '不互锁不强制等 Ack，主设备内部定时器正在倒计时……',
+              memDesc: '从设备故障，既不送数据也不发 Ack。',
+              devBDesc: '总线被霸占，外设 B 无法使用。'
+            },
+            {
+              t0: 0.65, t1: 1.0,
+              label: isDead ? '③ ⚠ 永久挂起死锁！Req 永不撤销' : '③ 定时自撤 Req（不死锁但数据无效）',
+              busOwner: isDead ? 'cpu' : 'idle',
+              busType: isDead ? 'fault' : 'idle',
+              cpuRole: isDead ? '⚠ 死锁挂起' : '定时自撤',
+              memRole: '❌ 故障',
+              devBRole: isDead ? '永久饿死' : '可申请',
+              alu: !isDead, cpuBlocked: isDead, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+              pkt: isDead ? { bus: 'CB', dir: 1, text: '⚠ 死锁：Req 永久=1', color: '#f43f5e' } : null,
+              busDesc: isDead
+                ? '⚠ 致命死锁！主设备永不撤销 Req，总线被永久锁死！'
+                : '不互锁主设备经过固定延时后自动撤销 Req，释放总线（但没读到正确数据）。',
+              cpuDesc: isDead
+                ? `${lockName}下主设备死等 Ack 才肯撤 Req，现已彻底卡死。`
+                : '定时结束自动撤销 Req，可靠性最低但不会导致总线死锁。',
+              memDesc: '从设备依旧处于故障状态。',
+              devBDesc: isDead ? '总线被死锁占用，外设 B 永远拿不到总线！' : '总线已释放，外设 B 可申请。'
+            }
+          ],
+          signals: [
+            { name: 'Addr', type: 'bus', segs: [{ t0: 0, t1: isDead ? 1.0 : 0.65, text: '地址保持', color: isDead ? '#f43f5e' : '#38bdf8' }] },
+            { name: 'Req', type: 'level', pts: isDead ? [[0,0],[0.08,1],[1,1]] : [[0,0],[0.08,1],[0.65,1],[0.68,0],[1,0]], color: isDead ? '#f43f5e' : '#38bdf8' },
+            { name: 'Ack', type: 'level', pts: [[0,0],[1,0]], color: '#64748b', note: '❌ Ack 始终为 0（丢失）' },
+            { name: 'Data', type: 'bus', segs: [] }
+          ],
+          arrows: [],
+          busLanes: isDead ? [
+            { t0: 0, t1: 0.30, label: 'CPU 发 Req', type: 'valid' },
+            { t0: 0.30, t1: 1.0, label: '⚠ 死等 Ack → 总线死锁', type: 'fault' }
+          ] : [
+            { t0: 0, t1: 0.30, label: 'CPU 发 Req', type: 'valid' },
+            { t0: 0.30, t1: 0.65, label: '空等(定时器倒数)', type: 'waste' },
+            { t0: 0.65, t1: 1.0, label: '自动撤销释放', type: 'idle' }
+          ],
+          cpuLanes: isDead ? [
+            { t0: 0, t1: 0.30, label: '发请求', type: 'valid' },
+            { t0: 0.30, t1: 1.0, label: '⚠ 永久挂起死锁', type: 'fault' }
+          ] : [
+            { t0: 0, t1: 0.30, label: '发请求', type: 'valid' },
+            { t0: 0.30, t1: 0.65, label: '延时等待', type: 'waste' },
+            { t0: 0.65, t1: 1.0, label: '自撤继续', type: 'alu' }
+          ],
+          notes: [
+            '<strong>408 经典真题考点：</strong>若从设备故障未返回 Ack，<strong>半互锁和全互锁</strong>的主设备都会<strong>一直保持 Req 信号而不撤销</strong>（陷入死等/死锁）。',
+            '<strong>不互锁的特殊表现：</strong>不互锁的主设备发出 Req 后，经过一段固定时间便<strong>自动撤销</strong>，不依赖 Ack，因此不会死锁，但可靠性最差。'
+          ]
+        };
+      }
+
+      // 故障 2：Req 迟迟不撤销（主设备卡死）
+      if (asyncFault === 'req_stuck') {
+        const isDead = (asyncLock === 'full');
+        return {
+          title: `异步定时（${lockName}）· ❌ 故障：主设备迟迟不撤销 Req`,
+          hasClk: false,
+          isDeadlock: isDead,
+          steps: [
+            {
+              t0: 0, t1: 0.25, label: '① CPU 发 Req，主存准备数据',
+              busOwner: 'cpu', busType: 'valid', cpuRole: '主设备', memRole: '从设备', devBRole: '排队等待',
+              alu: false, cpuBlocked: false, memDecode: true, memArray: true, memArb: false, memCrown: false, devBActive: false,
+              pkt: { bus: 'CB', dir: 1, text: 'Req = 1', color: '#38bdf8' },
+              busDesc: 'CPU 拉高 Req，主存收到后开始读取数据。',
+              cpuDesc: '发送请求信号 Req = 1。',
+              memDesc: '译码并准备数据。',
+              devBDesc: '排队等待。'
+            },
+            {
+              t0: 0.25, t1: 0.60, label: '② 主存送数据并拉高 Ack',
+              busOwner: 'cpu', busType: 'valid', cpuRole: '主设备(卡死)', memRole: '从设备(已回Ack)', devBRole: '排队等待',
+              alu: false, cpuBlocked: true, memDecode: false, memArray: true, memArb: false, memCrown: false, devBActive: false,
+              pkt: { bus: 'CB', dir: -1, text: 'Ack = 1 + Data', color: '#10b981' },
+              busDesc: '主存已把数据送上 DB 并拉高 Ack，但主设备突发卡死未撤销 Req！',
+              cpuDesc: '⚠ 主设备逻辑卡死，即使收到 Ack 也迟迟不撤销 Req！',
+              memDesc: isDead
+                ? '全互锁下，从设备必须看到 Req 撤销才肯撤销 Ack！'
+                : `${lockName}下，从设备不依赖 Req 撤销，内部定时器开始倒数。`,
+              devBDesc: '继续排队。'
+            },
+            {
+              t0: 0.60, t1: 1.0,
+              label: isDead ? '③ ⚠ 全互锁双方死锁！Ack 永不撤销' : '③ 从设备定时自动撤销 Ack',
+              busOwner: 'cpu',
+              busType: isDead ? 'fault' : 'waste',
+              cpuRole: '⚠ 卡死(Req=1)',
+              memRole: isDead ? '⚠ 死锁(Ack=1)' : '已自撤 Ack',
+              devBRole: '排队阻塞',
+              alu: false, cpuBlocked: true, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+              pkt: isDead ? { bus: 'CB', dir: -1, text: '⚠ 死锁：Ack 永久=1', color: '#f43f5e' } : null,
+              busDesc: isDead
+                ? '⚠ 全互锁双向死磕！Req=1 导致 Ack 永久=1，主从双双死锁！'
+                : `${lockName}的从设备定时自动撤销 Ack=0，从设备脱身，但主设备仍卡在 Req=1。`,
+              cpuDesc: '主设备持续卡死，Req 维持高电平。',
+              memDesc: isDead
+                ? '从设备死等 Req 变 0 才撤 Ack，被彻底拖入死锁！'
+                : '定时结束自动拉低 Ack，不再等待主设备。',
+              devBDesc: '总线被卡死的主设备占用，无法使用。'
+            }
+          ],
+          signals: [
+            { name: 'Addr', type: 'bus', segs: [{ t0: 0, t1: 1.0, text: '地址未撤', color: '#f43f5e' }] },
+            { name: 'Req', type: 'level', pts: [[0,0],[0.08,1],[1,1]], color: '#f43f5e', note: '⚠ 主设备卡死不撤' },
+            { name: 'Ack', type: 'level', pts: isDead ? [[0,0],[0.28,0],[0.30,1],[1,1]] : [[0,0],[0.28,0],[0.30,1],[0.62,1],[0.65,0],[1,0]], color: isDead ? '#f43f5e' : '#10b981' },
+            { name: 'Data', type: 'bus', segs: [{ t0: 0.28, t1: isDead ? 1.0 : 0.62, text: '数据有效', color: '#10b981' }] }
+          ],
+          arrows: isDead ? [
+            { fromRow: 1, fromT: 0.12, toRow: 2, toT: 0.28, label: '触发' }
+          ] : [],
+          busLanes: [
+            { t0: 0, t1: 0.25, label: '发 Req', type: 'valid' },
+            { t0: 0.25, t1: 0.60, label: '回 Ack+Data', type: 'valid' },
+            { t0: 0.60, t1: 1.0, label: isDead ? '⚠ 双方死锁' : 'Ack自撤/Req卡住', type: isDead ? 'fault' : 'waste' }
+          ],
+          cpuLanes: [
+            { t0: 0, t1: 0.25, label: '发请求', type: 'valid' },
+            { t0: 0.25, t1: 1.0, label: '⚠ 卡死不撤Req', type: 'fault' }
+          ],
+          notes: [
+            '<strong>半互锁 vs 全互锁的本质区别：</strong>看<strong>从设备撤销 Ack</strong> 的条件！半互锁的从设备是<strong>定时自动撤销 Ack</strong>，而全互锁的从设备必须<strong>看到 Req 撤销后</strong>才撤销 Ack。',
+            '<strong>可靠性 vs 速度排序：</strong>可靠性：全互锁 > 半互锁 > 不互锁；传输速度：不互锁 > 半互锁 > 全互锁。'
+          ]
+        };
+      }
+
+      // 正常握手通信（区分不互锁 / 半互锁 / 全互锁）
+      const arrows = asyncLock === 'none'
+        ? []
+        : asyncLock === 'half'
+          ? [
+              { fromRow: 1, fromT: 0.12, toRow: 2, toT: 0.44, label: '①' },
+              { fromRow: 2, fromT: 0.48, toRow: 1, toT: 0.66, label: '②' }
+            ]
+          : [
+              { fromRow: 1, fromT: 0.12, toRow: 2, toT: 0.44, label: '①' },
+              { fromRow: 2, fromT: 0.48, toRow: 1, toT: 0.66, label: '②' },
+              { fromRow: 1, fromT: 0.68, toRow: 2, toT: 0.84, label: '③' }
+            ];
+
+      return {
+        title: `异步定时（${lockName}）· 正常握手通信（无统一时钟）`,
+        hasClk: false,
+        isDeadlock: false,
+        steps: [
+          {
+            t0: 0, t1: 0.22, label: '① CPU 发地址并拉高 Req',
+            busOwner: 'cpu', busType: 'valid', cpuRole: '主设备', memRole: '从设备', devBRole: '排队等待',
+            alu: false, cpuBlocked: false, memDecode: true, memArray: false, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'CB', dir: 1, text: 'Addr + Req=1', color: '#38bdf8' },
+            busDesc: '无统一时钟！CPU 放好地址后，拉高请求线 Req=1 通知主存。',
+            cpuDesc: 'MAR 发出地址，控制单元置 Req=1。',
+            memDesc: '检测到 Req 上升沿，开始地址译码。',
+            devBDesc: '总线被 CPU 占用，外设 B 排队。'
+          },
+          {
+            t0: 0.22, t1: 0.44, label: '② 主存按自身速度读取（CPU 等 Ack）',
+            busOwner: 'cpu', busType: 'waste', cpuRole: '主设备(等Ack)', memRole: '按需准备', devBRole: '排队等待',
+            alu: false, cpuBlocked: true, memDecode: true, memArray: true, memArb: false, memCrown: false, devBActive: false,
+            pkt: null,
+            busDesc: '主存可快可慢，但准备期间 CPU 仍霸占总线等待 Ack。',
+            cpuDesc: '等待从设备回答信号 Ack，灵活适配慢速设备。',
+            memDesc: '存储矩阵按自己的物理速度读取数据，无需迁就固定时钟。',
+            devBDesc: '总线未释放，外设 B 排队。'
+          },
+          {
+            t0: 0.44, t1: 0.66, label: '③ 主存送数据并拉高 Ack=1',
+            busOwner: 'cpu', busType: 'valid', cpuRole: '主设备(读入)', memRole: '从设备(回Ack)', devBRole: '排队等待',
+            alu: false, cpuBlocked: false, memDecode: false, memArray: true, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'DB', dir: -1, text: 'Data + Ack=1', color: '#10b981' },
+            busDesc: '主存把数据送上 DB，同时拉高回答线 Ack=1。',
+            cpuDesc: asyncLock === 'none'
+              ? '读入数据（不互锁下 Req 靠定时器自己撤销，不等 Ack）。'
+              : `检测到 Ack=1，MDR 锁存数据，准备撤销 Req（${lockName}互锁）。`,
+            memDesc: '数据已就绪，保持 Ack=1。',
+            devBDesc: '排队等待。'
+          },
+          {
+            t0: 0.66, t1: 0.84, label: asyncLock === 'none' ? '④ Req 定时自撤，Ack 定时自撤' : '④ CPU 撤销 Req=0',
+            busOwner: 'cpu', busType: 'valid', cpuRole: '撤 Req', memRole: asyncLock === 'full' ? '检测 Req=0' : '定时撤 Ack', devBRole: '排队等待',
+            alu: false, cpuBlocked: false, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'CB', dir: 1, text: '撤销 Req = 0', color: '#38bdf8' },
+            busDesc: asyncLock === 'full'
+              ? 'CPU 撤销 Req=0，从设备看到后才会撤销 Ack=0（全互锁闭环）。'
+              : (asyncLock === 'half' ? 'CPU 收到 Ack 后撤销 Req=0；从设备定时自动撤销 Ack=0。' : '主从双方各自定时撤销信号，互不确认。'),
+            cpuDesc: '撤销 Req=0 与地址信号。',
+            memDesc: asyncLock === 'full' ? '检测到 Req 变低，立刻撤销 Ack=0 并撤下数据。' : '内部延时到点，自动撤销 Ack=0。',
+            devBDesc: '即将释放总线。'
+          },
+          {
+            t0: 0.84, t1: 1.0, label: '⑤ 握手完成，释放总线',
+            busOwner: 'idle', busType: 'idle', cpuRole: '已释放', memRole: '待命', devBRole: '可申请',
+            alu: true, cpuBlocked: false, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+            pkt: null,
+            busDesc: 'Req=0 且 Ack=0，本次异步握手圆满结束，总线空闲。',
+            cpuDesc: 'ALU 使用刚读到的数据进行运算。',
+            memDesc: '回归待命状态。',
+            devBDesc: '总线空闲，外设 B 可以申请。'
+          }
+        ],
+        signals: [
+          { name: 'Addr', type: 'bus', segs: [{ t0: 0, t1: 0.66, text: '地址有效', color: '#38bdf8' }] },
+          { name: 'Req', type: 'level', pts: [[0,0],[0.08,1],[0.66,1],[0.68,0],[1,0]], color: '#38bdf8' },
+          { name: 'Ack', type: 'level', pts: [[0,0],[0.44,0],[0.46,1],[0.84,1],[0.86,0],[1,0]], color: '#10b981' },
+          { name: 'Data', type: 'bus', segs: [{ t0: 0.42, t1: 0.84, text: '有效数据', color: '#10b981' }] }
+        ],
+        arrows: arrows,
+        busLanes: [
+          { t0: 0, t1: 0.22, label: '发 Req', type: 'valid' },
+          { t0: 0.22, t1: 0.44, label: '霸占等 Ack', type: 'waste' },
+          { t0: 0.44, t1: 0.84, label: '传数据/撤握手', type: 'valid' },
+          { t0: 0.84, t1: 1.0, label: '空闲', type: 'idle' }
+        ],
+        cpuLanes: [
+          { t0: 0, t1: 0.22, label: '发请求', type: 'valid' },
+          { t0: 0.22, t1: 0.44, label: '等 Ack', type: 'waste' },
+          { t0: 0.44, t1: 0.84, label: '读入/撤Req', type: 'valid' },
+          { t0: 0.84, t1: 1.0, label: 'ALU运算', type: 'alu' }
+        ],
+        notes: [
+          '<strong>无统一时钟：</strong>完全依靠 <strong>Req（请求）</strong>与 <strong>Ack（回答）</strong>两根握手线配合，能完美连接<strong>速度差异悬殊</strong>的设备。',
+          '<strong>互锁口诀：</strong>不互锁（双方定时自撤，最快最不可靠，如 CPU 写主存）；半互锁（收 Ack 撤 Req，定时撤 Ack）；全互锁（双向死磕确认，最可靠最慢，如网络通信）。'
+        ]
+      };
+    }
+
+    /* -------------------- ③ 半同步定时 -------------------- */
+    if (mode === 'semi') {
+      const twCount = (caseId === 'semi_long') ? 4 : 2;
+      const totalCycles = 4 + twCount; // T1, T2, Tw*n, T3, T4
+      const unit = 1 / totalCycles;
+      const tT2End = 2 * unit;
+      const tTwEnd = (2 + twCount) * unit;
+      const tT3End = (3 + twCount) * unit;
+
+      return {
+        title: caseId === 'semi_long'
+          ? '半同步定时 · 极慢设备长等待（连续插入 4 个 Tw，暴露霸占空等弊端）'
+          : '半同步定时 · 常规慢存读（拉低 WAIT 插入 2 个 Tw 等待周期）',
+        hasClk: true,
+        clkCycles: totalCycles,
+        isDeadlock: false,
+        steps: [
+          {
+            t0: 0, t1: unit, label: 'T1：发地址与读命令',
+            busOwner: 'cpu', busType: 'valid', cpuRole: '主设备', memRole: '从设备', devBRole: '排队等待',
+            alu: false, cpuBlocked: false, memDecode: true, memArray: false, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'AB', dir: 1, text: 'Addr + 读命令', color: '#38bdf8' },
+            busDesc: '按统一时钟 T1 发地址与读命令（同同步定时）。',
+            cpuDesc: 'MAR 发出地址，控制单元发读命令。',
+            memDesc: '地址译码器发现本次读取较慢，准备拉低 WAIT 线。',
+            devBDesc: '总线被 CPU 占用，排队等待。'
+          },
+          {
+            t0: unit, t1: tT2End, label: 'T2：从设备拉低 WAIT=0 请求等待',
+            busOwner: 'cpu', busType: 'waste', cpuRole: '采样 WAIT=0', memRole: '拉低 WAIT', devBRole: '排队阻塞',
+            alu: false, cpuBlocked: true, memDecode: true, memArray: true, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'CB', dir: -1, text: 'WAIT = 0 (请稍等)', color: '#f59e0b' },
+            busDesc: '慢速主存来不及在 T3 给数据，拉低控制线 WAIT=0！',
+            cpuDesc: 'CPU 在时钟边沿检测到 WAIT 有效，决定自动插入等待周期 Tw。',
+            memDesc: '存储矩阵正在缓慢读取，通过 WAIT=0 拖住 CPU 脚步。',
+            devBDesc: '总线被锁死，外设 B 无法使用。'
+          },
+          {
+            t0: tT2End, t1: tTwEnd, label: `Tw × ${twCount}：插入 ${twCount} 个等待周期（霸占空等）`,
+            busOwner: 'cpu', busType: 'waste', cpuRole: `插入 ${twCount} 个 Tw`, memRole: '慢速读取中', devBRole: '长期饿死',
+            alu: false, cpuBlocked: true, memDecode: false, memArray: true, memArb: false, memCrown: false, devBActive: false,
+            pkt: null,
+            busDesc: `连续插入 ${twCount} 个 Tw 周期！虽然避免了读错，但总线被白白霸占空等！`,
+            cpuDesc: `CPU 每拍检测 WAIT，持续阻塞等待（共浪费 ${twCount} 个时钟周期）。`,
+            memDesc: '存储矩阵终于在最后一个 Tw 结束前准备好数据，随即撤销 WAIT=1。',
+            devBDesc: `眼睁睁看着总线空转 ${twCount} 拍却插不进队！`
+          },
+          {
+            t0: tTwEnd, t1: tT3End, label: 'T3：WAIT 恢复高电平，CPU 读入数据',
+            busOwner: 'cpu', busType: 'valid', cpuRole: '主设备(读入)', memRole: '输出数据', devBRole: '排队等待',
+            alu: false, cpuBlocked: false, memDecode: false, memArray: true, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'DB', dir: -1, text: 'Data 有效数据', color: '#10b981' },
+            busDesc: 'WAIT 恢复为 1，主存把有效数据送上 DB，CPU 准确采样。',
+            cpuDesc: 'MDR 顺利接收正确数据，兼顾了同步的高效与慢设备的兼容。',
+            memDesc: '输出稳定数据。',
+            devBDesc: '等待本周期结束。'
+          },
+          {
+            t0: tT3End, t1: 1.0, label: 'T4：撤销信号，释放总线',
+            busOwner: 'idle', busType: 'idle', cpuRole: '已释放', memRole: '待命', devBRole: '可申请',
+            alu: true, cpuBlocked: false, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+            pkt: null,
+            busDesc: '总线释放，恢复空闲。',
+            cpuDesc: 'ALU 拿到数据开始执行内部运算。',
+            memDesc: '回归待命。',
+            devBDesc: '终于可以申请总线。'
+          }
+        ],
+        signals: [
+          { name: 'CLK', type: 'clk', cycles: totalCycles, color: '#38bdf8' },
+          { name: 'Addr', type: 'bus', segs: [{ t0: 0, t1: tT3End, text: '地址保持有效', color: '#38bdf8' }] },
+          { name: 'WAIT*', type: 'level', pts: [[0,1],[unit*1.2,1],[unit*1.3,0],[tTwEnd-0.02,0],[tTwEnd,1],[1,1]], color: '#f59e0b', note: '低电平有效' },
+          { name: 'Data', type: 'bus', segs: [{ t0: tTwEnd, t1: tT3End, text: '有效数据', color: '#10b981' }] }
+        ],
+        arrows: [],
+        busLanes: [
+          { t0: 0, t1: unit, label: 'T1发地址', type: 'valid' },
+          { t0: unit, t1: tTwEnd, label: `T2 + ${twCount}×Tw 霸占空等`, type: 'waste' },
+          { t0: tTwEnd, t1: tT3End, label: 'T3传数据', type: 'valid' },
+          { t0: tT3End, t1: 1.0, label: '空闲', type: 'idle' }
+        ],
+        cpuLanes: [
+          { t0: 0, t1: unit, label: '发地址', type: 'valid' },
+          { t0: unit, t1: tTwEnd, label: `阻塞等 ${twCount}×Tw`, type: 'waste' },
+          { t0: tTwEnd, t1: tT3End, label: '读数据', type: 'valid' },
+          { t0: tT3End, t1: 1.0, label: 'ALU运算', type: 'alu' }
+        ],
+        notes: [
+          '<strong>WAIT 信号谁发出？（408 必考）：</strong>由<strong>从设备（慢速设备）</strong>发出！主设备在每个时钟周期采样 WAIT，只要有效就插入等待周期 Tw。',
+          '<strong>优缺点总结：</strong>既保留了同步总线的高效，又允许不同速度设备接入；但插入 Tw 期间<strong>总线依然被霸占空等</strong>，若设备极慢（如案例 B），总线利用率会急剧下降。'
+        ]
+      };
+    }
+
+    /* -------------------- ④ 分离式定时 -------------------- */
+    if (caseId === 'split_pipe') {
+      // 案例 B：连续流水并发
+      return {
+        title: '分离式定时 · 连续流水并发（子周期内部均采用同步方式，零空闲等待）',
+        hasClk: true,
+        clkCycles: 6,
+        isDeadlock: false,
+        steps: [
+          {
+            t0: 0, t1: 0.25, label: '子周期1(A)：CPU 同步发请求A，随即释放',
+            busOwner: 'cpu', busType: 'valid', cpuRole: '主设备', memRole: '接收请求A', devBRole: '排队',
+            alu: false, cpuBlocked: false, memDecode: true, memArray: false, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'AB', dir: 1, text: '请求A (同步单向)', color: '#38bdf8' },
+            busDesc: '子周期 1 内部采用同步方式，CPU 只发地址/命令/自身编号，不等回答立刻撤离！',
+            cpuDesc: '发完请求 A 马上释放总线，不傻等主存。',
+            memDesc: '收到请求 A，内部开始后台读取。',
+            devBDesc: '下一拍马上就能拿到总线！'
+          },
+          {
+            t0: 0.25, t1: 0.50, label: '插队复用：外设 B 立刻占总线传数据',
+            busOwner: 'devb', busType: 'devb', cpuRole: '解放(跑ALU)', memRole: '后台读取A', devBRole: '👑 当前主设备',
+            alu: true, cpuBlocked: false, memDecode: false, memArray: true, memArb: false, memCrown: false, devBActive: true,
+            pkt: { bus: 'DB', dir: 1, text: '外设B DMA 传输', color: '#f59e0b' },
+            busDesc: '总线零空闲！外设 B 趁主存准备数据的空档，直接复用总线！',
+            cpuDesc: 'CPU 彻底解放，ALU 正在全速执行其他内部指令！',
+            memDesc: '存储矩阵在后台悄悄把数据 A 准备好了。',
+            devBDesc: '成功插队成为主设备，高效完成 DMA 传输。'
+          },
+          {
+            t0: 0.50, t1: 0.75, label: '子周期2(A)：主存反转成👑临时主设备回传',
+            busOwner: 'mem', busType: 'mem', cpuRole: '临时从设备', memRole: '👑 临时主设备', devBRole: '传输完毕',
+            alu: false, cpuBlocked: false, memDecode: false, memArray: true, memArb: true, memCrown: true, devBActive: false,
+            pkt: { bus: 'DB', dir: -1, text: '👑主存回传 Data A', color: '#a855f7' },
+            busDesc: '主存通过总线仲裁获得使用权，以同步方式单向把 Data A 发回给 CPU！',
+            cpuDesc: '作为接收方（临时从设备），MDR 收到 Data A。',
+            memDesc: '👑 总线仲裁接口激活！主存反转为主设备主动发回数据。',
+            devBDesc: '已完成任务，等待下次申请。'
+          },
+          {
+            t0: 0.75, t1: 1.0, label: '无缝衔接：CPU 立刻发起下一笔请求 B',
+            busOwner: 'cpu', busType: 'valid', cpuRole: '主设备', memRole: '接收请求B', devBRole: '待命',
+            alu: true, cpuBlocked: false, memDecode: true, memArray: false, memArb: false, memCrown: false, devBActive: false,
+            pkt: { bus: 'AB', dir: 1, text: '请求B (无缝流水)', color: '#38bdf8' },
+            busDesc: '全程 100% 有效传输，没有任何一个时钟周期被空等浪费！',
+            cpuDesc: 'ALU 处理 Data A 的同时，无缝发出请求 B。',
+            memDesc: '接下请求 B 继续流水处理。',
+            devBDesc: '随时准备在下一空档再次插队复用。'
+          }
+        ],
+        signals: [
+          { name: 'CLK', type: 'clk', cycles: 6, color: '#38bdf8' },
+          { name: 'Grant', type: 'bus', segs: [
+            { t0: 0, t1: 0.25, text: '归 CPU', color: '#38bdf8' },
+            { t0: 0.25, t1: 0.50, text: '归外设B', color: '#f59e0b' },
+            { t0: 0.50, t1: 0.75, text: '归主存👑', color: '#a855f7' },
+            { t0: 0.75, t1: 1.0, text: '归 CPU', color: '#38bdf8' }
+          ]},
+          { name: 'Addr/Data', type: 'bus', segs: [
+            { t0: 0, t1: 0.25, text: '子周期1: 请求A', color: '#38bdf8' },
+            { t0: 0.25, t1: 0.50, text: '外设B数据', color: '#f59e0b' },
+            { t0: 0.50, t1: 0.75, text: '子周期2: Data A', color: '#a855f7' },
+            { t0: 0.75, t1: 1.0, text: '子周期1: 请求B', color: '#38bdf8' }
+          ]}
+        ],
+        arrows: [],
+        busLanes: [
+          { t0: 0, t1: 0.25, label: 'CPU请求A', type: 'valid' },
+          { t0: 0.25, t1: 0.50, label: '外设B复用', type: 'devb' },
+          { t0: 0.50, t1: 0.75, label: '主存👑回传A', type: 'mem' },
+          { t0: 0.75, t1: 1.0, label: 'CPU请求B', type: 'valid' }
+        ],
+        cpuLanes: [
+          { t0: 0, t1: 0.25, label: '发请求A', type: 'valid' },
+          { t0: 0.25, t1: 0.50, label: 'ALU内部计算', type: 'alu' },
+          { t0: 0.50, t1: 0.75, label: '收Data A', type: 'mem' },
+          { t0: 0.75, t1: 1.0, label: '发请求B', type: 'valid' }
+        ],
+        notes: [
+          '<strong>子周期内部是同步的（408 易错点）：</strong>分离式通信的每个子周期都只有单向信息流，不需要等对方回答，因此<strong>每个子周期内部都采用同步定时</strong>。',
+          '<strong>为什么利用率接近 100%：</strong>所有模块都不在“等待准备”期间占用总线，不同事务的请求与回传可以像流水线一样无缝穿插。'
+        ]
+      };
+    }
+
+    // 案例 A：经典分离式读主存 + 外设 B 插队 + 主存角色反转
+    return {
+      title: '分离式定时 · 经典读主存 + 外设 B 插队复用 + 主存角色反转',
+      hasClk: true,
+      clkCycles: 6,
+      isDeadlock: false,
+      steps: [
+        {
+          t0: 0, t1: 0.22, label: '① 子周期1：CPU 发地址/命令/编号，立刻释放总线',
+          busOwner: 'cpu', busType: 'valid', cpuRole: '主设备', memRole: '从设备', devBRole: '准备抢占',
+          alu: false, cpuBlocked: false, memDecode: true, memArray: false, memArb: false, memCrown: false, devBActive: false,
+          pkt: { bus: 'AB', dir: 1, text: 'Addr + 读 + CPU号', color: '#38bdf8' },
+          busDesc: 'CPU 申请总线发完读请求（必须附带 CPU 编号以便主存回传），随即放弃总线！',
+          cpuDesc: 'MAR 发出地址与自身编号，不等待数据，发完即撤。',
+          memDesc: '锁存地址与主设备编号，准备进入漫长的后台读取。',
+          devBDesc: '看到 CPU 马上要释放总线，准备立刻申请！'
+        },
+        {
+          t0: 0.22, t1: 0.62, label: '② 主存后台准备：外设 B 插队复用 + CPU 解放算 ALU',
+          busOwner: 'devb', busType: 'devb', cpuRole: '解放(跑ALU)', memRole: '后台准备中', devBRole: '👑 当前主设备',
+          alu: true, cpuBlocked: false, memDecode: false, memArray: true, memArb: false, memCrown: false, devBActive: true,
+          pkt: { bus: 'DB', dir: 1, text: '外设B 插队传数据', color: '#f59e0b' },
+          busDesc: '★ 核心优势！总线没有空等浪费，而是被外设 B (DMA) 抢占复用！',
+          cpuDesc: 'CPU 脱离总线束缚，内部 ALU 全速执行其他不依赖该数据的指令！',
+          memDesc: '存储矩阵在后台悄悄读取数据，不占用任何总线带宽。',
+          devBDesc: '成功获得总线控制权，趁主存准备期间把自己的数据传输完毕！'
+        },
+        {
+          t0: 0.62, t1: 0.85, label: '③ 子周期2：主存申请总线 → 成为👑临时主设备回传',
+          busOwner: 'mem', busType: 'mem', cpuRole: '临时从设备', memRole: '👑 临时主设备', devBRole: '已释放',
+          alu: false, cpuBlocked: false, memDecode: false, memArray: true, memArb: true, memCrown: true, devBActive: false,
+          pkt: { bus: 'DB', dir: -1, text: '👑主存主动回传 Data', color: '#a855f7' },
+          busDesc: '★ 角色反转！主存通过仲裁器获得总线归属权，主动将数据发回给 CPU！',
+          cpuDesc: '此时 CPU 充当接收方，MDR 顺利收下主存送来的数据。',
+          memDesc: '👑 总线仲裁接口亮起！主存必须具备主设备能力才能发起子周期 2。',
+          devBDesc: '外设 B 已完成传输并让出总线。'
+        },
+        {
+          t0: 0.85, t1: 1.0, label: '④ 回传完毕，主存释放总线',
+          busOwner: 'idle', busType: 'idle', cpuRole: '继续运算', memRole: '回归待命', devBRole: '待命',
+          alu: true, cpuBlocked: false, memDecode: false, memArray: false, memArb: false, memCrown: false, devBActive: false,
+          pkt: null,
+          busDesc: '子周期 2 结束，主存释放总线，全程零空等浪费。',
+          cpuDesc: 'ALU 使用刚收到的数据继续执行程序。',
+          memDesc: '退出主设备身份，回归待命。',
+          devBDesc: '待命。'
+        }
+      ],
+      signals: [
+        { name: 'CLK', type: 'clk', cycles: 6, color: '#38bdf8' },
+        { name: 'BusGrant', type: 'bus', segs: [
+          { t0: 0, t1: 0.22, text: 'CPU 占用', color: '#38bdf8' },
+          { t0: 0.22, t1: 0.62, text: '外设B 复用', color: '#f59e0b' },
+          { t0: 0.62, t1: 0.85, text: '主存👑 占用', color: '#a855f7' }
+        ]},
+        { name: 'Addr', type: 'bus', segs: [
+          { t0: 0, t1: 0.22, text: '读地址+CPU号', color: '#38bdf8' },
+          { t0: 0.62, t1: 0.85, text: '目标CPU号', color: '#a855f7' }
+        ]},
+        { name: 'Data', type: 'bus', segs: [
+          { t0: 0.22, t1: 0.62, text: '外设B 数据流', color: '#f59e0b' },
+          { t0: 0.62, t1: 0.85, text: '主存回传 Data', color: '#a855f7' }
+        ]}
+      ],
+      arrows: [],
+      busLanes: [
+        { t0: 0, t1: 0.22, label: '子周期1:CPU发请求', type: 'valid' },
+        { t0: 0.22, t1: 0.62, label: '外设B 插队复用总线', type: 'devb' },
+        { t0: 0.62, t1: 0.85, label: '子周期2:主存👑回传', type: 'mem' },
+        { t0: 0.85, t1: 1.0, label: '空闲', type: 'idle' }
+      ],
+      cpuLanes: [
+        { t0: 0, t1: 0.22, label: '发请求', type: 'valid' },
+        { t0: 0.22, t1: 0.62, label: '解放！ALU 内部计算', type: 'alu' },
+        { t0: 0.62, t1: 0.85, label: '接收回传', type: 'mem' },
+        { t0: 0.85, t1: 1.0, label: 'ALU 运算', type: 'alu' }
+      ],
+      notes: [
+        '<strong>核心考点（角色反转）：</strong>在第二子周期中，原本的从设备（主存）必须<strong>申请总线使用权成为临时主设备</strong>，才能把数据发回给原主设备，因此所有模块都需具备主设备能力。',
+        '<strong>为什么必须附带主设备编号：</strong>因为子周期 1 结束后总线就释放了，主存准备好数据时必须知道“当初是谁找我要的数据”，才能精准发回。'
+      ]
+    };
+  }
+
+  /* =========================================================================
+   * 3. 视图一：渲染子控制栏（案例按钮 / 异步互锁与故障切换）
+   * ========================================================================= */
+  function renderSubControls() {
+    const box = document.getElementById('subControls');
+    if (!box) return;
+
+    if (state.mode === 'sync') {
+      const c = state.caseMap.sync;
+      box.innerHTML = `
+        <span class="sub-label">特殊案例切换：</span>
+        <div class="pill-group">
+          <button class="pill-btn ${c === 'sync_std' ? 'active' : ''}" data-case="sync_std" type="button">案例 A：标准高速读（4周期定长）</button>
+          <button class="pill-btn fault ${c === 'sync_slow' ? 'active' : ''}" data-case="sync_slow" type="button">案例 B：木桶效应（慢设备未就绪读错风险）</button>
+        </div>
+      `;
+    } else if (state.mode === 'async') {
+      const lk = state.asyncLock;
+      const fl = state.asyncFault;
+      box.innerHTML = `
+        <span class="sub-label">互锁方式：</span>
+        <div class="pill-group">
+          <button class="pill-btn ${lk === 'none' ? 'active' : ''}" data-lock="none" type="button">不互锁</button>
+          <button class="pill-btn ${lk === 'half' ? 'active' : ''}" data-lock="half" type="button">半互锁</button>
+          <button class="pill-btn ${lk === 'full' ? 'active' : ''}" data-lock="full" type="button">全互锁</button>
+        </div>
+        <span class="sub-label" style="margin-left:8px;">通信场景：</span>
+        <div class="pill-group">
+          <button class="pill-btn ${fl === 'normal' ? 'active' : ''}" data-fault="normal" type="button">✅ 正常握手通信</button>
+          <button class="pill-btn fault ${fl === 'ack_lost' ? 'active' : ''}" data-fault="ack_lost" type="button">❌ 故障：Ack 丢失（从设备未响应）</button>
+          <button class="pill-btn fault ${fl === 'req_stuck' ? 'active' : ''}" data-fault="req_stuck" type="button">❌ 故障：Req 迟迟不撤销</button>
+        </div>
+      `;
+    } else if (state.mode === 'semi') {
+      const c = state.caseMap.semi;
+      box.innerHTML = `
+        <span class="sub-label">特殊案例切换：</span>
+        <div class="pill-group">
+          <button class="pill-btn ${c === 'semi_std' ? 'active' : ''}" data-case="semi_std" type="button">案例 A：常规慢存读（插入 2 个 Tw）</button>
+          <button class="pill-btn fault ${c === 'semi_long' ? 'active' : ''}" data-case="semi_long" type="button">案例 B：极慢设备长等待（连续 4 个 Tw 暴露空等）</button>
+        </div>
+      `;
+    } else {
+      const c = state.caseMap.split;
+      box.innerHTML = `
+        <span class="sub-label">特殊案例切换：</span>
+        <div class="pill-group">
+          <button class="pill-btn ${c === 'split_std' ? 'active' : ''}" data-case="split_std" type="button">案例 A：经典读主存 + 外设B插队 + 主存👑角色反转</button>
+          <button class="pill-btn ${c === 'split_pipe' ? 'active' : ''}" data-case="split_pipe" type="button">案例 B：连续流水并发（子周期内部同步，零空闲）</button>
+        </div>
+      `;
+    }
+
+    box.querySelectorAll('[data-case]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.caseMap[state.mode] = btn.getAttribute('data-case');
+        state.progress = 0;
+        renderSubControls();
+        renderAll();
+      });
+    });
+
+    box.querySelectorAll('[data-lock]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.asyncLock = btn.getAttribute('data-lock');
+        state.progress = 0;
+        renderSubControls();
+        renderAll();
+      });
+    });
+
+    box.querySelectorAll('[data-fault]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.asyncFault = btn.getAttribute('data-fault');
+        state.progress = 0;
+        renderSubControls();
+        renderAll();
+      });
+    });
+  }
+
+  /* =========================================================================
+   * 4. 辅助：根据 progress 找到当前 step
+   * ========================================================================= */
+  function getCurrentStep(sc, p) {
+    let idx = sc.steps.length - 1;
+    for (let i = 0; i < sc.steps.length; i++) {
+      if (p >= sc.steps[i].t0 && p < sc.steps[i].t1) {
+        idx = i;
+        break;
+      }
+    }
+    const st = sc.steps[idx];
+    const span = Math.max(0.0001, st.t1 - st.t0);
+    const localP = Math.max(0, Math.min(1, (p - st.t0) / span));
+    return { idx, st, localP };
+  }
+
+  /* =========================================================================
+   * 5. 渲染硬件原理架构 SVG + 4 部件实时看板
+   * ========================================================================= */
+  function renderArch(sc, stepIdx, st, localP) {
+    const svg = document.getElementById('archSvg');
+    if (!svg) return;
+
+    // 更新吸顶栏阶段徽章
+    const badge = document.getElementById('phaseBadge');
+    if (badge) {
+      badge.textContent = `阶段 ${stepIdx + 1}/${sc.steps.length}：${st.label}`;
+      badge.title = badge.textContent;
+      badge.className = (st.busType === 'fault') ? 'phase-badge danger' : 'phase-badge';
+    }
+
+    // 更新 4 部件看板
+    const busMeta = {
+      valid: { txt: '有效传输', col: '#38bdf8', bg: 'rgba(56,189,248,0.1)' },
+      waste: { txt: '霸占空等浪费', col: '#ef4444', bg: 'url(#wastePat)' },
+      fault: { txt: '故障 / 死锁', col: '#f43f5e', bg: 'rgba(244,63,94,0.18)' },
+      devb:  { txt: '外设B 复用中', col: '#f59e0b', bg: 'rgba(245,158,11,0.14)' },
+      mem:   { txt: '主存👑 回传', col: '#a855f7', bg: 'rgba(168,85,247,0.14)' },
+      idle:  { txt: '空闲已释放', col: '#94a3b8', bg: 'rgba(15,23,42,0.85)' }
+    }[st.busType] || { txt: '空闲', col: '#94a3b8', bg: 'rgba(15,23,42,0.85)' };
+
+    const ownerText = {
+      cpu: '当前总线归属：CPU',
+      mem: '当前总线归属：👑 主存（临时主设备）',
+      devb: '当前总线归属：👑 外设 B (DMA)',
+      idle: '当前总线归属：空闲（无占用）'
+    }[st.busOwner] || '空闲';
+
+    document.getElementById('descBus').textContent = st.busDesc;
+    document.getElementById('descCpu').textContent = st.cpuDesc;
+    document.getElementById('descMem').textContent = st.memDesc;
+    document.getElementById('descDevb').textContent = st.devBDesc;
+
+    const tagBus = document.getElementById('tagBus');
+    tagBus.textContent = busMeta.txt;
+    tagBus.style.color = busMeta.col;
+    document.getElementById('cardBus').style.borderColor = busMeta.col;
+
+    const cpuCol = st.busType === 'fault' ? '#f43f5e' : (st.alu ? '#10b981' : (st.cpuBlocked ? '#ef4444' : '#38bdf8'));
+    const tagCpu = document.getElementById('tagCpu');
+    tagCpu.textContent = st.cpuRole;
+    tagCpu.style.color = cpuCol;
+    document.getElementById('cardCpu').style.borderColor = cpuCol;
+
+    const memCol = st.memCrown ? '#a855f7' : (st.busType === 'fault' ? '#f43f5e' : '#cbd5e1');
+    const tagMem = document.getElementById('tagMem');
+    tagMem.textContent = st.memRole;
+    tagMem.style.color = memCol;
+    document.getElementById('cardMem').style.borderColor = st.memCrown ? '#a855f7' : 'var(--border)';
+
+    const devbCol = st.devBActive ? '#f59e0b' : '#94a3b8';
+    const tagDevb = document.getElementById('tagDevb');
+    tagDevb.textContent = st.devBRole;
+    tagDevb.style.color = devbCol;
+    document.getElementById('cardDevb').style.borderColor = st.devBActive ? '#f59e0b' : 'var(--border)';
+
+    // 流动数据包
+    let pktSvg = '';
+    if (st.pkt) {
+      const yMap = { AB: 102, CB: 144, DB: 186 };
+      const py = yMap[st.pkt.bus] || 144;
+      const w = 176;
+      const minX = 276;
+      const maxX = 684 - w;
+      const px = st.pkt.dir >= 0 ? minX + localP * (maxX - minX) : maxX - localP * (maxX - minX);
+      const txt = st.pkt.dir >= 0 ? `${st.pkt.text} ▶` : `◀ ${st.pkt.text}`;
+      pktSvg = `
+        <g transform="translate(${px.toFixed(1)}, ${py - 14})">
+          <rect width="${w}" height="28" rx="14" fill="#060b16" stroke="${st.pkt.color}" stroke-width="2"/>
+          <text x="${w / 2}" y="18" text-anchor="middle" fill="${st.pkt.color}" font-size="11.5" font-weight="800">${txt}</text>
+        </g>
+      `;
+    } else if (st.busType === 'waste') {
+      pktSvg = `
+        <g transform="translate(362, 130)">
+          <rect width="236" height="28" rx="14" fill="rgba(127,29,29,0.92)" stroke="#ef4444" stroke-width="1.8"/>
+          <text x="118" y="18" text-anchor="middle" fill="#fecaca" font-size="11.5" font-weight="800">⛔ 霸占总线空等，无数据传输</text>
+        </g>
+      `;
+    }
+
+    // ALU 脉冲透明度
+    const aluPulse = st.alu ? (0.65 + 0.35 * Math.sin(localP * Math.PI * 6)).toFixed(2) : '0.25';
+
+    svg.innerHTML = `
+      <defs>
+        <pattern id="wastePat" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="12" height="12" fill="rgba(239,68,68,0.08)"/>
+          <line x1="0" y1="0" x2="0" y2="12" stroke="rgba(239,68,68,0.38)" stroke-width="4"/>
+        </pattern>
+      </defs>
+
+      <!-- 顶部场景标题与归属徽章 -->
+      <text x="20" y="24" fill="#94a3b8" font-size="12" font-weight="700">${sc.title}</text>
+      <g transform="translate(650, 8)">
+        <rect width="290" height="24" rx="12" fill="#0f172a" stroke="${busMeta.col}" stroke-width="1.4"/>
+        <text x="145" y="16" text-anchor="middle" fill="${busMeta.col}" font-size="11.5" font-weight="800">${ownerText}</text>
+      </g>
+
+      <!-- ================= 左侧：CPU 模块 ================= -->
+      <g transform="translate(20, 48)">
+        <rect width="220" height="170" rx="12" fill="#0d1526" stroke="${cpuCol}" stroke-width="${st.busOwner === 'cpu' || st.alu ? 2.4 : 1.5}"/>
+        <text x="14" y="24" fill="#f8fafc" font-size="14" font-weight="800">🧠 CPU</text>
+        <text x="206" y="24" text-anchor="end" fill="${cpuCol}" font-size="11" font-weight="800">${st.cpuRole}</text>
+
+        <!-- PC / CU -->
+        <rect x="14" y="38" width="90" height="44" rx="8" fill="#111c33" stroke="${st.busOwner === 'cpu' ? '#38bdf8' : '#1e2f52'}" stroke-width="1.5"/>
+        <text x="59" y="57" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">PC / 控制单元</text>
+        <text x="59" y="72" text-anchor="middle" fill="#94a3b8" font-size="10">${st.busOwner === 'cpu' ? '驱动总线' : '待命'}</text>
+
+        <!-- ALU 运算器 -->
+        <rect x="116" y="38" width="90" height="44" rx="8" fill="${st.alu ? 'rgba(16,185,129,0.22)' : '#111c33'}" stroke="${st.alu ? '#10b981' : '#1e2f52'}" stroke-width="${st.alu ? 2 : 1.5}" opacity="${st.alu ? aluPulse : 1}"/>
+        <text x="161" y="57" text-anchor="middle" fill="${st.alu ? '#6ee7b7' : '#e2e8f0'}" font-size="11" font-weight="800">ALU 运算器</text>
+        <text x="161" y="72" text-anchor="middle" fill="${st.alu ? '#34d399' : '#64748b'}" font-size="10">${st.alu ? '⚡ 正在运算' : (st.cpuBlocked ? '⛔ 阻塞等待' : '空闲')}</text>
+
+        <!-- MAR / MDR -->
+        <rect x="14" y="94" width="192" height="60" rx="8" fill="#111c33" stroke="${st.busOwner === 'cpu' || st.busOwner === 'mem' ? '#38bdf8' : '#1e2f52'}" stroke-width="1.5"/>
+        <text x="110" y="116" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="700">MAR (地址) / MDR (数据缓冲)</text>
+        <text x="110" y="136" text-anchor="middle" fill="${st.cpuBlocked ? '#fca5a5' : '#94a3b8'}" font-size="10.5">${st.cpuBlocked ? '⏳ 正在阻塞等待总线响应...' : (st.alu ? '✅ 已脱离总线束缚' : '与系统总线交互中')}</text>
+      </g>
+
+      <!-- ================= 中间：系统总线 ================= -->
+      <g transform="translate(260, 48)">
+        <rect width="440" height="170" rx="12" fill="${busMeta.bg}" stroke="${busMeta.col}" stroke-width="2"/>
+        <text x="220" y="22" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="800">系统总线（${busMeta.txt}）</text>
+
+        <!-- 三条总线线槽 -->
+        <line x1="16" y1="54" x2="424" y2="54" stroke="#38bdf8" stroke-width="3" stroke-dasharray="${st.busType === 'idle' ? '6 6' : 'none'}" opacity="0.65"/>
+        <text x="18" y="46" fill="#7dd3fc" font-size="10.5" font-weight="700">地址总线 AB (单向)</text>
+
+        <line x1="16" y1="96" x2="424" y2="96" stroke="#f59e0b" stroke-width="3" stroke-dasharray="${st.busType === 'idle' ? '6 6' : 'none'}" opacity="0.65"/>
+        <text x="18" y="88" fill="#fcd34d" font-size="10.5" font-weight="700">控制总线 CB (命令 / Req / Ack / WAIT)</text>
+
+        <line x1="16" y1="138" x2="424" y2="138" stroke="#a855f7" stroke-width="3" stroke-dasharray="${st.busType === 'idle' ? '6 6' : 'none'}" opacity="0.65"/>
+        <text x="18" y="130" fill="#d8b4fe" font-size="10.5" font-weight="700">数据总线 DB (双向)</text>
+      </g>
+
+      <!-- 连接线：CPU <-> 总线 <-> 主存 -->
+      <line x1="240" y1="102" x2="260" y2="102" stroke="#38bdf8" stroke-width="3"/>
+      <line x1="240" y1="144" x2="260" y2="144" stroke="#f59e0b" stroke-width="3"/>
+      <line x1="240" y1="186" x2="260" y2="186" stroke="#a855f7" stroke-width="3"/>
+      <line x1="700" y1="102" x2="720" y2="102" stroke="#38bdf8" stroke-width="3"/>
+      <line x1="700" y1="144" x2="720" y2="144" stroke="#f59e0b" stroke-width="3"/>
+      <line x1="700" y1="186" x2="720" y2="186" stroke="#a855f7" stroke-width="3"/>
+
+      <!-- ================= 右侧：主存模块 ================= -->
+      <g transform="translate(720, 48)">
+        <rect width="220" height="170" rx="12" fill="#0d1526" stroke="${memCol}" stroke-width="${st.memCrown ? 2.6 : 1.5}"/>
+        <text x="14" y="24" fill="#f8fafc" font-size="14" font-weight="800">💾 主存</text>
+        <text x="206" y="24" text-anchor="end" fill="${memCol}" font-size="11" font-weight="800">${st.memRole}</text>
+
+        ${st.memCrown ? `
+          <g transform="translate(46, -15)">
+            <rect width="128" height="22" rx="11" fill="#7e22ce" stroke="#e9d5ff" stroke-width="1.4"/>
+            <text x="64" y="15" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">👑 临时主设备</text>
+          </g>
+        ` : ''}
+
+        <!-- 地址译码器 -->
+        <rect x="14" y="38" width="90" height="44" rx="8" fill="${st.memDecode ? 'rgba(56,189,248,0.18)' : '#111c33'}" stroke="${st.memDecode ? '#38bdf8' : '#1e2f52'}" stroke-width="1.5"/>
+        <text x="59" y="57" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">地址译码器</text>
+        <text x="59" y="72" text-anchor="middle" fill="${st.memDecode ? '#7dd3fc' : '#64748b'}" font-size="10">${st.memDecode ? '译码中' : '空闲'}</text>
+
+        <!-- 存储矩阵 -->
+        <rect x="116" y="38" width="90" height="44" rx="8" fill="${st.memArray ? 'rgba(168,85,247,0.2)' : '#111c33'}" stroke="${st.memArray ? '#a855f7' : '#1e2f52'}" stroke-width="1.5"/>
+        <text x="161" y="57" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">存储矩阵</text>
+        <text x="161" y="72" text-anchor="middle" fill="${st.memArray ? '#d8b4fe' : '#64748b'}" font-size="10">${st.memArray ? '读写数据' : '空闲'}</text>
+
+        <!-- 总线仲裁接口 -->
+        <rect x="14" y="94" width="192" height="60" rx="8" fill="${st.memArb ? 'rgba(168,85,247,0.24)' : '#111c33'}" stroke="${st.memArb ? '#c084fc' : '#1e2f52'}" stroke-width="${st.memArb ? 2 : 1.5}"/>
+        <text x="110" y="116" text-anchor="middle" fill="${st.memArb ? '#f3e8ff' : '#cbd5e1'}" font-size="11.5" font-weight="700">总线仲裁接口（主设备能力）</text>
+        <text x="110" y="136" text-anchor="middle" fill="${st.memArb ? '#e9d5ff' : '#64748b'}" font-size="10.5">${st.memArb ? '👑 已获仲裁权，主动回传数据' : '分离式子周期2 才激活'}</text>
+      </g>
+
+      <!-- ================= 底部：外设 B / DMA 控制器 ================= -->
+      <line x1="480" y1="218" x2="480" y2="236" stroke="${st.devBActive ? '#f59e0b' : '#334155'}" stroke-width="${st.devBActive ? 3.5 : 2}" stroke-dasharray="${st.devBActive ? 'none' : '4 4'}"/>
+      <g transform="translate(300, 236)">
+        <rect width="360" height="42" rx="10" fill="${st.devBActive ? 'rgba(245,158,11,0.18)' : '#0d1526'}" stroke="${devbCol}" stroke-width="${st.devBActive ? 2.2 : 1.4}"/>
+        <text x="16" y="25" fill="#f8fafc" font-size="12.5" font-weight="800">🔌 外设 B / DMA 控制器</text>
+        <text x="344" y="25" text-anchor="end" fill="${devbCol}" font-size="11.5" font-weight="800">${st.devBActive ? '👑 正在插队复用总线！' : st.devBRole}</text>
+      </g>
+
+      <!-- 流动数据包 -->
+      ${pktSvg}
+    `;
+  }
+
+  /* =========================================================================
+   * 6. 渲染同步示波器波形图 + 资源占用泳道
+   * ========================================================================= */
+  const laneColorMap = {
+    valid: { fill: 'rgba(56,189,248,0.28)', stroke: '#38bdf8', text: '#e0f2fe' },
+    waste: { fill: 'url(#oscWaste)', stroke: '#ef4444', text: '#fecaca' },
+    fault: { fill: 'rgba(244,63,94,0.34)', stroke: '#f43f5e', text: '#ffe4e6' },
+    devb:  { fill: 'rgba(245,158,11,0.30)', stroke: '#f59e0b', text: '#fef3c7' },
+    mem:   { fill: 'rgba(168,85,247,0.30)', stroke: '#a855f7', text: '#f3e8ff' },
+    alu:   { fill: 'rgba(16,185,129,0.28)', stroke: '#10b981', text: '#d1fae5' },
+    idle:  { fill: 'rgba(51,65,85,0.35)', stroke: '#475569', text: '#94a3b8' }
+  };
+
+  function renderOsc(sc, p) {
+    const svg = document.getElementById('oscSvg');
+    if (!svg) return;
+
+    const L = 112;   // 左侧标签宽
+    const R = 940;   // 右边界
+    const W = R - L;
+    const rowH = 44;
+    const topPad = 20;
+
+    let html = `
+      <defs>
+        <pattern id="oscWaste" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="10" height="10" fill="rgba(239,68,68,0.12)"/>
+          <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(239,68,68,0.5)" stroke-width="3.5"/>
+        </pattern>
+        <marker id="arrowHead" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+          <polygon points="0 0, 7 3.5, 0 7" fill="#fbbf24"/>
+        </marker>
+      </defs>
+    `;
+
+    // 背景网格竖线
+    const gridN = sc.hasClk ? sc.clkCycles : 8;
+    for (let i = 0; i <= gridN; i++) {
+      const gx = L + (W * i) / gridN;
+      html += `<line x1="${gx.toFixed(1)}" y1="${topPad}" x2="${gx.toFixed(1)}" y2="340" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 4"/>`;
+    }
+
+    // 渲染信号波形行
+    const rowYCenters = [];
+    sc.signals.forEach((sig, idx) => {
+      const yTop = topPad + idx * rowH;
+      const yMid = yTop + rowH / 2;
+      const yHi = yTop + 10;
+      const yLo = yTop + rowH - 10;
+      rowYCenters.push(yMid);
+
+      html += `<text x="16" y="${yMid + 4}" fill="#cbd5e1" font-size="12" font-weight="700">${sig.name}</text>`;
+      html += `<line x1="${L}" y1="${yLo}" x2="${R}" y2="${yLo}" stroke="#0f172a" stroke-width="1"/>`;
+
+      if (sig.type === 'clk') {
+        const n = sig.cycles || 4;
+        const cw = W / n;
+        let d = `M ${L} ${yLo}`;
+        for (let i = 0; i < n; i++) {
+          const x0 = L + i * cw;
+          const xm = x0 + cw * 0.5;
+          const x1 = x0 + cw;
+          d += ` L ${x0.toFixed(1)} ${yHi} L ${xm.toFixed(1)} ${yHi} L ${xm.toFixed(1)} ${yLo} L ${x1.toFixed(1)} ${yLo}`;
+        }
+        html += `<path d="${d}" fill="none" stroke="${sig.color}" stroke-width="2"/>`;
+      } else if (sig.type === 'level') {
+        let d = '';
+        sig.pts.forEach((pt, k) => {
+          const px = L + pt[0] * W;
+          const py = pt[1] > 0.5 ? yHi : yLo;
+          d += (k === 0 ? `M ${px.toFixed(1)} ${py}` : ` L ${px.toFixed(1)} ${py}`);
+        });
+        html += `<path d="${d}" fill="none" stroke="${sig.color}" stroke-width="2.4"/>`;
+        if (sig.note) {
+          html += `<text x="${L + 12}" y="${yMid + 4}" fill="${sig.color}" font-size="11" font-weight="700">${sig.note}</text>`;
+        }
+      } else if (sig.type === 'bus') {
+        html += `<line x1="${L}" y1="${yMid}" x2="${R}" y2="${yMid}" stroke="#334155" stroke-width="1.5"/>`;
+        sig.segs.forEach(seg => {
+          const x0 = L + seg.t0 * W;
+          const x1 = L + seg.t1 * W;
+          const sw = Math.max(4, x1 - x0);
+          html += `
+            <rect x="${x0.toFixed(1)}" y="${yHi}" width="${sw.toFixed(1)}" height="${yLo - yHi}" rx="5" fill="rgba(15,23,42,0.9)" stroke="${seg.color}" stroke-width="1.8"/>
+            <text x="${(x0 + sw / 2).toFixed(1)}" y="${yMid + 4}" text-anchor="middle" fill="${seg.color}" font-size="11" font-weight="700">${seg.text}</text>
+          `;
+        });
+      }
+    });
+
+    // 异步互锁因果虚线箭头
+    (sc.arrows || []).forEach(arr => {
+      const x1 = L + arr.fromT * W;
+      const y1 = rowYCenters[arr.fromRow] || 80;
+      const x2 = L + arr.toT * W;
+      const y2 = rowYCenters[arr.toRow] || 120;
+      html += `
+        <path d="M ${x1.toFixed(1)} ${y1} Q ${((x1 + x2) / 2).toFixed(1)} ${((y1 + y2) / 2 - 10).toFixed(1)} ${x2.toFixed(1)} ${y2}"
+              fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowHead)"/>
+      `;
+    });
+
+    // 下半部：总线归属泳道 & CPU 状态泳道
+    const laneY1 = 226;
+    const laneY2 = 278;
+    const laneH = 38;
+
+    html += `<line x1="16" y1="212" x2="${R}" y2="212" stroke="#1e2f52" stroke-width="1"/>`;
+    html += `<text x="16" y="${laneY1 + 23}" fill="#7dd3fc" font-size="12" font-weight="800">总线归属泳道</text>`;
+    sc.busLanes.forEach(seg => {
+      const x0 = L + seg.t0 * W;
+      const sw = Math.max(4, (seg.t1 - seg.t0) * W);
+      const st = laneColorMap[seg.type] || laneColorMap.idle;
+      html += `
+        <rect x="${x0.toFixed(1)}" y="${laneY1}" width="${sw.toFixed(1)}" height="${laneH}" rx="6" fill="${st.fill}" stroke="${st.stroke}" stroke-width="1.5"/>
+        <text x="${(x0 + sw / 2).toFixed(1)}" y="${laneY1 + 23}" text-anchor="middle" fill="${st.text}" font-size="11" font-weight="800">${seg.label}</text>
+      `;
+    });
+
+    html += `<text x="16" y="${laneY2 + 23}" fill="#6ee7b7" font-size="12" font-weight="800">CPU 状态泳道</text>`;
+    sc.cpuLanes.forEach(seg => {
+      const x0 = L + seg.t0 * W;
+      const sw = Math.max(4, (seg.t1 - seg.t0) * W);
+      const st = laneColorMap[seg.type] || laneColorMap.idle;
+      html += `
+        <rect x="${x0.toFixed(1)}" y="${laneY2}" width="${sw.toFixed(1)}" height="${laneH}" rx="6" fill="${st.fill}" stroke="${st.stroke}" stroke-width="1.5"/>
+        <text x="${(x0 + sw / 2).toFixed(1)}" y="${laneY2 + 23}" text-anchor="middle" fill="${st.text}" font-size="11" font-weight="800">${seg.label}</text>
+      `;
+    });
+
+    // 红色垂直时间扫描线
+    const scanX = L + p * W;
+    html += `
+      <line x1="${scanX.toFixed(1)}" y1="10" x2="${scanX.toFixed(1)}" y2="336" stroke="#f43f5e" stroke-width="2.4"/>
+      <polygon points="${(scanX - 6).toFixed(1)},8 ${(scanX + 6).toFixed(1)},8 ${scanX.toFixed(1)},18" fill="#f43f5e"/>
+    `;
+
+    svg.innerHTML = html;
+  }
+
+  /* =========================================================================
+   * 7. 渲染 408 考点提炼卡
+   * ========================================================================= */
+  function renderNotes(sc) {
+    const titleEl = document.getElementById('notesTitle');
+    const listEl = document.getElementById('notesList');
+    if (!titleEl || !listEl) return;
+    titleEl.textContent = `🎯 408 高频考点提炼 · ${sc.title.split('·')[0].trim()}`;
+    listEl.innerHTML = sc.notes.map(n => `<li>${n}</li>`).join('');
+  }
+
+  /* =========================================================================
+   * 8. 视图二：四种方式同屏效率对比
+   * ========================================================================= */
+  const compareConfigs = [
+    {
+      id: 'cmp_sync',
+      name: '① 同步定时（迁就慢存）',
+      allowReuse: '❌ 不允许',
+      busLanes: [
+        { t0: 0, t1: 0.20, label: 'CPU发地址', type: 'valid' },
+        { t0: 0.20, t1: 0.65, label: 'CPU霸占总线空等（拉长时钟）', type: 'waste' },
+        { t0: 0.65, t1: 0.85, label: '传数据', type: 'valid' },
+        { t0: 0.85, t1: 1.0, label: '空闲', type: 'idle' }
+      ],
+      cpuLanes: [
+        { t0: 0, t1: 0.20, label: '发地址', type: 'valid' },
+        { t0: 0.20, t1: 0.65, label: '死等时钟', type: 'waste' },
+        { t0: 0.65, t1: 0.85, label: '读数据', type: 'valid' },
+        { t0: 0.85, t1: 1.0, label: 'ALU', type: 'alu' }
+      ]
+    },
+    {
+      id: 'cmp_async',
+      name: '② 异步定时（全互锁）',
+      allowReuse: '❌ 不允许',
+      busLanes: [
+        { t0: 0, t1: 0.18, label: '发Req', type: 'valid' },
+        { t0: 0.18, t1: 0.56, label: 'CPU霸占等Ack', type: 'waste' },
+        { t0: 0.56, t1: 0.88, label: '传数据+互锁撤信号', type: 'valid' },
+        { t0: 0.88, t1: 1.0, label: '空闲', type: 'idle' }
+      ],
+      cpuLanes: [
+        { t0: 0, t1: 0.18, label: '发Req', type: 'valid' },
+        { t0: 0.18, t1: 0.56, label: '等Ack', type: 'waste' },
+        { t0: 0.56, t1: 0.88, label: '读+撤Req', type: 'valid' },
+        { t0: 0.88, t1: 1.0, label: 'ALU', type: 'alu' }
+      ]
+    },
+    {
+      id: 'cmp_semi',
+      name: '③ 半同步定时（+WAIT）',
+      allowReuse: '❌ 不允许',
+      busLanes: [
+        { t0: 0, t1: 0.18, label: 'T1发地址', type: 'valid' },
+        { t0: 0.18, t1: 0.68, label: '插入多个 Tw 霸占空等', type: 'waste' },
+        { t0: 0.68, t1: 0.86, label: 'T3传数据', type: 'valid' },
+        { t0: 0.86, t1: 1.0, label: '空闲', type: 'idle' }
+      ],
+      cpuLanes: [
+        { t0: 0, t1: 0.18, label: '发地址', type: 'valid' },
+        { t0: 0.18, t1: 0.68, label: '阻塞等 Tw', type: 'waste' },
+        { t0: 0.68, t1: 0.86, label: '读数据', type: 'valid' },
+        { t0: 0.86, t1: 1.0, label: 'ALU', type: 'alu' }
+      ]
+    },
+    {
+      id: 'cmp_split',
+      name: '④ 分离式定时（最高效）',
+      allowReuse: '✅ 外设B插队复用',
+      busLanes: [
+        { t0: 0, t1: 0.20, label: '子周期1:发请求', type: 'valid' },
+        { t0: 0.20, t1: 0.65, label: '外设B 插队复用总线！', type: 'devb' },
+        { t0: 0.65, t1: 0.88, label: '子周期2:主存👑回传', type: 'mem' },
+        { t0: 0.88, t1: 1.0, label: '空闲', type: 'idle' }
+      ],
+      cpuLanes: [
+        { t0: 0, t1: 0.20, label: '发请求', type: 'valid' },
+        { t0: 0.20, t1: 0.65, label: '解放！ALU 内部运算', type: 'alu' },
+        { t0: 0.65, t1: 0.88, label: '收数据', type: 'mem' },
+        { t0: 0.88, t1: 1.0, label: 'ALU', type: 'alu' }
+      ]
+    }
+  ];
+
+  function calcStats(lanes, p) {
+    const cur = Math.max(0.01, p);
+    let valid = 0;
+    let waste = 0;
+    lanes.forEach(seg => {
+      const overlap = Math.max(0, Math.min(cur, seg.t1) - seg.t0);
+      if (seg.type === 'valid' || seg.type === 'devb' || seg.type === 'mem') valid += overlap;
+      if (seg.type === 'waste' || seg.type === 'fault') waste += overlap;
+    });
+    return {
+      validPct: Math.round((valid / cur) * 100),
+      wastePct: Math.round((waste / cur) * 100)
+    };
+  }
+
+  function initCompareDOM() {
+    const container = document.getElementById('compareContainer');
+    if (!container) return;
+    container.innerHTML = compareConfigs.map(cfg => `
+      <div class="compare-row">
+        <div class="svg-box osc-interactive cmp-svg-wrap">
+          <svg id="${cfg.id}_svg" viewBox="0 0 700 104" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="compare-stats">
+          <div style="font-size:13px;font-weight:800;color:#fff;">${cfg.name}</div>
+          <div class="stat-line">
+            <span style="color:#94a3b8;">有效传输占比</span>
+            <span class="stat-val" id="${cfg.id}_valid" style="color:#38bdf8;">0%</span>
+          </div>
+          <div class="stat-line">
+            <span style="color:#94a3b8;">霸占空等浪费</span>
+            <span class="stat-val" id="${cfg.id}_waste" style="color:#ef4444;">0%</span>
+          </div>
+          <div class="bar-track">
+            <div id="${cfg.id}_barV" style="background:#38bdf8;width:0%"></div>
+            <div id="${cfg.id}_barW" style="background:#ef4444;width:0%"></div>
+          </div>
+          <div class="stat-line" style="margin-top:2px;">
+            <span style="color:#94a3b8;">外设插队复用</span>
+            <span class="stat-val" style="color:${cfg.id === 'cmp_split' ? '#f59e0b' : '#94a3b8'};">${cfg.allowReuse}</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    container.querySelectorAll('.cmp-svg-wrap').forEach(wrap => {
+      const scrub = clientX => {
+        const rect = wrap.getBoundingClientRect();
+        const ratio = (clientX - rect.left - 80) / Math.max(1, rect.width - 96);
+        state.progress = Math.max(0, Math.min(0.995, ratio));
+        renderAll();
+      };
+      wrap.addEventListener('pointerdown', e => {
+        state.draggingCmp = true;
+        try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+        scrub(e.clientX);
+      });
+      wrap.addEventListener('pointermove', e => {
+        if (state.draggingCmp) scrub(e.clientX);
+      });
+      wrap.addEventListener('pointerup', e => {
+        state.draggingCmp = false;
+        try { wrap.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+      wrap.addEventListener('pointercancel', () => { state.draggingCmp = false; });
+    });
+  }
+
+  function renderCompare(p) {
+    const L = 80;
+    const R = 684;
+    const W = R - L;
+    const scanX = L + p * W;
+
+    const badge = document.getElementById('phaseBadge');
+    if (badge) {
+      badge.textContent = `同屏对比进度：${Math.round(p * 100)}%`;
+      badge.className = 'phase-badge';
+    }
+
+    compareConfigs.forEach(cfg => {
+      const svg = document.getElementById(`${cfg.id}_svg`);
+      if (!svg) return;
+
+      let html = `
+        <defs>
+          <pattern id="cmpWaste_${cfg.id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="8" height="8" fill="rgba(239,68,68,0.14)"/>
+            <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(239,68,68,0.55)" stroke-width="3"/>
+          </pattern>
+        </defs>
+        <text x="10" y="34" fill="#7dd3fc" font-size="11" font-weight="800">总线归属</text>
+        <text x="10" y="78" fill="#6ee7b7" font-size="11" font-weight="800">CPU 状态</text>
+      `;
+
+      cfg.busLanes.forEach(seg => {
+        const x0 = L + seg.t0 * W;
+        const sw = Math.max(4, (seg.t1 - seg.t0) * W);
+        const st = laneColorMap[seg.type] || laneColorMap.idle;
+        const fill = seg.type === 'waste' ? `url(#cmpWaste_${cfg.id})` : st.fill;
+        html += `
+          <rect x="${x0.toFixed(1)}" y="12" width="${sw.toFixed(1)}" height="34" rx="5" fill="${fill}" stroke="${st.stroke}" stroke-width="1.4"/>
+          <text x="${(x0 + sw / 2).toFixed(1)}" y="33" text-anchor="middle" fill="${st.text}" font-size="10.5" font-weight="700">${seg.label}</text>
+        `;
+      });
+
+      cfg.cpuLanes.forEach(seg => {
+        const x0 = L + seg.t0 * W;
+        const sw = Math.max(4, (seg.t1 - seg.t0) * W);
+        const st = laneColorMap[seg.type] || laneColorMap.idle;
+        const fill = seg.type === 'waste' ? `url(#cmpWaste_${cfg.id})` : st.fill;
+        html += `
+          <rect x="${x0.toFixed(1)}" y="56" width="${sw.toFixed(1)}" height="34" rx="5" fill="${fill}" stroke="${st.stroke}" stroke-width="1.4"/>
+          <text x="${(x0 + sw / 2).toFixed(1)}" y="77" text-anchor="middle" fill="${st.text}" font-size="10.5" font-weight="700">${seg.label}</text>
+        `;
+      });
+
+      html += `<line x1="${scanX.toFixed(1)}" y1="4" x2="${scanX.toFixed(1)}" y2="98" stroke="#f43f5e" stroke-width="2.2"/>`;
+      svg.innerHTML = html;
+
+      // 更新统计数据
+      const stData = calcStats(cfg.busLanes, p);
+      const vEl = document.getElementById(`${cfg.id}_valid`);
+      const wEl = document.getElementById(`${cfg.id}_waste`);
+      const bv = document.getElementById(`${cfg.id}_barV`);
+      const bw = document.getElementById(`${cfg.id}_barW`);
+      if (vEl) vEl.textContent = `${stData.validPct}%`;
+      if (wEl) wEl.textContent = `${stData.wastePct}%`;
+      if (bv) bv.style.width = `${stData.validPct}%`;
+      if (bw) bw.style.width = `${stData.wastePct}%`;
+    });
+  }
+
+  /* =========================================================================
+   * 9. 统一渲染入口与主循环
+   * ========================================================================= */
+  function renderAll() {
+    const slider = document.getElementById('timeSlider');
+    if (slider) slider.value = String(Math.round(state.progress * 1000));
+
+    if (state.view === 'single') {
+      const sc = getScenario(state.mode, state.caseMap[state.mode], state.asyncLock, state.asyncFault);
+      const { idx, st, localP } = getCurrentStep(sc, state.progress);
+      renderArch(sc, idx, st, localP);
+      renderOsc(sc, state.progress);
+      renderNotes(sc);
+    } else {
+      renderCompare(state.progress);
+    }
+  }
+
+  function stepJump(dir) {
+    if (state.view === 'compare') {
+      state.progress = Math.max(0, Math.min(0.99, state.progress + dir * 0.2));
+      renderAll();
+      return;
+    }
+    const sc = getScenario(state.mode, state.caseMap[state.mode], state.asyncLock, state.asyncFault);
+    const { idx } = getCurrentStep(sc, state.progress);
+    const nextIdx = (idx + dir + sc.steps.length) % sc.steps.length;
+    state.progress = sc.steps[nextIdx].t0 + 0.01;
+    renderAll();
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+    const btn = document.getElementById('btnPlay');
+    if (btn) btn.textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+  }
+
+  function resetAnim() {
+    state.progress = 0;
+    renderAll();
+  }
+
+  function tick(ts) {
+    if (!state.lastTime) state.lastTime = ts;
+    const dt = Math.min(0.1, (ts - state.lastTime) / 1000);
+    state.lastTime = ts;
+
+    if (state.playing && !state.draggingOsc && !state.draggingCmp) {
+      state.progress += dt * 0.11 * state.speed;
+      if (state.progress >= 1) state.progress = 0;
+      renderAll();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================================
+   * 10. 事件绑定与初始化
+   * ========================================================================= */
+  document.addEventListener('DOMContentLoaded', () => {
+    // 视图切换
+    const tabSingle = document.getElementById('tabSingle');
+    const tabCompare = document.getElementById('tabCompare');
+    const viewSingle = document.getElementById('viewSingle');
+    const viewCompare = document.getElementById('viewCompare');
+
+    tabSingle.addEventListener('click', () => {
+      state.view = 'single';
+      tabSingle.classList.add('active');
+      tabCompare.classList.remove('active');
+      viewSingle.classList.remove('hidden');
+      viewCompare.classList.add('hidden');
+      renderAll();
+    });
+
+    tabCompare.addEventListener('click', () => {
+      state.view = 'compare';
+      tabCompare.classList.add('active');
+      tabSingle.classList.remove('active');
+      viewCompare.classList.remove('hidden');
+      viewSingle.classList.add('hidden');
+      renderAll();
+    });
+
+    // 模式切换
+    document.querySelectorAll('#modeTabs .mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#modeTabs .mode-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.mode = btn.getAttribute('data-mode');
+        state.progress = 0;
+        renderSubControls();
+        renderAll();
+      });
+    });
+
+    // 吸顶控制按钮
+    document.getElementById('btnPlay').addEventListener('click', togglePlay);
+    document.getElementById('btnReset').addEventListener('click', resetAnim);
+    document.getElementById('btnPrev').addEventListener('click', () => stepJump(-1));
+    document.getElementById('btnNext').addEventListener('click', () => stepJump(1));
+
+    // 进度滑块
+    document.getElementById('timeSlider').addEventListener('input', e => {
+      state.progress = Math.min(0.995, Number(e.target.value) / 1000);
+      renderAll();
+    });
+
+    // 倍速切换
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speed = Number(btn.getAttribute('data-speed')) || 1;
+      });
+    });
+
+    // 示波器拖拽
+    const oscWrap = document.getElementById('oscWrap');
+    const scrubOsc = clientX => {
+      const rect = oscWrap.getBoundingClientRect();
+      const leftPad = rect.width * (112 / 960);
+      const rightPad = rect.width * (20 / 960);
+      const ratio = (clientX - rect.left - leftPad) / Math.max(1, rect.width - leftPad - rightPad);
+      state.progress = Math.max(0, Math.min(0.995, ratio));
+      renderAll();
+    };
+    oscWrap.addEventListener('pointerdown', e => {
+      state.draggingOsc = true;
+      try { oscWrap.setPointerCapture(e.pointerId); } catch (_) {}
+      scrubOsc(e.clientX);
+    });
+    oscWrap.addEventListener('pointermove', e => {
+      if (state.draggingOsc) scrubOsc(e.clientX);
+    });
+    oscWrap.addEventListener('pointerup', e => {
+      state.draggingOsc = false;
+      try { oscWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+    });
+    oscWrap.addEventListener('pointercancel', () => { state.draggingOsc = false; });
+
+    // 键盘快捷键
+    window.addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepJump(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepJump(1);
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        resetAnim();
+      }
+    });
+
+    // 初始化渲染并启动主循环
+    renderSubControls();
+    initCompareDOM();
+    renderAll();
+    requestAnimationFrame(tick);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>磁盘调度六大算法：交互式原理与特殊案例动画（408 操作系统）</title>
+<style>
+  :root {
+    --bg-main: #0b1120;
+    --bg-panel: #111827;
+    --bg-card: #162033;
+    --bg-hover: #1e2d47;
+    --border: #1f2e4d;
+    --border-bright: #334e80;
+    --text-main: #e2e8f0;
+    --text-sub: #94a3b8;
+    --text-dim: #64748b;
+    --cyan: #22d3ee;
+    --blue: #38bdf8;
+    --purple: #a855f7;
+    --amber: #f59e0b;
+    --red: #f43f5e;
+    --green: #10b981;
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* 使用 overflow-x: clip 而非 hidden，确保 sticky 控制条在任意滚动位置牢牢吸顶 */
+  html, body {
+    background-color: var(--bg-main);
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.08), transparent 38%),
+      radial-gradient(circle at 88% 8%, rgba(168, 85, 247, 0.08), transparent 38%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  /* 顶部标题栏 */
+  .top-header {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 16px 16px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    background: linear-gradient(90deg, #ffffff, #7dd3fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand p {
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  .view-switch {
+    display: flex;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .view-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .view-tab:hover {
+    color: #fff;
+  }
+
+  .view-tab.active {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(168, 85, 247, 0.22));
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5);
+  }
+
+  /* 全局吸顶悬浮控制条 */
+  .sticky-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 17, 32, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-bright);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .sticky-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: #f8fafc;
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .ctrl-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--cyan);
+    transform: translateY(-1px);
+  }
+
+  .ctrl-btn:active {
+    transform: translateY(0);
+  }
+
+  .ctrl-btn.primary {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border-color: var(--blue);
+    box-shadow: 0 0 14px rgba(14, 165, 233, 0.35);
+    min-width: 90px;
+    justify-content: center;
+  }
+
+  .scrubber-wrap {
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    align-items: center;
+  }
+
+  .scrubber {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #1e293b;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--cyan);
+    border: 2px solid #fff;
+    box-shadow: 0 0 10px rgba(34, 211, 238, 0.85);
+    cursor: pointer;
+  }
+
+  .phase-badge {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .phase-badge.warn {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: var(--amber);
+    color: #fde68a;
+  }
+
+  .phase-badge.danger {
+    background: rgba(244, 63, 94, 0.2);
+    border-color: var(--red);
+    color: #fecdd3;
+  }
+
+  .speed-group {
+    display: flex;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  .speed-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .speed-btn.active {
+    background: #0284c7;
+    color: #fff;
+  }
+
+  .kbd-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: none;
+  }
+
+  @media (min-width: 1120px) {
+    .kbd-hint { display: inline-block; }
+  }
+
+  /* 主内容容器 */
+  .main-container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .hidden { display: none !important; }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  /* 场景选择区 */
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  @media (max-width: 860px) {
+    .scenario-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 500px) {
+    .scenario-grid { grid-template-columns: 1fr; }
+  }
+
+  .scenario-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-sub);
+    padding: 10px 12px;
+    border-radius: 10px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .scenario-btn:hover {
+    border-color: var(--border-bright);
+    color: #fff;
+  }
+
+  .scenario-btn.active {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(56, 189, 248, 0.14));
+    border-color: var(--cyan);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.14);
+  }
+
+  .scenario-btn .sc-t {
+    font-size: 13px;
+    font-weight: 800;
+    display: block;
+  }
+
+  .scenario-btn .sc-s {
+    font-size: 11px;
+    color: var(--text-sub);
+    display: block;
+    margin-top: 3px;
+  }
+
+  .scenario-banner {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    font-size: 12.5px;
+    color: #cbd5e1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .scenario-banner strong { color: #fff; }
+
+  /* 算法选择 Tab */
+  .algo-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+  }
+
+  @media (max-width: 900px) {
+    .algo-tabs { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  @media (max-width: 520px) {
+    .algo-tabs { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .algo-tab {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-sub);
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+  }
+
+  .algo-tab:hover {
+    border-color: var(--border-bright);
+    color: #fff;
+  }
+
+  .algo-tab.active {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.24), rgba(56, 189, 248, 0.22));
+    border-color: var(--purple);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(168, 85, 247, 0.2);
+  }
+
+  .algo-tab .a-code {
+    font-size: 13.5px;
+    font-weight: 800;
+    display: block;
+  }
+
+  .algo-tab .a-name {
+    font-size: 11px;
+    color: var(--text-sub);
+    display: block;
+  }
+
+  /* 区域 1：双联动可视化面板 */
+  .dual-viz {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 980px) {
+    .dual-viz { grid-template-columns: 1fr; }
+  }
+
+  .viz-card {
+    background: #070d19;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .viz-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .viz-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .viz-card svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  /* 区域 2：4 张实时步进数据看板 */
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 900px) {
+    .status-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 520px) {
+    .status-grid { grid-template-columns: 1fr; }
+  }
+
+  .status-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .sc-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #cbd5e1;
+  }
+
+  .sc-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+  }
+
+  .sc-val {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .sc-desc {
+    font-size: 12px;
+    color: var(--text-sub);
+    line-height: 1.45;
+  }
+
+  .queue-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .q-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #0b1120;
+    border: 1px solid var(--border-bright);
+    color: #cbd5e1;
+  }
+
+  .q-pill.next {
+    background: rgba(34, 211, 238, 0.2);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+
+  .q-pill.starve {
+    background: rgba(244, 63, 94, 0.22);
+    border-color: var(--red);
+    color: #fecdd3;
+    animation: pulseRed 1.2s infinite;
+  }
+
+  .q-pill.new-arr {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: var(--amber);
+    color: #fde68a;
+  }
+
+  @keyframes pulseRed {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.6); }
+    50% { box-shadow: 0 0 0 5px rgba(244, 63, 94, 0); }
+  }
+
+  /* 区域 3：408 必背考点与避坑卡 */
+  .notes-card {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(56, 189, 248, 0.06));
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  .notes-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .notes-head h3 {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #7dd3fc;
+  }
+
+  .meta-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .meta-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border-bright);
+    color: #e2e8f0;
+  }
+
+  .notes-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notes-list li {
+    font-size: 13px;
+    color: #cbd5e1;
+    padding-left: 16px;
+    position: relative;
+  }
+
+  .notes-list li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: var(--cyan);
+    font-weight: 800;
+  }
+
+  .notes-list strong { color: #fff; }
+
+  /* 视图 B：六大算法同屏对比 */
+  .compare-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cmp-row {
+    display: grid;
+    grid-template-columns: 145px 1fr 220px;
+    gap: 12px;
+    align-items: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  @media (max-width: 860px) {
+    .cmp-row { grid-template-columns: 1fr; }
+  }
+
+  .cmp-algo-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .cmp-algo-sub {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .cmp-track-box {
+    background: #070d19;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 6px;
+  }
+
+  .cmp-track-box svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .cmp-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .cmp-num-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+
+  .cmp-bar-bg {
+    height: 8px;
+    border-radius: 999px;
+    background: #0b1120;
+    overflow: hidden;
+  }
+
+  .cmp-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .node-clickable {
+    cursor: pointer;
+  }
+
+  .node-clickable:hover circle {
+    stroke-width: 3.5;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 顶部标题与视图切换 -->
+  <header class="top-header">
+    <div class="brand">
+      <div class="brand-icon">💿</div>
+      <div>
+        <h1>磁盘调度六大算法：交互式原理与特殊案例动画</h1>
+        <p>考研 408 操作系统 · 硬盘盘片磁头臂联动 / 教材折线图 / 边界掉头陷阱 / SSTF 饥饿演示</p>
+      </div>
+    </div>
+    <div class="view-switch" role="tablist">
+      <button class="view-tab active" id="tabSingle" type="button">🔍 单算法深度拆解</button>
+      <button class="view-tab" id="tabCompare" type="button">🏁 六大算法同屏对比</button>
+    </div>
+  </header>
+
+  <!-- 全局吸顶悬浮控制条 -->
+  <div class="sticky-bar">
+    <div class="sticky-inner">
+      <div class="btn-group">
+        <button class="ctrl-btn primary" id="btnPlay" type="button">⏸ 暂停</button>
+        <button class="ctrl-btn" id="btnReset" type="button">↺ 重置</button>
+        <button class="ctrl-btn" id="btnPrev" type="button">⏮ 上一步</button>
+        <button class="ctrl-btn" id="btnNext" type="button">⏭ 下一步</button>
+      </div>
+
+      <div class="scrubber-wrap">
+        <input class="scrubber" id="stepSlider" type="range" min="0" max="1000" value="0" aria-label="动画进度">
+      </div>
+
+      <div class="phase-badge" id="phaseBadge">步骤 0/5：起点 58</div>
+
+      <div class="speed-group" aria-label="播放倍速">
+        <button class="speed-btn" data-speed="0.5" type="button">0.5x</button>
+        <button class="speed-btn active" data-speed="1" type="button">1x</button>
+        <button class="speed-btn" data-speed="2" type="button">2x</button>
+      </div>
+
+      <span class="kbd-hint">Space 播放/暂停 · ←/→ 上下步 · R 重置</span>
+    </div>
+  </div>
+
+  <!-- 主内容区 -->
+  <main class="main-container">
+
+    <!-- 共享场景选择面板 -->
+    <section class="panel">
+      <div class="scenario-grid" id="scenarioGrid">
+        <button class="scenario-btn active" data-sc="orig408" type="button">
+          <span class="sc-t">📘 场景 1：408 原题（普通情况）</span>
+          <span class="sc-s">起点58(外→内) · [130, 42, 180, 15, 199]</span>
+        </button>
+        <button class="scenario-btn" data-sc="boundary" type="button">
+          <span class="sc-t">⚠️ 场景 2：边界掉头陷阱</span>
+          <span class="sc-s">去掉199 · SCAN 撞墙 vs LOOK 提前掉头</span>
+        </button>
+        <button class="scenario-btn" data-sc="starvation" type="button">
+          <span class="sc-t">🔥 场景 3：SSTF 饥饿演示</span>
+          <span class="sc-s">近处持续插入新请求 · 195号磁道惨遭饿死</span>
+        </button>
+        <button class="scenario-btn" data-sc="reverse" type="button">
+          <span class="sc-t">📐 场景 4：方向反转对比</span>
+          <span class="sc-s">起点58(内→外减小) · 方向彻底改变结果</span>
+        </button>
+      </div>
+
+      <div class="scenario-banner" id="scenarioBanner"></div>
+
+      <!-- 单算法模式下的 6 大算法切换栏 -->
+      <div class="algo-tabs" id="algoTabs">
+        <button class="algo-tab" data-algo="FCFS" type="button"><span class="a-code">FCFS</span><span class="a-name">先来先服务</span></button>
+        <button class="algo-tab" data-algo="SSTF" type="button"><span class="a-code">SSTF</span><span class="a-name">最短寻找时间</span></button>
+        <button class="algo-tab active" data-algo="SCAN" type="button"><span class="a-code">SCAN</span><span class="a-name">电梯 / 扫描</span></button>
+        <button class="algo-tab" data-algo="LOOK" type="button"><span class="a-code">LOOK</span><span class="a-name">改进扫描</span></button>
+        <button class="algo-tab" data-algo="CSCAN" type="button"><span class="a-code">C-SCAN</span><span class="a-name">循环扫描</span></button>
+        <button class="algo-tab" data-algo="CLOOK" type="button"><span class="a-code">C-LOOK</span><span class="a-name">循环改进扫描</span></button>
+      </div>
+    </section>
+
+    <!-- ================= 视图 A：单算法深度拆解 ================= -->
+    <section id="viewSingle">
+      <div class="panel">
+        <!-- 区域 1：双联动可视化面板 -->
+        <div class="dual-viz">
+          <!-- 左侧：动态硬盘盘片与磁头臂 -->
+          <div class="viz-card">
+            <div class="viz-head">
+              <span class="viz-title">💿 硬盘盘片 &amp; 机械磁头臂</span>
+              <div class="legend-row">
+                <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>待访问</span>
+                <span class="legend-item"><i class="dot" style="background:#10b981"></i>已服务</span>
+                <span class="legend-item"><i class="dot" style="background:#f43f5e"></i>边界/饥饿</span>
+              </div>
+            </div>
+            <svg id="platterSvg" viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+
+          <!-- 右侧：经典教材磁道-步骤折线图 -->
+          <div class="viz-card">
+            <div class="viz-head">
+              <span class="viz-title">📈 磁道号(0~199) - 步骤折线图 <span style="font-size:11px;color:#94a3b8;font-weight:400;">（点击任意节点可跳转该步）</span></span>
+              <div class="legend-row">
+                <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>有效服务</span>
+                <span class="legend-item"><i class="dot" style="background:#f43f5e"></i>撞边界空跑</span>
+                <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>循环空跳</span>
+              </div>
+            </div>
+            <svg id="chartSvg" viewBox="0 0 700 320" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+        </div>
+
+        <!-- 区域 2：实时步进数据看板 -->
+        <div class="status-grid">
+          <div class="status-card" id="cardPos">
+            <div class="sc-head">
+              <span class="sc-title">🧭 当前磁头位置与方向</span>
+              <span class="sc-tag" id="tagDir">外 → 内 (+)</span>
+            </div>
+            <div class="sc-val" id="valPos">磁道 #58</div>
+            <div class="sc-desc" id="descPos">准备从起点出发...</div>
+          </div>
+
+          <div class="status-card" id="cardAction">
+            <div class="sc-head">
+              <span class="sc-title">⚙️ 本步动作与类型</span>
+              <span class="sc-tag" id="tagAction">起点</span>
+            </div>
+            <div class="sc-val" id="valAction">等待启动</div>
+            <div class="sc-desc" id="descAction">点击播放或“下一步”观察磁头移动。</div>
+          </div>
+
+          <div class="status-card" id="cardTotal">
+            <div class="sc-head">
+              <span class="sc-title">📏 累计移动磁道数</span>
+              <span class="sc-tag" id="tagAvg">均长 0.0</span>
+            </div>
+            <div class="sc-val" id="valTotal">0 磁道</div>
+            <div class="sc-desc" id="descFormula" style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px;">算式：0</div>
+          </div>
+
+          <div class="status-card" id="cardQueue">
+            <div class="sc-head">
+              <span class="sc-title">📋 待处理请求队列</span>
+              <span class="sc-tag" id="tagRem">剩余 5 个</span>
+            </div>
+            <div class="queue-pills" id="queuePills"></div>
+            <div class="sc-desc" id="descReason">挑选理由将在此实时显示。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 区域 3：本算法 408 必背考点与避坑卡 -->
+      <div class="notes-card" style="margin-top:16px;">
+        <div class="notes-head">
+          <h3 id="notesTitle">🎯 SCAN（电梯 / 扫描算法）408 必背考点</h3>
+          <div class="meta-tags" id="notesMeta"></div>
+        </div>
+        <ul class="notes-list" id="notesList"></ul>
+      </div>
+    </section>
+
+    <!-- ================= 视图 B：六大算法同屏对比 ================= -->
+    <section id="viewCompare" class="hidden">
+      <div class="panel">
+        <div class="viz-head" style="margin-bottom:12px;">
+          <span class="viz-title">🏁 同一场景下六大算法磁头轨迹 &amp; 寻道总长实时同屏对比</span>
+          <div class="legend-row">
+            <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>有效服务</span>
+            <span class="legend-item"><i class="dot" style="background:#f43f5e"></i>撞边界空跑</span>
+            <span class="legend-item"><i class="dot" style="background:#f59e0b"></i>循环空跳</span>
+            <span class="legend-item"><i class="dot" style="background:#10b981"></i>当前磁头</span>
+          </div>
+        </div>
+        <div class="compare-list" id="compareList"></div>
+      </div>
+    </section>
+
+  </main>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================================
+   * 1. 场景配置与算法考点元数据
+   * ========================================================================= */
+  const MAX_TRACK = 199;
+  const ALGOS = ['FCFS', 'SSTF', 'SCAN', 'LOOK', 'CSCAN', 'CLOOK'];
+
+  const SCENARIOS = {
+    orig408: {
+      name: '408 原题（普通情况）',
+      start: 58,
+      dir: 1, // +1: 外侧(0) -> 内侧(199) 增大方向
+      initial: [130, 42, 180, 15, 199],
+      arrivals: {},
+      banner: '<strong>📘 408 真题原题：</strong>200 个磁道(0~199，0在最外侧)，起点 <strong>58</strong>，方向<strong>外侧→内侧(+)</strong>，序列 <code>[130, 42, 180, 15, 199]</code>。<strong>高亮提示：</strong>因最大请求恰好是边界 <strong>199</strong>，本题 <strong>SCAN 与 LOOK 结果碰巧都是 325</strong>！'
+    },
+    boundary: {
+      name: '特殊情况：边界掉头陷阱',
+      start: 58,
+      dir: 1,
+      initial: [130, 42, 180, 15],
+      arrivals: {},
+      banner: '<strong>⚠️ 边界掉头陷阱：</strong>去掉 199 后，序列变为 <code>[130, 42, 180, 15]</code>。<strong>SCAN</strong> 必须空跑到边界 <strong>199</strong> 撞墙才掉头（总计 325），而 <strong>LOOK</strong> 到 180 立刻掉头（仅 287，省 38 磁道）；<strong>C-SCAN</strong> 撞 199 后空回 0（382），而 <strong>C-LOOK</strong> 到 180 直接空跳到 15（314）！'
+    },
+    starvation: {
+      name: '特殊情况：SSTF 饥饿演示',
+      start: 58,
+      dir: 1,
+      initial: [55, 62, 195],
+      // 在服务第 k 个请求后动态到达的新近处请求
+      arrivals: { 1: [60], 2: [54], 3: [63], 4: [52] },
+      banner: '<strong>🔥 SSTF 饥饿（Starvation）演示：</strong>初始队列 <code>[55, 62, 195]</code>，运行中在 50~65 附近不断动态插入新请求 <code>60, 54, 63, 52</code>。观察 <strong>SSTF</strong> 磁头如何在近处反复横跳让 <strong>195 号磁道惨遭饥饿</strong>，再切到 <strong>SCAN / FCFS</strong> 看它们如何公平解决！'
+    },
+    reverse: {
+      name: '特殊情况：方向反转对比',
+      start: 58,
+      dir: -1, // -1: 内侧(199) -> 外侧(0) 减小方向
+      initial: [130, 42, 180, 15],
+      arrivals: {},
+      banner: '<strong>📐 初始方向反转对比：</strong>起点仍为 <strong>58</strong>，序列 <code>[130, 42, 180, 15]</code>，但初始方向改为<strong>内侧→外侧(减小方向 -)</strong>！观察 SCAN(238)、LOOK(208)、C-SCAN(326)、C-LOOK(258) 的访问顺序与总磁道数如何彻底改变。'
+    }
+  };
+
+  const ALGO_INFO = {
+    FCFS: {
+      title: 'FCFS（先来先服务）',
+      short: '按到达顺序',
+      color: '#38bdf8',
+      tags: ['饥饿：❌ 无饥饿', '撞边界：❌ 不撞', '性能：较差（易来回大幅摆动）'],
+      notes: [
+        '<strong>核心规则：</strong>完全按照磁道请求到达的先后顺序依次服务，实现最简单、绝对公平，<strong>不会产生饥饿</strong>。',
+        '<strong>408 考点：</strong>磁头可能频繁在盘片内外圈之间大幅度来回折返，平均寻道时间较长，仅适合请求较少或高度集中的场景。'
+      ]
+    },
+    SSTF: {
+      title: 'SSTF（最短寻找时间优先）',
+      short: '贪心选最近',
+      color: '#22d3ee',
+      tags: ['饥饿：⚠️ 会产生饥饿', '撞边界：❌ 不撞', '性能：平均寻道较短'],
+      notes: [
+        '<strong>核心规则：</strong>每次从当前待处理队列中，贪心选择距离<strong>当前磁头位置最近</strong>的磁道进行服务。',
+        '<strong>408 高频坑点（饥饿现象）：</strong>若磁头附近不断有新请求到达（如场景 3），远处磁道（如 195）会被无限期推迟，产生严重的<strong>饥饿（Starvation）</strong>现象！'
+      ]
+    },
+    SCAN: {
+      title: 'SCAN（电梯 / 扫描算法）',
+      short: '撞边界才掉头',
+      color: '#a855f7',
+      tags: ['饥饿：❌ 无饥饿', '撞边界：⚠️ 必须撞 0 或 199', '408 最常考'],
+      notes: [
+        '<strong>核心规则：</strong>磁头沿当前移动方向一路扫描服务，<strong>只有移动到最边缘磁道（0 或 199）撞墙后才掉头</strong>反向扫描。',
+        '<strong>408 必考陷阱：</strong>若该方向上最大请求不是边界（如场景 2 最大为 180），<strong>标准 SCAN 仍必须空跑到 199 再折返</strong>；只有当题目明确说“无请求即掉头”或考 LOOK 时才提前掉头！'
+      ]
+    },
+    LOOK: {
+      title: 'LOOK（改进的扫描算法）',
+      short: '无请求即掉头',
+      color: '#10b981',
+      tags: ['饥饿：❌ 无饥饿', '撞边界：❌ 不撞边界', '性能：优于 SCAN'],
+      notes: [
+        '<strong>核心规则：</strong>SCAN 的直接优化版——磁头沿当前方向扫描，一旦发现<strong>前方已没有待服务请求，立刻就地掉头</strong>，绝不白跑去撞 0 或 199 边界。',
+        '<strong>与 SCAN 对比：</strong>在场景 2 中，LOOK 到 180 就掉头，比 SCAN 少走了 (199-180)×2 = <strong>38 个磁道</strong>；而在场景 1 中因 199 本身就在请求序列里，两者结果碰巧相同（325）。'
+      ]
+    },
+    CSCAN: {
+      title: 'C-SCAN（循环扫描算法）',
+      short: '单向服务+撞边界回0',
+      color: '#f59e0b',
+      tags: ['饥饿：❌ 无饥饿', '撞边界：⚠️ 撞两端(199→0)', '等待时间更均匀'],
+      notes: [
+        '<strong>核心规则：</strong>规定磁头<strong>只在单向移动时提供服务</strong>；到达边界（如 199）后，<strong>直接空跑返回另一端边界（0）</strong>，返回途中不服务任何请求，再重新单向扫描。',
+        '<strong>408 必考算分点：</strong>408 计算 C-SCAN 总移动磁道数时，<strong>回程空跑（如 199 → 0 计 +199 磁道）必须计入总移过磁道数！</strong>'
+      ]
+    },
+    CLOOK: {
+      title: 'C-LOOK（循环改进扫描）',
+      short: '单向服务+跳最小请求',
+      color: '#f43f5e',
+      tags: ['饥饿：❌ 无饥饿', '撞边界：❌ 不撞边界', '综合效率极高'],
+      notes: [
+        '<strong>核心规则：</strong>C-SCAN 的优化版——单向扫描到该方向<strong>最后一个请求</strong>后（不撞边界），<strong>直接空跳到另一端最远的待服务请求</strong>（如 180 → 15），再继续单向服务。',
+        '<strong>与 C-SCAN 对比：</strong>省去了“180→199”和“0→15”两段无意义的边界空跑，同时保留了循环扫描对内外圈请求响应更均匀的优点。'
+      ]
+    }
+  };
+
+  /* =========================================================================
+   * 2. 核心调度引擎：精确计算 6 种算法在任意场景下的每一步轨迹
+   * ========================================================================= */
+  function simulate(algo, scKey) {
+    const sc = SCENARIOS[scKey];
+    let pos = sc.start;
+    let dir = sc.dir; // +1 or -1
+    let queue = sc.initial.slice();
+    let servedCount = 0;
+    let totalDist = 0;
+
+    // steps[0] 为初始状态
+    const steps = [{
+      idx: 0,
+      from: pos,
+      to: pos,
+      delta: 0,
+      cumDist: 0,
+      dir: dir,
+      type: 'start', // 'start' | 'serve' | 'boundary' | 'jump'
+      queueBefore: queue.slice(),
+      queueAfter: queue.slice(),
+      newArrivals: [],
+      served: [],
+      starvingTrack: null,
+      reason: `磁头位于初始磁道 #${pos}，初始方向：${dir > 0 ? '外侧→内侧 (增大 +)' : '内侧→外侧 (减小 -)'}。`
+    }];
+
+    const servedList = [];
+    let guard = 0;
+
+    function checkArrivals() {
+      const arr = sc.arrivals[servedCount];
+      if (arr && arr.length) {
+        arr.forEach(t => queue.push(t));
+        return arr.slice();
+      }
+      return [];
+    }
+
+    while (queue.length > 0 && guard < 30) {
+      guard++;
+      const qBefore = queue.slice();
+      let nextTrack = pos;
+      let stepType = 'serve';
+      let nextDir = dir;
+      let reason = '';
+
+      if (algo === 'FCFS') {
+        nextTrack = queue.shift();
+        nextDir = nextTrack >= pos ? 1 : -1;
+        reason = `FCFS 按到达先后顺序，直接选取队首请求 #${nextTrack}。`;
+      } else if (algo === 'SSTF') {
+        let bestIdx = 0;
+        let bestD = Math.abs(queue[0] - pos);
+        for (let i = 1; i < queue.length; i++) {
+          const d = Math.abs(queue[i] - pos);
+          if (d < bestD) {
+            bestD = d;
+            bestIdx = i;
+          }
+        }
+        nextTrack = queue.splice(bestIdx, 1)[0];
+        nextDir = nextTrack >= pos ? 1 : -1;
+        reason = `SSTF 比较队列中所有请求，#${nextTrack} 距当前位置 #${pos} 最近（仅 ${bestD} 磁道）。`;
+      } else if (algo === 'SCAN' || algo === 'LOOK') {
+        const ahead = queue.filter(t => dir > 0 ? t >= pos : t <= pos);
+        if (ahead.length > 0) {
+          ahead.sort((a, b) => dir > 0 ? a - b : b - a);
+          nextTrack = ahead[0];
+          queue.splice(queue.indexOf(nextTrack), 1);
+          reason = `${algo} 沿当前方向(${dir > 0 ? '+' : '-'})继续前进，命中前方最近请求 #${nextTrack}。`;
+        } else {
+          const boundary = dir > 0 ? MAX_TRACK : 0;
+          if (algo === 'SCAN' && pos !== boundary) {
+            // SCAN 必须先空跑到边界撞墙
+            nextTrack = boundary;
+            stepType = 'boundary';
+            nextDir = -dir;
+            reason = `⚠️ SCAN 规则：前方已无请求，但必须空跑到边界 #${boundary} 撞墙后才能掉头！`;
+          } else {
+            // 掉头后选新方向最近
+            nextDir = -dir;
+            const behind = queue.slice().sort((a, b) => nextDir > 0 ? a - b : b - a);
+            nextTrack = behind[0];
+            queue.splice(queue.indexOf(nextTrack), 1);
+            reason = `${algo} 前方已无请求，立刻就地掉头(${nextDir > 0 ? '+' : '-'})，服务 #${nextTrack}。`;
+          }
+        }
+      } else if (algo === 'CSCAN' || algo === 'CLOOK') {
+        const ahead = queue.filter(t => dir > 0 ? t >= pos : t <= pos);
+        if (ahead.length > 0) {
+          ahead.sort((a, b) => dir > 0 ? a - b : b - a);
+          nextTrack = ahead[0];
+          queue.splice(queue.indexOf(nextTrack), 1);
+          reason = `${algo} 沿固定单向(${dir > 0 ? '+' : '-'})扫描，服务前方最近请求 #${nextTrack}。`;
+        } else {
+          const endBound = dir > 0 ? MAX_TRACK : 0;
+          const startBound = dir > 0 ? 0 : MAX_TRACK;
+          if (algo === 'CSCAN') {
+            if (pos !== endBound) {
+              nextTrack = endBound;
+              stepType = 'boundary';
+              reason = `⚠️ C-SCAN 规则：前方无请求，先空跑到端点边界 #${endBound}。`;
+            } else {
+              nextTrack = startBound;
+              stepType = 'jump';
+              reason = `🔁 C-SCAN 规则：从 #${endBound} 空跑返回另一端边界 #${startBound}（途中不服务，计入磁道数）。`;
+            }
+          } else {
+            // C-LOOK 直接空跳到另一端最远请求
+            const sorted = queue.slice().sort((a, b) => dir > 0 ? a - b : b - a);
+            nextTrack = sorted[0];
+            queue.splice(queue.indexOf(nextTrack), 1);
+            stepType = 'jump';
+            reason = `🔁 C-LOOK 优化：不撞边界，直接从 #${pos} 空跳到另一端最远请求 #${nextTrack} 并服务！`;
+          }
+        }
+      }
+
+      const delta = Math.abs(nextTrack - pos);
+      totalDist += delta;
+
+      let newArrivals = [];
+      if (stepType === 'serve' || (algo === 'CLOOK' && stepType === 'jump')) {
+        servedList.push(nextTrack);
+        servedCount++;
+        newArrivals = checkArrivals();
+        if (newArrivals.length > 0) {
+          reason += ` 【动态事件：新到达近处请求 #${newArrivals.join(', #')}！】`;
+        }
+      }
+
+      // 判断是否触发 SSTF 饥饿警告
+      let starvingTrack = null;
+      if (scKey === 'starvation' && algo === 'SSTF' && queue.includes(195) && servedCount >= 2) {
+        starvingTrack = 195;
+      }
+
+      steps.push({
+        idx: steps.length,
+        from: pos,
+        to: nextTrack,
+        delta: delta,
+        cumDist: totalDist,
+        dir: nextDir,
+        type: stepType,
+        queueBefore: qBefore,
+        queueAfter: queue.slice(),
+        newArrivals: newArrivals,
+        served: servedList.slice(),
+        starvingTrack: starvingTrack,
+        reason: reason
+      });
+
+      pos = nextTrack;
+      dir = nextDir;
+    }
+
+    return {
+      algo,
+      scKey,
+      steps,
+      totalDist,
+      servedTotal: servedList.length,
+      avgDist: servedList.length > 0 ? (totalDist / servedList.length) : 0
+    };
+  }
+
+  /* =========================================================================
+   * 3. 全局动画状态
+   * ========================================================================= */
+  const state = {
+    view: 'single',      // 'single' | 'compare'
+    scKey: 'orig408',    // 'orig408' | 'boundary' | 'starvation' | 'reverse'
+    algo: 'SCAN',
+    playing: true,
+    speed: 1,
+    progress: 0,         // 0 ~ (steps.length - 1) 的连续浮点进度（用于丝滑插值）
+    lastTs: 0,
+    simCache: {}
+  };
+
+  function getSim(algo) {
+    const key = `${state.scKey}_${algo}`;
+    if (!state.simCache[key]) {
+      state.simCache[key] = simulate(algo, state.scKey);
+    }
+    return state.simCache[key];
+  }
+
+  function getMaxProgress() {
+    if (state.view === 'single') {
+      return Math.max(1, getSim(state.algo).steps.length - 1);
+    }
+    let m = 1;
+    ALGOS.forEach(a => { m = Math.max(m, getSim(a).steps.length - 1); });
+    return m;
+  }
+
+  /* =========================================================================
+   * 4. 渲染左侧 SVG 硬盘盘片与机械磁头臂
+   * ========================================================================= */
+  function renderPlatter(sim, curTrack, stepObj) {
+    const svg = document.getElementById('platterSvg');
+    if (!svg) return;
+
+    const cx = 165, cy = 162;
+    const rOuter = 128; // 磁道 0（最外圈）
+    const rInner = 34;  // 磁道 199（最内圈）
+    const trackToR = t => rOuter - (t / MAX_TRACK) * (rOuter - rInner);
+
+    // 磁头臂摆动角度：pivot 在右下方 (326, 268)，指向盘片左侧半径线 (angle ~ 215deg)
+    const curR = trackToR(curTrack);
+    // 让磁头尖端落在盘片水平向左偏上 15 度的半径线上
+    const headAngleRad = Math.PI * 1.05;
+    const hx = cx + curR * Math.cos(headAngleRad);
+    const hy = cy + curR * Math.sin(headAngleRad);
+    const pivotX = 324, pivotY = 266;
+
+    // 收集所有出现过的请求点用于盘面展示
+    const pendingSet = new Set(stepObj.queueAfter);
+    const servedSet = new Set(stepObj.served);
+    const newSet = new Set(stepObj.newArrivals || []);
+    const allTracks = Array.from(new Set([...stepObj.queueAfter, ...stepObj.served, ...SCENARIOS[state.scKey].initial]));
+
+    let ringsHtml = '';
+    [0, 50, 100, 150, 199].forEach(t => {
+      const r = trackToR(t);
+      ringsHtml += `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="none" stroke="${t === 0 || t === 199 ? '#334e80' : '#1e293b'}" stroke-width="${t === 0 || t === 199 ? 1.5 : 1}" stroke-dasharray="${t === 0 || t === 199 ? 'none' : '3 4'}"/>`;
+    });
+
+    // 请求点分布在不同角度以便清晰分辨
+    let dotsHtml = '';
+    allTracks.forEach((t, i) => {
+      const r = trackToR(t);
+      const ang = -Math.PI * 0.72 + (i * 0.62);
+      const dx = cx + r * Math.cos(ang);
+      const dy = cy + r * Math.sin(ang);
+      const isServed = servedSet.has(t);
+      const isStarve = stepObj.starvingTrack === t;
+      const isNew = newSet.has(t);
+      const fill = isStarve ? '#f43f5e' : (isServed ? '#10b981' : (isNew ? '#f59e0b' : '#38bdf8'));
+
+      dotsHtml += `
+        <g>
+          ${isStarve ? `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="11" fill="rgba(244,63,94,0.28)" stroke="#f43f5e" stroke-width="1.5"/>` : ''}
+          <circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="5.5" fill="${fill}" stroke="#0b1120" stroke-width="1.5"/>
+          <text x="${(dx + 8).toFixed(1)}" y="${(dy + 4).toFixed(1)}" fill="${fill}" font-size="10.5" font-weight="800">${t}${isServed ? '✓' : (isStarve ? '⚠' : '')}</text>
+        </g>
+      `;
+    });
+
+    // 当前磁道高亮环
+    const headCol = stepObj.type === 'boundary' ? '#f43f5e' : (stepObj.type === 'jump' ? '#f59e0b' : '#22d3ee');
+
+    svg.innerHTML = `
+      <!-- 盘片底座 -->
+      <circle cx="${cx}" cy="${cy}" r="${rOuter + 6}" fill="#0d1526" stroke="#1f2e4d" stroke-width="2"/>
+      ${ringsHtml}
+      <!-- 当前磁道发光环 -->
+      <circle cx="${cx}" cy="${cy}" r="${curR.toFixed(1)}" fill="none" stroke="${headCol}" stroke-width="2.2" opacity="0.85"/>
+      <!-- 中心主轴 -->
+      <circle cx="${cx}" cy="${cy}" r="18" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+      <circle cx="${cx}" cy="${cy}" r="6" fill="#94a3b8"/>
+
+      <!-- 标注 0 外圈 / 199 内圈 -->
+      <text x="${cx}" y="${cy - rOuter - 10}" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="800">0 号磁道（最外侧）</text>
+      <text x="${cx}" y="${cy + rInner + 14}" text-anchor="middle" fill="#a855f7" font-size="10.5" font-weight="800">199（最内侧）</text>
+
+      <!-- 请求点 -->
+      ${dotsHtml}
+
+      <!-- 机械磁头臂 -->
+      <line x1="${pivotX}" y1="${pivotY}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+      <line x1="${pivotX}" y1="${pivotY}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>
+      <!-- 磁头读写尖端 -->
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7" fill="${headCol}" stroke="#ffffff" stroke-width="2"/>
+      <!-- 转轴基座 -->
+      <circle cx="${pivotX}" cy="${pivotY}" r="14" fill="#1e293b" stroke="#64748b" stroke-width="2.5"/>
+      <circle cx="${pivotX}" cy="${pivotY}" r="5" fill="#38bdf8"/>
+
+      <!-- 底部实时读数 -->
+      <rect x="12" y="286" width="160" height="24" rx="6" fill="#111827" stroke="${headCol}" stroke-width="1.2"/>
+      <text x="92" y="302" text-anchor="middle" fill="${headCol}" font-size="11.5" font-weight="800">当前磁头：#${Math.round(curTrack)}</text>
+    `;
+  }
+
+  /* =========================================================================
+   * 5. 渲染右侧 SVG 经典教材折线图
+   * ========================================================================= */
+  function renderChart(sim, curProg) {
+    const svg = document.getElementById('chartSvg');
+    if (!svg) return;
+
+    const L = 48, R = 674, T = 34, B = 296;
+    const W = R - L;
+    const H = B - T;
+    const totalSteps = Math.max(1, sim.steps.length - 1);
+    const tx = track => L + (track / MAX_TRACK) * W;
+    const sy = idx => T + (idx / totalSteps) * H;
+
+    let html = '';
+
+    // 顶部横轴刻度（0 ~ 199）
+    [0, 50, 100, 150, 199].forEach(t => {
+      const x = tx(t);
+      html += `
+        <line x1="${x.toFixed(1)}" y1="${T}" x2="${x.toFixed(1)}" y2="${B}" stroke="${t === 0 || t === 199 ? '#334e80' : '#1e293b'}" stroke-width="${t === 0 || t === 199 ? 1.5 : 1}" stroke-dasharray="${t === 0 || t === 199 ? 'none' : '3 4'}"/>
+        <text x="${x.toFixed(1)}" y="20" text-anchor="middle" fill="${t === 0 || t === 199 ? '#7dd3fc' : '#64748b'}" font-size="11" font-weight="700">${t}</text>
+      `;
+    });
+    html += `<line x1="${L}" y1="${T}" x2="${R}" y2="${T}" stroke="#334e80" stroke-width="1.5"/>`;
+
+    // 绘制已走过的线段 + 未走过的暗淡预览线
+    for (let i = 1; i < sim.steps.length; i++) {
+      const st = sim.steps[i];
+      const x1 = tx(st.from), y1 = sy(i - 1);
+      const x2 = tx(st.to), y2 = sy(i);
+      const col = st.type === 'boundary' ? '#f43f5e' : (st.type === 'jump' ? '#f59e0b' : '#38bdf8');
+      const dash = (st.type === 'boundary' || st.type === 'jump') ? '6 4' : 'none';
+
+      // 底层预览线
+      html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#1e293b" stroke-width="1.8" stroke-dasharray="${dash}"/>`;
+
+      if (curProg >= i - 1) {
+        const frac = Math.min(1, curProg - (i - 1));
+        const cx2 = x1 + (x2 - x1) * frac;
+        const cy2 = y1 + (y2 - y1) * frac;
+        html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${cx2.toFixed(1)}" y2="${cy2.toFixed(1)}" stroke="${col}" stroke-width="2.8" stroke-dasharray="${dash}"/>`;
+
+        // 标注本步移动磁道数
+        if (frac >= 0.45) {
+          const mx = (x1 + x2) / 2;
+          const my = (y1 + y2) / 2 - 5;
+          html += `<text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" text-anchor="middle" fill="${col}" font-size="10.5" font-weight="800">+${st.delta}</text>`;
+        }
+      }
+    }
+
+    // 绘制步骤节点（支持点击跳转）
+    sim.steps.forEach((st, i) => {
+      const x = tx(st.to);
+      const y = sy(i);
+      const reached = curProg >= i - 0.01;
+      const isCur = Math.floor(curProg + 0.001) === i;
+      const col = st.type === 'start' ? '#a855f7'
+        : (st.type === 'boundary' ? '#f43f5e'
+        : (st.type === 'jump' ? '#f59e0b' : '#10b981'));
+
+      html += `<text x="10" y="${(y + 4).toFixed(1)}" fill="${reached ? '#cbd5e1' : '#475569'}" font-size="10.5" font-weight="700">步${i}</text>`;
+      html += `
+        <g class="node-clickable" data-jump="${i}">
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isCur ? 6.5 : 5}" fill="${reached ? col : '#1e293b'}" stroke="${isCur ? '#ffffff' : col}" stroke-width="${isCur ? 2.5 : 1.5}"/>
+          <text x="${(x + (st.to > 170 ? -12 : 10)).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${st.to > 170 ? 'end' : 'start'}" fill="${reached ? '#f8fafc' : '#64748b'}" font-size="11" font-weight="800">${st.to}${st.type === 'boundary' ? '(墙)' : ''}</text>
+        </g>
+      `;
+    });
+
+    // 实时插值移动光标
+    const idxFloor = Math.min(sim.steps.length - 1, Math.floor(curProg));
+    const idxNext = Math.min(sim.steps.length - 1, idxFloor + 1);
+    const frac = curProg - idxFloor;
+    const curX = tx(sim.steps[idxFloor].to + (sim.steps[idxNext].to - sim.steps[idxFloor].to) * frac);
+    const curY = sy(curProg);
+    html += `<circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="5" fill="#22d3ee" stroke="#fff" stroke-width="2"/>`;
+
+    svg.innerHTML = html;
+
+    // 绑定点击节点跳转事件
+    svg.querySelectorAll('.node-clickable').forEach(node => {
+      node.addEventListener('click', () => {
+        const target = Number(node.getAttribute('data-jump'));
+        state.progress = target;
+        renderAll();
+      });
+    });
+  }
+
+  /* =========================================================================
+   * 6. 渲染 4 张实时步进数据看板 + 408 考点卡
+   * ========================================================================= */
+  function renderDashboard(sim, stepIdx, curTrack) {
+    const st = sim.steps[stepIdx];
+    const totalSteps = sim.steps.length - 1;
+
+    // 吸顶栏徽章
+    const badge = document.getElementById('phaseBadge');
+    const actionLabel = st.type === 'start' ? `起点 #${st.to}`
+      : (st.type === 'boundary' ? `撞边界空跑 #${st.to}`
+      : (st.type === 'jump' ? `循环空跳 → #${st.to}` : `服务磁道 #${st.to} (+${st.delta})`));
+    badge.textContent = `步骤 ${stepIdx}/${totalSteps}：${actionLabel}`;
+    badge.className = st.starvingTrack ? 'phase-badge danger' : (st.type === 'boundary' || st.type === 'jump' ? 'phase-badge warn' : 'phase-badge');
+
+    // 卡片 1：当前位置与方向
+    document.getElementById('tagDir').textContent = st.dir > 0 ? '外 → 内 (+)' : '内 → 外 (-)';
+    document.getElementById('valPos').textContent = `磁道 #${Math.round(curTrack)}`;
+    document.getElementById('descPos').textContent = stepIdx === 0
+      ? `从初始磁道 #${st.to} 出发，共需处理 ${sim.servedTotal} 个请求。`
+      : `本步由 #${st.from} 移动至 #${st.to}（位移 ${st.delta} 磁道）。`;
+
+    // 卡片 2：本步动作
+    const typeMap = {
+      start: { tag: '初始状态', val: '准备就绪', col: '#a855f7' },
+      serve: { tag: '有效服务', val: `读写磁道 #${st.to}`, col: '#10b981' },
+      boundary: { tag: '撞边界空跑', val: `空跑至边界 #${st.to}`, col: '#f43f5e' },
+      jump: { tag: '循环空跳', val: `空跳至 #${st.to}`, col: '#f59e0b' }
+    }[st.type];
+    const tagAct = document.getElementById('tagAction');
+    tagAct.textContent = typeMap.tag;
+    tagAct.style.color = typeMap.col;
+    document.getElementById('valAction').textContent = typeMap.val;
+    document.getElementById('descAction').textContent = st.reason;
+
+    // 卡片 3：累计移动磁道数与算式
+    const deltas = sim.steps.slice(1, stepIdx + 1).map(s => s.delta);
+    const avg = sim.servedTotal > 0 ? (st.cumDist / Math.max(1, st.served.length)).toFixed(1) : '0.0';
+    document.getElementById('tagAvg').textContent = stepIdx === totalSteps
+      ? `均长 ${sim.avgDist.toFixed(1)}`
+      : `已服务 ${st.served.length}/${sim.servedTotal}`;
+    document.getElementById('valTotal').textContent = `${st.cumDist} 磁道`;
+    document.getElementById('descFormula').textContent = deltas.length > 0
+      ? `算式：${deltas.join(' + ')} = ${st.cumDist}`
+      : '算式：0（尚未移动）';
+
+    // 卡片 4：待处理队列
+    document.getElementById('tagRem').textContent = `剩余 ${st.queueAfter.length} 个`;
+    const pills = document.getElementById('queuePills');
+    const nextStep = sim.steps[stepIdx + 1];
+    const nextTarget = nextStep ? nextStep.to : null;
+    if (st.queueAfter.length === 0) {
+      pills.innerHTML = `<span class="q-pill" style="color:#10b981;border-color:#10b981;">✅ 全部请求已服务完毕</span>`;
+      document.getElementById('descReason').textContent = `总移动磁道数 = ${sim.totalDist}，平均寻道长度 = ${sim.avgDist.toFixed(2)}。`;
+    } else {
+      pills.innerHTML = st.queueAfter.map(t => {
+        const isStarve = st.starvingTrack === t;
+        const isNew = (st.newArrivals || []).includes(t);
+        const isNext = t === nextTarget;
+        const cls = isStarve ? 'q-pill starve' : (isNew ? 'q-pill new-arr' : (isNext ? 'q-pill next' : 'q-pill'));
+        const suffix = isStarve ? ' ⚠️饥饿' : (isNew ? ' 新到达' : (isNext ? ' →下个' : ''));
+        return `<span class="${cls}">#${t}${suffix}</span>`;
+      }).join('');
+      document.getElementById('descReason').textContent = st.starvingTrack
+        ? `⚠️ 警告：近处不断插入新请求，导致 #${st.starvingTrack} 长期无法获得服务！`
+        : (nextStep ? `下一步预告：将前往 #${nextStep.to}。` : '');
+    }
+
+    // 区域 3：408 考点卡
+    const info = ALGO_INFO[state.algo];
+    document.getElementById('notesTitle').textContent = `🎯 ${info.title} · 408 必背考点与避坑`;
+    document.getElementById('notesMeta').innerHTML = info.tags.map(t => `<span class="meta-tag">${t}</span>`).join('');
+    document.getElementById('notesList').innerHTML = info.notes.map(n => `<li>${n}</li>`).join('');
+  }
+
+  /* =========================================================================
+   * 7. 视图 B：六大算法同屏对比渲染
+   * ========================================================================= */
+  function renderCompareView() {
+    const list = document.getElementById('compareList');
+    if (!list) return;
+
+    const sims = ALGOS.map(a => getSim(a));
+    const maxDist = Math.max(...sims.map(s => s.totalDist), 1);
+    const maxSteps = getMaxProgress();
+
+    const badge = document.getElementById('phaseBadge');
+    badge.textContent = `同屏对比：步进 ${state.progress.toFixed(1)} / ${maxSteps}`;
+    badge.className = 'phase-badge';
+
+    list.innerHTML = sims.map(sim => {
+      const info = ALGO_INFO[sim.algo];
+      const p = Math.min(sim.steps.length - 1, state.progress);
+      const i0 = Math.floor(p);
+      const i1 = Math.min(sim.steps.length - 1, i0 + 1);
+      const frac = p - i0;
+      const curTrack = sim.steps[i0].to + (sim.steps[i1].to - sim.steps[i0].to) * frac;
+      const curDist = Math.round(sim.steps[i0].cumDist + (sim.steps[i1].cumDist - sim.steps[i0].cumDist) * frac);
+
+      // 构造紧凑水平轨迹 SVG
+      const L = 16, R = 524, W = R - L;
+      const tx = t => L + (t / MAX_TRACK) * W;
+      let segs = '';
+      for (let i = 1; i < sim.steps.length; i++) {
+        const st = sim.steps[i];
+        const x1 = tx(st.from), x2 = tx(st.to);
+        const y = 12 + ((i - 1) / Math.max(1, sim.steps.length - 1)) * 28;
+        const col = st.type === 'boundary' ? '#f43f5e' : (st.type === 'jump' ? '#f59e0b' : '#38bdf8');
+        const dash = (st.type === 'boundary' || st.type === 'jump') ? '5 3' : 'none';
+        if (p >= i - 1) {
+          const f = Math.min(1, p - (i - 1));
+          const cx2 = x1 + (x2 - x1) * f;
+          segs += `<line x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${cx2.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col}" stroke-width="2.4" stroke-dasharray="${dash}"/>`;
+          segs += `<circle cx="${x2.toFixed(1)}" cy="${y.toFixed(1)}" r="2.8" fill="${col}"/>`;
+        } else {
+          segs += `<line x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-width="1.5"/>`;
+        }
+      }
+      const headX = tx(curTrack);
+      const barPct = ((curDist / maxDist) * 100).toFixed(1);
+
+      return `
+        <div class="cmp-row">
+          <div>
+            <div class="cmp-algo-name" style="color:${info.color};">${sim.algo}</div>
+            <div class="cmp-algo-sub">${info.short}</div>
+          </div>
+          <div class="cmp-track-box">
+            <svg viewBox="0 0 540 50" xmlns="http://www.w3.org/2000/svg">
+              <line x1="${L}" y1="44" x2="${R}" y2="44" stroke="#1f2e4d" stroke-width="1"/>
+              <text x="${L}" y="10" fill="#64748b" font-size="9">0</text>
+              <text x="${R}" y="10" text-anchor="end" fill="#64748b" font-size="9">199</text>
+              ${segs}
+              <line x1="${headX.toFixed(1)}" y1="6" x2="${headX.toFixed(1)}" y2="46" stroke="#10b981" stroke-width="2"/>
+              <circle cx="${headX.toFixed(1)}" cy="44" r="4" fill="#10b981"/>
+            </svg>
+          </div>
+          <div class="cmp-metrics">
+            <div class="cmp-num-row">
+              <span style="color:#94a3b8;">总移动磁道</span>
+              <strong style="color:#fff;">${curDist} <span style="color:#64748b;font-weight:400;">/ ${sim.totalDist}</span></strong>
+            </div>
+            <div class="cmp-bar-bg">
+              <div class="cmp-bar-fill" style="width:${barPct}%;background:${info.color};"></div>
+            </div>
+            <div class="cmp-num-row">
+              <span style="color:#94a3b8;">最终平均寻道</span>
+              <strong style="color:${info.color};">${sim.avgDist.toFixed(1)}</strong>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  /* =========================================================================
+   * 8. 统一渲染与动画主循环
+   * ========================================================================= */
+  function renderAll() {
+    const maxP = getMaxProgress();
+    const slider = document.getElementById('stepSlider');
+    if (slider) {
+      slider.value = String(Math.round((state.progress / maxP) * 1000));
+    }
+
+    document.getElementById('scenarioBanner').innerHTML = SCENARIOS[state.scKey].banner;
+
+    if (state.view === 'single') {
+      const sim = getSim(state.algo);
+      const p = Math.min(sim.steps.length - 1, state.progress);
+      const i0 = Math.floor(p);
+      const i1 = Math.min(sim.steps.length - 1, i0 + 1);
+      const frac = p - i0;
+      const curTrack = sim.steps[i0].to + (sim.steps[i1].to - sim.steps[i0].to) * frac;
+      const activeIdx = frac > 0.05 ? i1 : i0;
+
+      renderPlatter(sim, curTrack, sim.steps[activeIdx]);
+      renderChart(sim, p);
+      renderDashboard(sim, activeIdx, curTrack);
+    } else {
+      renderCompareView();
+    }
+  }
+
+  function stepJump(dir) {
+    const maxP = getMaxProgress();
+    const curInt = Math.round(state.progress);
+    let next = curInt + dir;
+    if (next < 0) next = maxP;
+    if (next > maxP) next = 0;
+    state.progress = next;
+    renderAll();
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+    document.getElementById('btnPlay').textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+  }
+
+  function resetAnim() {
+    state.progress = 0;
+    renderAll();
+  }
+
+  function tick(ts) {
+    if (!state.lastTs) state.lastTs = ts;
+    const dt = Math.min(0.1, (ts - state.lastTs) / 1000);
+    state.lastTs = ts;
+
+    if (state.playing) {
+      const maxP = getMaxProgress();
+      state.progress += dt * 0.72 * state.speed;
+      if (state.progress > maxP + 0.6) {
+        state.progress = 0;
+      }
+      renderAll();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* =========================================================================
+   * 9. 事件绑定与启动
+   * ========================================================================= */
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabSingle = document.getElementById('tabSingle');
+    const tabCompare = document.getElementById('tabCompare');
+    const viewSingle = document.getElementById('viewSingle');
+    const viewCompare = document.getElementById('viewCompare');
+    const algoTabs = document.getElementById('algoTabs');
+
+    tabSingle.addEventListener('click', () => {
+      state.view = 'single';
+      tabSingle.classList.add('active');
+      tabCompare.classList.remove('active');
+      viewSingle.classList.remove('hidden');
+      algoTabs.classList.remove('hidden');
+      viewCompare.classList.add('hidden');
+      state.progress = Math.min(state.progress, getMaxProgress());
+      renderAll();
+    });
+
+    tabCompare.addEventListener('click', () => {
+      state.view = 'compare';
+      tabCompare.classList.add('active');
+      tabSingle.classList.remove('active');
+      viewCompare.classList.remove('hidden');
+      viewSingle.classList.add('hidden');
+      algoTabs.classList.add('hidden');
+      renderAll();
+    });
+
+    // 场景切换
+    document.querySelectorAll('#scenarioGrid .scenario-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#scenarioGrid .scenario-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.scKey = btn.getAttribute('data-sc');
+        // 切到饥饿场景时自动切到 SSTF 方便第一时间看到饥饿现象
+        if (state.scKey === 'starvation' && state.view === 'single') {
+          state.algo = 'SSTF';
+          document.querySelectorAll('#algoTabs .algo-tab').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-algo') === 'SSTF');
+          });
+        }
+        state.progress = 0;
+        renderAll();
+      });
+    });
+
+    // 算法切换
+    document.querySelectorAll('#algoTabs .algo-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#algoTabs .algo-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.algo = btn.getAttribute('data-algo');
+        state.progress = 0;
+        renderAll();
+      });
+    });
+
+    // 吸顶控制按钮
+    document.getElementById('btnPlay').addEventListener('click', togglePlay);
+    document.getElementById('btnReset').addEventListener('click', resetAnim);
+    document.getElementById('btnPrev').addEventListener('click', () => stepJump(-1));
+    document.getElementById('btnNext').addEventListener('click', () => stepJump(1));
+
+    // 进度滑块
+    document.getElementById('stepSlider').addEventListener('input', e => {
+      const maxP = getMaxProgress();
+      state.progress = (Number(e.target.value) / 1000) * maxP;
+      renderAll();
+    });
+
+    // 倍速切换
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speed = Number(btn.getAttribute('data-speed')) || 1;
+      });
+    });
+
+    // 键盘快捷键
+    window.addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepJump(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepJump(1);
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        resetAnim();
+      }
+    });
+
+    renderAll();
+    requestAnimationFrame(tick);
+  });
+})();
+</script>
+</body>
+</html>
