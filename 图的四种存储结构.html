@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图的四种存储结构与核心操作：交互式原理动画（408 数据结构）</title>
+<style>
+  :root {
+    --bg-main: #0b1120;
+    --bg-panel: #111827;
+    --bg-card: #1e293b;
+    --bg-deep: #070d19;
+    --border: #253552;
+    --border-bright: #3b527d;
+    --text-main: #e2e8f0;
+    --text-sub: #94a3b8;
+    --text-dim: #64748b;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --green: #10b981;
+    --purple: #a855f7;
+    --red: #ef4444;
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* 严禁在 html/body 设置 overflow: hidden，使用 overflow-x: clip 确保 sticky 控制条绝对吸顶 */
+  html, body {
+    background-color: var(--bg-main);
+    background-image:
+      radial-gradient(circle at 10% 0%, rgba(56, 189, 248, 0.09), transparent 38%),
+      radial-gradient(circle at 90% 8%, rgba(168, 85, 247, 0.09), transparent 38%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  /* 顶部标题与主导航 */
+  .top-header {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 16px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .brand-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    background: linear-gradient(90deg, #ffffff, #7dd3fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand p {
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  .main-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  @media (max-width: 960px) {
+    .main-tabs { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 580px) {
+    .main-tabs { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .main-tab {
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text-sub);
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+  }
+
+  .main-tab:hover {
+    border-color: var(--border-bright);
+    color: #fff;
+    background: var(--bg-card);
+  }
+
+  .main-tab.active {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(168, 85, 247, 0.2));
+    border-color: var(--cyan);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+  }
+
+  .main-tab .t-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    display: block;
+  }
+
+  .main-tab .t-sub {
+    font-size: 11px;
+    color: var(--text-sub);
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* 全局吸顶悬浮控制条 */
+  .sticky-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(11, 17, 32, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-bright);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .sticky-inner {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: #f8fafc;
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .ctrl-btn:hover {
+    border-color: var(--cyan);
+    background: #27364f;
+    transform: translateY(-1px);
+  }
+
+  .ctrl-btn:active { transform: translateY(0); }
+
+  .ctrl-btn.primary {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px rgba(14, 165, 233, 0.35);
+    min-width: 90px;
+    justify-content: center;
+  }
+
+  .scrubber-wrap {
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    align-items: center;
+  }
+
+  .scrubber {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #1e293b;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .scrubber::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--cyan);
+    border: 2px solid #fff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+    cursor: pointer;
+  }
+
+  .phase-badge {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .phase-badge.warn {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: var(--amber);
+    color: #fde68a;
+  }
+
+  .phase-badge.danger {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: var(--red);
+    color: #fecaca;
+  }
+
+  .speed-group {
+    display: flex;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  .speed-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .speed-btn.active {
+    background: #0284c7;
+    color: #fff;
+  }
+
+  .kbd-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: none;
+  }
+  @media (min-width: 1150px) {
+    .kbd-hint { display: inline-block; }
+  }
+
+  /* 主内容容器 */
+  .main-container {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .hidden { display: none !important; }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  /* 子场景胶囊按钮 */
+  .scenario-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sc-label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text-sub);
+    margin-right: 4px;
+  }
+
+  .pill-btn {
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text-sub);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .pill-btn:hover {
+    color: #fff;
+    border-color: var(--cyan);
+  }
+
+  .pill-btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--cyan);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+  }
+
+  .pill-btn.hot.active {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: var(--amber);
+    color: #fef3c7;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.22);
+  }
+
+  /* 左图 + 右存储结构 双栏画布 */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 980px) {
+    .stage-grid { grid-template-columns: 1fr; }
+  }
+
+  .viz-box {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .viz-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .viz-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .svg-scroll {
+    width: 100%;
+    overflow-x: auto;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .svg-scroll svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  /* 流动虚线动画 */
+  @keyframes flowDash {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .flow-edge {
+    stroke-dasharray: 8 4;
+    animation: flowDash 0.7s linear infinite;
+  }
+
+  /* 下方 3 卡原理解说区 */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 900px) {
+    .info-grid { grid-template-columns: 1fr; }
+  }
+
+  .info-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ic-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ic-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+  }
+
+  .ic-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+  }
+
+  .ic-body {
+    font-size: 13px;
+    color: #e2e8f0;
+    line-height: 1.55;
+  }
+
+  .ic-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #7dd3fc;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+
+  /* 408 考点提示卡 */
+  .notes-card {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(56, 189, 248, 0.06));
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  .notes-card h3 {
+    font-size: 14px;
+    font-weight: 800;
+    color: #7dd3fc;
+    margin-bottom: 8px;
+  }
+
+  .notes-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notes-list li {
+    font-size: 13px;
+    color: #cbd5e1;
+    padding-left: 16px;
+    position: relative;
+  }
+
+  .notes-list li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: var(--cyan);
+    font-weight: 800;
+  }
+
+  .notes-list strong { color: #fff; }
+
+  /* 模式 ⑤：同屏对比 */
+  .cmp-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 960px) {
+    .cmp-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .cmp-grid { grid-template-columns: 1fr; }
+  }
+
+  .cmp-card {
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: all 0.25s;
+  }
+
+  .cmp-card.win {
+    border-color: var(--green);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.14), var(--bg-card));
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.2);
+  }
+
+  .cmp-card.lose {
+    border-color: var(--red);
+    background: linear-gradient(180deg, rgba(239, 68, 68, 0.13), var(--bg-card));
+  }
+
+  .cmp-card.na {
+    opacity: 0.6;
+    border-style: dashed;
+  }
+
+  .cmp-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .cmp-name {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .cmp-status {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .cmp-card.win .cmp-status { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+  .cmp-card.lose .cmp-status { background: rgba(239,68,68,0.22); color: #fca5a5; }
+  .cmp-card.mid .cmp-status { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .cmp-card.na .cmp-status { background: rgba(148,163,184,0.18); color: #94a3b8; }
+
+  .cmp-big-o {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .cmp-reason {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    line-height: 1.5;
+  }
+
+  /* 408 速查表 */
+  .cheat-table-wrap {
+    overflow-x: auto;
+    margin-top: 10px;
+  }
+
+  table.cheat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    min-width: 680px;
+  }
+
+  table.cheat-table th, table.cheat-table td {
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    text-align: left;
+  }
+
+  table.cheat-table th {
+    background: #0f172a;
+    color: #7dd3fc;
+    font-weight: 800;
+  }
+
+  table.cheat-table td {
+    background: rgba(17, 24, 39, 0.7);
+    color: #cbd5e1;
+  }
+
+  table.cheat-table strong { color: #fff; }
+</style>
+</head>
+<body>
+
+  <!-- 顶部标题与 5 模式主导航 -->
+  <header class="top-header">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-icon">🕸️</div>
+        <div>
+          <h1>图的四种存储结构与核心操作：交互式原理动画</h1>
+          <p>考研 408 数据结构 · 邻接矩阵 / 邻接表 / 十字链表 / 邻接多重表 · 特殊高频考点逐帧演示</p>
+        </div>
+      </div>
+    </div>
+
+    <nav class="main-tabs" id="mainTabs" role="tablist">
+      <button class="main-tab active" data-mode="matrix" type="button">
+        <span class="t-title">① 邻接矩阵</span>
+        <span class="t-sub">Adjacency Matrix · 稠密图</span>
+      </button>
+      <button class="main-tab" data-mode="list" type="button">
+        <span class="t-title">② 邻接表</span>
+        <span class="t-sub">Adjacency List · 稀疏图</span>
+      </button>
+      <button class="main-tab" data-mode="ortho" type="button">
+        <span class="t-title">③ 十字链表</span>
+        <span class="t-sub">Orthogonal List · 仅限有向图</span>
+      </button>
+      <button class="main-tab" data-mode="multi" type="button">
+        <span class="t-title">④ 邻接多重表</span>
+        <span class="t-sub">Adjacency Multilist · 仅限无向图</span>
+      </button>
+      <button class="main-tab" data-mode="compare" type="button">
+        <span class="t-title">🏁 四种结构同屏对比</span>
+        <span class="t-sub">&amp; 408 高频考点速查</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 全局吸顶悬浮控制条 -->
+  <div class="sticky-bar" id="stickyBar">
+    <div class="sticky-inner">
+      <div class="btn-group">
+        <button class="ctrl-btn primary" id="btnPlay" type="button">⏸ 暂停</button>
+        <button class="ctrl-btn" id="btnReset" type="button">↺ 重置</button>
+        <button class="ctrl-btn" id="btnPrev" type="button">⏮ 上一步</button>
+        <button class="ctrl-btn" id="btnNext" type="button">⏭ 下一步</button>
+      </div>
+
+      <div class="scrubber-wrap">
+        <input class="scrubber" id="stepSlider" type="range" min="0" max="5" step="1" value="0" aria-label="步骤进度">
+      </div>
+
+      <div class="phase-badge" id="phaseBadge">步骤 1/6：初始化</div>
+
+      <div class="speed-group" aria-label="倍速切换">
+        <button class="speed-btn" data-speed="0.7" type="button">0.7x</button>
+        <button class="speed-btn active" data-speed="1" type="button">1x</button>
+        <button class="speed-btn" data-speed="1.5" type="button">1.5x</button>
+      </div>
+
+      <span class="kbd-hint">Space 播放/暂停 · ←/→ 上下步 · R 重置</span>
+    </div>
+  </div>
+
+  <!-- 主内容区 -->
+  <main class="main-container">
+
+    <!-- ================= 单结构动画视图（模式 ①~④ 共用） ================= -->
+    <section id="viewSingle">
+      <div class="panel">
+        <div class="scenario-bar" id="scenarioBar"></div>
+      </div>
+
+      <div class="panel" style="margin-top:16px;">
+        <div class="stage-grid">
+          <!-- 左：具体逻辑图 SVG -->
+          <div class="viz-box">
+            <div class="viz-head">
+              <span class="viz-title" id="leftTitle">📐 具体逻辑图</span>
+              <div class="legend-row" id="leftLegend"></div>
+            </div>
+            <div class="svg-scroll">
+              <svg id="graphSvg" viewBox="0 0 340 310" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+          </div>
+
+          <!-- 右：底层内存存储结构 SVG -->
+          <div class="viz-box">
+            <div class="viz-head">
+              <span class="viz-title" id="rightTitle">💾 底层内存存储结构</span>
+              <div class="legend-row" id="rightLegend"></div>
+            </div>
+            <div class="svg-scroll">
+              <svg id="structSvg" viewBox="0 0 740 350" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下：3 张实时原理解说与复杂度卡片 -->
+        <div class="info-grid">
+          <div class="info-card">
+            <div class="ic-head">
+              <span class="ic-title">💡 本步原理解说</span>
+              <span class="ic-badge" id="stepTag">建表</span>
+            </div>
+            <div class="ic-body" id="stepExplain">...</div>
+          </div>
+
+          <div class="info-card">
+            <div class="ic-head">
+              <span class="ic-title">🔧 指针 / 数组操作详情</span>
+              <span class="ic-badge" id="complexityBadge" style="background:rgba(16,185,129,0.18);color:#6ee7b7;">O(1)</span>
+            </div>
+            <div class="ic-code" id="stepOp">...</div>
+          </div>
+
+          <div class="info-card" id="pitfallCard">
+            <div class="ic-head">
+              <span class="ic-title">🎯 408 考点与避坑提示</span>
+              <span class="ic-badge" id="pitfallTag" style="background:rgba(245,158,11,0.18);color:#fde68a;">高频</span>
+            </div>
+            <div class="ic-body" id="stepPitfall">...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 模式 ⑤：四种结构同屏对比 & 408 速查 ================= -->
+    <section id="viewCompare" class="hidden">
+      <div class="panel">
+        <div class="scenario-bar" id="compareFilterBar"></div>
+        <div class="cmp-grid" id="compareCards"></div>
+      </div>
+
+      <div class="notes-card" style="margin-top:16px;">
+        <h3>📘 408 考研数据结构：图的四种存储结构高频结论速查表</h3>
+        <div class="cheat-table-wrap">
+          <table class="cheat-table">
+            <thead>
+              <tr>
+                <th>存储结构</th>
+                <th>适用图类型</th>
+                <th>空间复杂度</th>
+                <th>表示唯一性</th>
+                <th>核心优势（绿灯）</th>
+                <th>核心痛点 / 考点（红灯）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>邻接矩阵</strong></td>
+                <td>有向 / 无向 / 带权</td>
+                <td><strong>O(|V|²)</strong></td>
+                <td><strong>唯一</strong>（顶点序确定时）</td>
+                <td>查边、改权值 O(1)；Aⁿ[i][j] 表长度 n 路径条数</td>
+                <td>稀疏图极费空间；BFS/DFS 遍历恒为 O(|V|²)</td>
+              </tr>
+              <tr>
+                <td><strong>邻接表</strong></td>
+                <td>有向 / 无向 / 带权</td>
+                <td>有向 O(|V|+|E|)<br>无向 O(|V|+2|E|)</td>
+                <td><strong>不唯一</strong>（边插入序不同）</td>
+                <td>适合稀疏图；求有向图出度快；遍历 O(|V|+|E|)</td>
+                <td>有向图求<strong>入度</strong>需扫全表；无向图删边需删两份</td>
+              </tr>
+              <tr>
+                <td><strong>十字链表</strong></td>
+                <td><strong>仅限有向图</strong></td>
+                <td><strong>O(|V|+|E|)</strong></td>
+                <td>不唯一</td>
+                <td>同时串联出边链(tlink)与入边链(hlink)，出入度皆快</td>
+                <td>结构较复杂，仅用于有向图</td>
+              </tr>
+              <tr>
+                <td><strong>邻接多重表</strong></td>
+                <td><strong>仅限无向图</strong></td>
+                <td><strong>O(|V|+|E|)</strong></td>
+                <td>不唯一</td>
+                <td>每条无向边只存 <strong>1 个结点</strong>，删边/mark 标记高效</td>
+                <td>指针域多，仅用于无向图</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================================
+   * 1. 基础图数据定义（4 顶点标准坐标，绝不重叠）
+   * ========================================================================= */
+  const NODE_POS = [
+    { id: 0, label: 'V0', x: 85,  y: 75  },
+    { id: 1, label: 'V1', x: 255, y: 75  },
+    { id: 2, label: 'V2', x: 255, y: 235 },
+    { id: 3, label: 'V3', x: 85,  y: 235 }
+  ];
+
+  // 标准 4 顶点有向图：5 条有向边
+  const DIR_EDGES = [
+    { u: 0, v: 1 },
+    { u: 0, v: 3 },
+    { u: 1, v: 2 },
+    { u: 2, v: 0 },
+    { u: 3, v: 2 }
+  ];
+
+  // 场景 1C：4 顶点无向带权图
+  const WEIGHTED_EDGES = [
+    { u: 0, v: 1, w: 5 },
+    { u: 0, v: 2, w: 3 },
+    { u: 1, v: 2, w: 2 },
+    { u: 2, v: 3, w: 7 }
+  ];
+
+  // 模式 ④ 邻接多重表：4 顶点 5 条无向边
+  const MULTI_EDGES = [
+    { id: 'E0', u: 0, v: 1 },
+    { id: 'E1', u: 0, v: 2 },
+    { id: 'E2', u: 1, v: 2 },
+    { id: 'E3', u: 1, v: 3 },
+    { id: 'E4', u: 2, v: 3 }
+  ];
+
+  /* =========================================================================
+   * 2. 各模式子场景定义与完整步进剧本
+   * ========================================================================= */
+  const MODE_SCENARIOS = {
+    matrix: [
+      { id: '1A', label: '1A 普通操作：有向图建表、查边与求度', hot: false },
+      { id: '1B', label: '🔥 1B 高频例：矩阵幂 A² 的路径条数意义', hot: true },
+      { id: '1C', label: '🔥 1C 高频例：无向带权图 ∞ 边界与对称压缩', hot: true }
+    ],
+    list: [
+      { id: '2A', label: '2A 普通操作：有向图建表 & 暴露“求入度”痛点', hot: false },
+      { id: '2B', label: '🔥 2B 高频例：邻接表表示不唯一性', hot: true },
+      { id: '2C', label: '🔥 2C 高频例：无向图双份存储 & 删边痛点', hot: true }
+    ],
+    ortho: [
+      { id: '3A', label: '3A 核心操作：二维网格双链穿针建表', hot: false },
+      { id: '3B', label: '🔥 3B 高频例：一键双查 V2 出度与入度', hot: true }
+    ],
+    multi: [
+      { id: '4A', label: '4A 核心操作：1 条无向边只建 1 个结点', hot: false },
+      { id: '4B', label: '🔥 4B 高频例：高效删边 E1(V0,V2) & mark 标记', hot: true }
+    ]
+  };
+
+  function getSteps(mode, scId) {
+    /* -------------------- 模式 ①：邻接矩阵 -------------------- */
+    if (mode === 'matrix' && scId === '1A') {
+      return [
+        {
+          title: '初始化 4×4 全 0 矩阵',
+          tag: '初始化', comp: 'O(|V|²)', warn: '',
+          edgesShown: 0, hlEdges: [], hlRow: -1, hlCol: -1, hlCell: null,
+          explain: '为 4 顶点有向图分配 4×4 二维数组 A[4][4]，初始全部清零，表示当前图中有 4 个孤立顶点、0 条边。',
+          op: 'int A[4][4] = {0}; // 空间 O(|V|²)',
+          pitfall: '邻接矩阵的空间复杂度只与顶点数 |V| 有关，与边数 |E| 无关，因此更适合存储稠密图。'
+        },
+        {
+          title: '写入有向边 <V0,V1> 与 <V0,V3>',
+          tag: '建表', comp: 'O(1)/边', warn: '',
+          edgesShown: 2, hlEdges: [[0,1],[0,3]], hlRow: -1, hlCol: -1, hlCells: [[0,1],[0,3]],
+          explain: '将从 V0 出发的两条有向边写入矩阵：有向边 <i, j> 严格对应第 i 行第 j 列，置 A[0][1]=1、A[0][3]=1。',
+          op: 'A[0][1] = 1;  // <V0, V1>\nA[0][3] = 1;  // <V0, V3>',
+          pitfall: '注意有向图的邻接矩阵通常不对称：A[0][1]=1 不代表 A[1][0]=1。'
+        },
+        {
+          title: '写入剩余 3 条有向边，建表完成',
+          tag: '建表完成', comp: 'O(|E|)', warn: '',
+          edgesShown: 5, hlEdges: [[1,2],[2,0],[3,2]], hlRow: -1, hlCol: -1, hlCells: [[1,2],[2,0],[3,2]],
+          explain: '依次写入 <V1,V2>、<V2,V0>、<V3,V2>，矩阵中共有 5 个 1，恰好等于有向图的边数 |E|=5。',
+          op: 'A[1][2] = 1; A[2][0] = 1; A[3][2] = 1;',
+          pitfall: '顶点编号确定后，图的邻接矩阵表示是【唯一】的。'
+        },
+        {
+          title: 'Adjacent(V0, V3)：O(1) 秒查边存在',
+          tag: '查边', comp: 'O(1)', warn: '',
+          edgesShown: 5, hlEdges: [[0,3]], hlRow: -1, hlCol: -1, hlCells: [[0,3]],
+          explain: '判断是否存在边 <V0, V3> 时，直接按数组下标随机存取 A[0][3]，发现值为 1，一步到位！',
+          op: 'return A[0][3] == 1;  // 结果: true (O(1))',
+          pitfall: '邻接矩阵的最大优势就是查边、加边、删边和改权值均为 O(1)。'
+        },
+        {
+          title: '求 V0 出度：扫描第 0 行',
+          tag: '求度', comp: 'O(|V|)', warn: '',
+          edgesShown: 5, hlEdges: [[0,1],[0,3]], hlRow: 0, hlCol: -1, hlCells: [[0,1],[0,3]],
+          explain: '统计第 0 行中非零元素的个数：A[0][1]=1、A[0][3]=1，因此 V0 的出度 OD(V0) = 2。',
+          op: 'OD(V0) = Σ A[0][j] = 0+1+0+1 = 2',
+          pitfall: '口诀：有向图邻接矩阵【行出列入】——第 i 行和为出度，第 i 列和为入度。'
+        },
+        {
+          title: '求 V2 入度（扫第 2 列）& FirstNeighbor(V0)',
+          tag: '入度/邻接点', comp: 'O(|V|)', warn: 'warn',
+          edgesShown: 5, hlEdges: [[1,2],[3,2]], hlRow: -1, hlCol: 2, hlCells: [[1,2],[3,2]],
+          explain: '统计第 2 列非零元素：A[1][2]=1、A[3][2]=1，故 V2 入度 ID(V2)=2。同样，求 FirstNeighbor(V0) 必须从左到右扫描整行，最坏 O(|V|)。',
+          op: 'ID(V2) = Σ A[i][2] = 0+1+0+1 = 2\n// 遍历全图(BFS/DFS)因每行必扫，恒为 O(|V|²)',
+          pitfall: '408 必考：用邻接矩阵做 BFS/DFS，即使图只有 1 条边，时间复杂度也恒为 O(|V|²)。'
+        }
+      ];
+    }
+
+    if (mode === 'matrix' && scId === '1B') {
+      return [
+        {
+          title: '观察原图与邻接矩阵 A',
+          tag: '矩阵幂引入', comp: 'A¹', warn: '',
+          mode1B: true, kVal: -1, showA2: false, hlPath: [],
+          explain: '同一个 4 顶点有向图，A[i][j] 记录的是“从 i 到 j 长度为 1 的路径条数”。现在我们来计算矩阵平方 A² 中的元素 A²[0][2]。',
+          op: 'A²[0][2] = Σ (A[0][k] · A[k][2]), k = 0,1,2,3',
+          pitfall: '408 极高频选择题：给你一个矩阵 A，问 A² 或 A³ 某个位置的值代表什么含义。'
+        },
+        {
+          title: 'k=0：检查中转点 V0（无路径）',
+          tag: '点积 k=0', comp: '0×0=0', warn: '',
+          mode1B: true, kVal: 0, showA2: true, hlPath: [],
+          explain: '检查路径 V0 → V0 → V2：A[0][0]=0 且 A[0][2]=0，乘积为 0，说明无法经 V0 中转在 2 步内到达 V2。',
+          op: 'k=0: A[0][0]·A[0][2] = 0 × 0 = 0',
+          pitfall: '点积中的每一项 A[i][k]·A[k][j] 本质是在枚举所有可能的中转顶点 Vk。'
+        },
+        {
+          title: 'k=1：命中路径① V0 → V1 → V2！',
+          tag: '点积 k=1', comp: '1×1=1', warn: '',
+          mode1B: true, kVal: 1, showA2: true, hlPath: [[0,1],[1,2]],
+          explain: '检查中转点 V1：A[0][1]=1（有边 V0→V1）且 A[1][2]=1（有边 V1→V2），乘积 = 1！左侧图发光点亮第 1 条长度为 2 的路径。',
+          op: 'k=1: A[0][1]·A[1][2] = 1 × 1 = 1  ✔ 路径①: V0→V1→V2',
+          pitfall: '只有前后两段边同时为 1 时，乘积才为 1，才贡献一条有效路径。'
+        },
+        {
+          title: 'k=2：检查中转点 V2（无路径）',
+          tag: '点积 k=2', comp: '0×0=0', warn: '',
+          mode1B: true, kVal: 2, showA2: true, hlPath: [],
+          explain: '检查中转点 V2：A[0][2]=0 且 A[2][2]=0，乘积为 0，无中转路径。',
+          op: 'k=2: A[0][2]·A[2][2] = 0 × 0 = 0',
+          pitfall: '若图中存在自环（A[2][2]=1），则允许在顶点原地绕圈计入路径长度。'
+        },
+        {
+          title: 'k=3：命中路径② V0 → V3 → V2！',
+          tag: '点积 k=3', comp: '1×1=1', warn: '',
+          mode1B: true, kVal: 3, showA2: true, hlPath: [[0,3],[3,2]],
+          explain: '检查中转点 V3：A[0][3]=1 且 A[3][2]=1，乘积 = 1！左侧图同步点亮第 2 条长度为 2 的路径 V0→V3→V2。',
+          op: 'k=3: A[0][3]·A[3][2] = 1 × 1 = 1  ✔ 路径②: V0→V3→V2\n总计: A²[0][2] = 0 + 1 + 0 + 1 = 2',
+          pitfall: '【408 必背结论】无权图邻接矩阵 Aⁿ 的元素 Aⁿ[i][j]，等于从顶点 i 到顶点 j 长度为 n 的路径条数！'
+        }
+      ];
+    }
+
+    if (mode === 'matrix' && scId === '1C') {
+      return [
+        {
+          title: '带权无向图：无边填 ∞，对角线填 0',
+          tag: '带权边界', comp: '∞ 约定', warn: '',
+          mode1C: true, step1C: 0,
+          explain: '在带权图（网）中，不存在的边不能填 0（因为某些边的权值本身可能为 0），必须填 ∞；主对角线（自己到自己）通常填 0 或 ∞。',
+          op: 'A[i][j] = (i==j) ? 0 : (有边 ? weight : ∞);',
+          pitfall: '408 做题时务必看清题干对主对角线的约定（0 还是 ∞）。'
+        },
+        {
+          title: '对称性：A[i][j] = A[j][i]',
+          tag: '对称矩阵', comp: '浪费近半', warn: 'warn',
+          mode1C: true, step1C: 1,
+          explain: '无向图的每条边 (u, v) 在矩阵中对称存两份：如 (V0,V1,权5) 同时写入 A[0][1]=5 和 A[1][0]=5，上三角与下三角完全镜像重复！',
+          op: 'A[0][1]=A[1][0]=5, A[0][2]=A[2][0]=3\nA[1][2]=A[2][1]=2, A[2][3]=A[3][2]=7',
+          pitfall: '无向图邻接矩阵一定是对称矩阵，直接存二维数组会浪费将近一半的存储空间。'
+        },
+        {
+          title: '压缩存储：仅存下三角到一维数组',
+          tag: '压缩存储', comp: 'n(n+1)/2', warn: '',
+          mode1C: true, step1C: 2,
+          explain: '利用对称性，只需按行优先将下三角区（含主对角线，共 n(n+1)/2 = 10 个元素）压缩存入一维数组 B[10] 即可还原整张图！',
+          op: 'B[] = [0, 5,0, 3,2,0, ∞,∞,7,0]\n// 下标映射(0起): k = i*(i+1)/2 + j (i ≥ j)',
+          pitfall: '408 常把“无向图邻接矩阵”与“对称矩阵压缩存储下标计算”联动出选择题。'
+        }
+      ];
+    }
+
+    /* -------------------- 模式 ②：邻接表 -------------------- */
+    if (mode === 'list' && scId === '2A') {
+      return [
+        {
+          title: '初始化顶点表数组 V0 ~ V3',
+          tag: '初始化', comp: 'O(|V|)', warn: '',
+          listMode: '2A', edgesShown: 0, hlListRow: -1, scanInNode: false,
+          explain: '邻接表由“顺序存储的顶点表数组”和“链式存储的边表（单链表）”组成。初始时每个顶点的 first 指针均为 NULL。',
+          op: 'struct VNode { char data; ArcNode *first; } adjList[4];',
+          pitfall: '有向图邻接表空间复杂度为 O(|V|+|E|)，非常节省稀疏图空间。'
+        },
+        {
+          title: '头插法依次挂入 5 条有向边',
+          tag: '建表完成', comp: 'O(|V|+|E|)', warn: '',
+          listMode: '2A', edgesShown: 5, hlListRow: -1, scanInNode: false,
+          explain: '将 <V0,V1>, <V0,V3>, <V1,V2>, <V2,V0>, <V3,V2> 依次用头插法挂到对应弧尾顶点的单链表中。注意 V0 链表中后插的 3 排在 1 前面！',
+          op: 'V0 -> [3] -> [1] -> ^\nV1 -> [2] -> ^\nV2 -> [0] -> ^\nV3 -> [2] -> ^',
+          pitfall: '每个边结点 [adjvex | next] 只记录弧头编号，共 5 个边结点。'
+        },
+        {
+          title: '求 V0 出度：直接数 V0 链表长度',
+          tag: '求出度', comp: 'O(OD(V0))', warn: '',
+          listMode: '2A', edgesShown: 5, hlListRow: 0, scanInNode: false,
+          explain: '求 V0 的出度极其高效：只需顺着 V0 的边表数结点个数，共有 [3]、[1] 两个结点，故 OD(V0) = 2。',
+          op: 'OD(V0) = length(adjList[0].first) = 2',
+          pitfall: '有向图邻接表找【出边】和求【出度】非常快！'
+        },
+        {
+          title: '⚠️ 痛点暴露：求 V2 入度必须扫描整张表！',
+          tag: '求入度痛点', comp: 'O(|V|+|E|)', warn: 'danger',
+          listMode: '2A', edgesShown: 5, hlListRow: -1, scanInNode: true,
+          explain: '想求 V2 的入度，V2 自己的链表里根本没有入边信息！只能被迫扫描 V0、V1、V2、V3 全部链表，逐个比对 adjvex==2，最终在 V1 和 V3 链表中各找到 1 个（ID(V2)=2）。',
+          op: 'for (i=0; i<4; i++) // 必须扫全表!\n  for (p=adjList[i].first; p; p=p->next)\n    if (p->adjvex == 2) count++;',
+          pitfall: '【408 核心痛点】有向图邻接表求入度时间复杂度高达 O(|V|+|E|)！为解决此痛点，才引入了「逆邻接表」和「十字链表」。'
+        }
+      ];
+    }
+
+    if (mode === 'list' && scId === '2B') {
+      return [
+        {
+          title: '方案 A：按顺序 (0,1)→(0,3) 头插法建表',
+          tag: '表示不唯一', comp: '头插法', warn: '',
+          listMode: '2B', variant: 'A',
+          explain: '对同一个无向图，先插入边 (V0,V1)，再头插边 (V0,V3)，导致 V0 的边表顺序为：V0 → [3] → [1]。',
+          op: 'V0 边表: [3] -> [1]\n若从 V0 开始 DFS，第一步会先访问 V3！',
+          pitfall: '边结点的插入次序直接决定了单链表中邻接点的排列顺序。'
+        },
+        {
+          title: '方案 B：尾插法（或不同输入顺序）建表',
+          tag: '表示不唯一', comp: '尾插法', warn: 'warn',
+          listMode: '2B', variant: 'B',
+          explain: '同一个无向图，若改用尾插法（或先输入 (V0,V3) 再头插 (V0,V1)），V0 的边表顺序变为：V0 → [1] → [3]！',
+          op: 'V0 边表: [1] -> [3]\n若从 V0 开始 DFS，第一步会先访问 V1！',
+          pitfall: '【408 高频选择题】邻接表表示不唯一 → 导致同一个图的 DFS / BFS 遍历序列也不唯一！'
+        }
+      ];
+    }
+
+    if (mode === 'list' && scId === '2C') {
+      return [
+        {
+          title: '无向图双份存储：1 条边占 2 个边结点',
+          tag: '空间 2|E|', comp: 'O(|V|+2|E|)', warn: '',
+          listMode: '2C', delStep: 0,
+          explain: '在无向图邻接表中，边 (V0, V2) 既要在 V0 的链表中存结点 [2]，又要在 V2 的链表中存结点 [0]，每条边冗余存储 2 份！',
+          op: '4 条无向边共需 2×4 = 8 个边结点\n空间复杂度 = O(|V| + 2|E|)',
+          pitfall: '无向图邻接表的边结点总数一定是偶数（2|E|）。'
+        },
+        {
+          title: 'RemoveEdge(V0, V2) 第 1 步：删 V0 链表中的 [2]',
+          tag: '删边 1/2', comp: 'O(deg(V0))', warn: 'warn',
+          listMode: '2C', delStep: 1,
+          explain: '删除无向边 (V0, V2) 时，首先必须遍历 V0 的链表找到结点 [2]，修改前驱指针绕过它并释放。此时图还没删干净！',
+          op: '在 V0 链表中定位 [2] 并 delete',
+          pitfall: '如果只删了一边，数据结构就会出现“V0 不认识 V2，但 V2 还认识 V0”的致命不一致。'
+        },
+        {
+          title: '⚠️ RemoveEdge(V0, V2) 第 2 步：再删 V2 链表中的 [0]',
+          tag: '删边痛点', comp: '查2遍删2个', warn: 'danger',
+          listMode: '2C', delStep: 2,
+          explain: '紧接着还要再去遍历 V2 的链表找到结点 [0] 并删除。删一条无向边要查两遍、改两处指针、删两个结点！',
+          op: '再去 V2 链表中定位 [0] 并 delete\n// 痛点：维护双份结点繁琐 → 引出「邻接多重表」',
+          pitfall: '【408 考点】正是为了解决无向图邻接表“一条边存两份、删边/标记麻烦”的痛点，才发明了邻接多重表。'
+        }
+      ];
+    }
+
+    /* -------------------- 模式 ③：十字链表 -------------------- */
+    if (mode === 'ortho' && scId === '3A') {
+      return [
+        {
+          title: '初始化顶点表 [data | firstin | firstout]',
+          tag: '初始化', comp: 'O(|V|)', warn: '',
+          orthoCount: 0, orthoHl: null,
+          explain: '十字链表专用于有向图！每个顶点结点多了一个 firstin（指向第一条入边）和 firstout（指向第一条出边）。右侧按 (弧尾行, 弧头列) 二维网格对齐。',
+          op: '顶点结点: [data | firstin | firstout]\n弧结点: [tailvex | headvex | hlink | tlink]',
+          pitfall: '十字链表 = 邻接表（出边链） + 逆邻接表（入边链）的完美融合。'
+        },
+        {
+          title: '插入弧 <V0, V1>：接通 V0 横链 & V1 竖链',
+          tag: '穿针 1/5', comp: 'O(1)', warn: '',
+          orthoCount: 1, orthoHl: { type: 'arc', idx: 0 },
+          explain: '在网格 (行0, 列1) 生成弧结点 [0|1]。V0 的青色 firstout 水平指向它；同时 V1 的橙色 firstin 垂直指向它。',
+          op: 'V0.firstout -> <0,1> (青色出边链)\nV1.firstin  -> <0,1> (橙色入边链)',
+          pitfall: 'hlink 串起的是【同弧头(同一列)】的入边，tlink 串起的是【同弧尾(同一行)】的出边！'
+        },
+        {
+          title: '插入弧 <V0, V3>：沿行 0 水平接通 tlink',
+          tag: '穿针 2/5', comp: 'O(1)', warn: '',
+          orthoCount: 2, orthoHl: { type: 'arc', idx: 1 },
+          explain: '在网格 (行0, 列3) 生成弧结点 [0|3]。弧结点 <0,1> 的青色 tlink 水平向右串联 <0,3>；同时 V3 的橙色 firstin 指向 <0,3>。',
+          op: '<0,1>.tlink -> <0,3>  // V0 的出边链延长\nV3.firstin  -> <0,3>',
+          pitfall: '采用二维网格对齐后，所有青色出边链严格水平向右，绝不交叉！'
+        },
+        {
+          title: '插入弧 <V1, V2> 与 <V2, V0>',
+          tag: '穿针 4/5', comp: 'O(1)', warn: '',
+          orthoCount: 4, orthoHl: { type: 'arc', idx: 3 },
+          explain: '在 (行1, 列2) 生成 <1,2>，在 (行2, 列0) 生成 <2,0>，分别挂入对应顶点的 firstout 和 firstin。',
+          op: 'V1.firstout -> <1,2>, V2.firstin -> <1,2>\nV2.firstout -> <2,0>, V0.firstin -> <2,0>',
+          pitfall: '每条有向弧在十字链表中只占 1 个弧结点，空间复杂度 O(|V|+|E|)。'
+        },
+        {
+          title: '插入弧 <V3, V2>：沿列 2 垂直接通 hlink！',
+          tag: '建表完成', comp: 'O(|V|+|E|)', warn: '',
+          orthoCount: 5, orthoHl: { type: 'arc', idx: 4 },
+          explain: '在 (行3, 列2) 生成 <3,2>。关键动作：列 2 已有 <1,2>，于是 <1,2> 的橙色 hlink 垂直向下串联 <3,2>，形成完整的 V2 入边链！',
+          op: '<1,2>.hlink -> <3,2>  // V2 的入边链垂直串联!\nV3.firstout -> <3,2>',
+          pitfall: '至此 5 条弧全部建完：横看是邻接表（出边），竖看是逆邻接表（入边）。'
+        }
+      ];
+    }
+
+    if (mode === 'ortho' && scId === '3B') {
+      return [
+        {
+          title: '查 V2 出度：沿青色横线 firstout → tlink',
+          tag: '秒查出度', comp: 'O(OD(V2))', warn: '',
+          orthoCount: 5, orthoHl: { type: 'out', v: 2 },
+          explain: '从 V2 的 firstout 出发沿青色横线走，只经过 1 个弧结点 <V2,V0> 即遇空指针，瞬间得出 OD(V2) = 1！',
+          op: 'V2.firstout -> <2,0> -> ^  // 出度 = 1',
+          pitfall: '无需扫描无关顶点，时间复杂度仅与 V2 自身出度成正比。'
+        },
+        {
+          title: '🔥 查 V2 入度：沿橙色竖线 firstin → hlink',
+          tag: '秒查入度', comp: 'O(ID(V2))', warn: '',
+          orthoCount: 5, orthoHl: { type: 'in', v: 2 },
+          explain: '从 V2 的 firstin 出发沿列 2 橙色竖线直下，依次穿过 <V1,V2> 和 <V3,V2> 即遇空指针，瞬间得出 ID(V2) = 2！彻底解决邻接表求入度痛点！',
+          op: 'V2.firstin -> <1,2> --hlink--> <3,2> -> ^  // 入度 = 2',
+          pitfall: '【408 核心考点】十字链表既容易找以 Vi 为尾的弧（出边），又容易找以 Vi 为头的弧（入边），仅适用于有向图。'
+        }
+      ];
+    }
+
+    /* -------------------- 模式 ④：邻接多重表 -------------------- */
+    if (mode === 'multi' && scId === '4A') {
+      return [
+        {
+          title: '初始化顶点表 [data | firstedge]',
+          tag: '初始化', comp: 'O(|V|)', warn: '',
+          multiCount: 0, multiFocus: null, deletedE1: false, markedE0: false,
+          explain: '邻接多重表专用于无向图！每个边结点包含 5 个域：[mark | ivex | ilink | jvex | jlink]，一条无向边全局只存 1 个结点。',
+          op: 'struct EBox { int mark, ivex, jvex; EBox *ilink, *jlink; };',
+          pitfall: '对比邻接表：5 条无向边在邻接表要建 10 个结点，在邻接多重表只需 5 个！'
+        },
+        {
+          title: '建边 E0(0,1) 与 E1(0,2)：挂入 V0、V1、V2',
+          tag: '建边 2/5', comp: 'O(1)', warn: '',
+          multiCount: 2, multiFocus: { type: 'v', v: 0 }, deletedE1: false, markedE0: false,
+          explain: '生成 E0(0,1) 与 E1(0,2)。观察 V0 的关联链（青色高亮）：V0.firstedge → E0，再由 E0.ilink → E1，轻松串起依附于 V0 的所有边！',
+          op: 'V0 链: V0.firstedge -> E0 --ilink--> E1 -> ^',
+          pitfall: 'ilink 指向下一条依附于 ivex 的边，jlink 指向下一条依附于 jvex 的边。'
+        },
+        {
+          title: '建完 5 条边 E0 ~ E4（仅 5 个边结点！）',
+          tag: '建表完成', comp: 'O(|V|+|E|)', warn: '',
+          multiCount: 5, multiFocus: { type: 'v', v: 2 }, deletedE1: false, markedE0: false,
+          explain: '补齐 E2(1,2)、E3(1,3)、E4(2,3)。当前高亮 V2 的关联链（橙色）：V2.firstedge → E1(jlink) → E2(jlink) → E4(ilink)，3 条边一网打尽！',
+          op: 'V2 链: V2 -> E1(j=2) -> E2(j=2) -> E4(i=2) -> ^\n总边结点数 = 5 = |E|（空间 O(|V|+|E|)）',
+          pitfall: '同一条边结点同时处于 ivex 和 jvex 两条链表中，但物理内存里只有这一份！'
+        }
+      ];
+    }
+
+    // 4B: 高效删边 E1(V0, V2) & mark 标记
+    return [
+      {
+        title: '准备删除无向边 E1(V0, V2)',
+        tag: '定位唯一结点', comp: '1个结点', warn: '',
+        multiCount: 5, multiFocus: { type: 'e', e: 1 }, deletedE1: false, markedE0: false,
+        explain: '要删除无向边 (V0, V2)，只需定位到全局唯一的边结点 E1。它同时挂在 V0 的链表（通过 E0.ilink）和 V2 的链表（通过 V2.firstedge）上。',
+        op: 'E1: [mark=0 | i=0 | ilink=^ | j=2 | jlink=E2]',
+        pitfall: '只需修改这两条链的指针绕过 E1，再 free(E1) 即可！'
+      },
+      {
+        title: '双链绕过 E1 并释放：彻底删边！',
+        tag: '高效删边', comp: '只删1个结点', warn: 'warn',
+        multiCount: 5, multiFocus: { type: 'del1' }, deletedE1: true, markedE0: false,
+        explain: '① 让 V0 链绕过 E1：E0.ilink = E1.ilink(^)；② 让 V2 链绕过 E1：V2.firstedge = E1.jlink(E2)；③ 释放唯一的边结点 E1！',
+        op: 'E0.ilink = E1.ilink;      // V0 链绕过 E1\nV2.firstedge = E1.jlink;  // V2 链绕过 E1\nfree(E1);                 // 只需释放 1 个结点!',
+        pitfall: '彻底解决了邻接表删无向边需要“找两处、删两个结点”的麻烦。'
+      },
+      {
+        title: '🔥 mark 域置 1：改一处即全局生效',
+        tag: 'mark 标记', comp: 'O(1)', warn: '',
+        multiCount: 5, multiFocus: { type: 'mark0' }, deletedE1: true, markedE0: true,
+        explain: '在遍历或求欧拉路径时需标记边 E0(V0,V1) 已访问：只需把唯一结点 E0 的 mark 域从 0 改为 1，无论从 V0 还是 V1 访问到 E0，都能立刻看到 mark=1！',
+        op: 'E0->mark = 1; // 改一处，V0 和 V1 视角同步生效!',
+        pitfall: '【408 高频考点】邻接多重表最适合需要频繁对无向边进行“删除”或“标记已访问”的场景。'
+      }
+    ];
+  }
+
+  /* =========================================================================
+   * 3. 模式 ⑤ 同屏对比数据
+   * ========================================================================= */
+  const COMPARE_OPS = [
+    {
+      id: 'adj', label: '判断边 <u,v> 是否存在',
+      cards: [
+        { name: '邻接矩阵', cls: 'win', tag: '🏆 最优', bigO: 'O(1)', reason: '直接按二维下标 A[u][v] 随机存取，一步出结果。' },
+        { name: '邻接表', cls: 'mid', tag: '一般', bigO: 'O(1) ~ O(|V|)', reason: '需遍历顶点 u 的单链表查找 v。' },
+        { name: '十字链表', cls: 'mid', tag: '一般', bigO: 'O(OD(u))', reason: '需沿 u 的出边链（tlink）顺序查找。' },
+        { name: '邻接多重表', cls: 'mid', tag: '一般', bigO: 'O(deg(u))', reason: '需沿 u 的关联边链顺序查找（仅无向图）。' }
+      ]
+    },
+    {
+      id: 'indeg', label: '求有向图顶点入度',
+      cards: [
+        { name: '邻接矩阵', cls: 'mid', tag: '较快', bigO: 'O(|V|)', reason: '扫描第 v 整列统计非零元素个数。' },
+        { name: '邻接表', cls: 'lose', tag: '⚠️ 痛点', bigO: 'O(|V| + |E|)', reason: '必须遍历整张邻接表的所有链表，效率最低！' },
+        { name: '十字链表', cls: 'win', tag: '🏆 最优', bigO: 'O(ID(v))', reason: '从 firstin 出发沿 hlink 竖链直下，只访问入边。' },
+        { name: '邻接多重表', cls: 'na', tag: '不适用', bigO: 'N/A', reason: '邻接多重表仅适用于无向图，无“入度”概念。' }
+      ]
+    },
+    {
+      id: 'delu', label: '无向图删除一条边',
+      cards: [
+        { name: '邻接矩阵', cls: 'win', tag: '🏆 极快', bigO: 'O(1)', reason: '直接置 A[u][v] = A[v][u] = 0（或 ∞）。' },
+        { name: '邻接表', cls: 'lose', tag: '⚠️ 痛点', bigO: 'O(deg(u)+deg(v))', reason: '一条边存两份，必须查两遍链表、删两个结点！' },
+        { name: '十字链表', cls: 'na', tag: '不适用', bigO: 'N/A', reason: '十字链表仅适用于有向图。' },
+        { name: '邻接多重表', cls: 'win', tag: '🏆 链式最优', bigO: '改双链删1结点', reason: '全局仅存 1 个边结点，双链绕过并释放 1 次即可。' }
+      ]
+    },
+    {
+      id: 'trav', label: 'DFS / BFS 全图遍历',
+      cards: [
+        { name: '邻接矩阵', cls: 'lose', tag: '⚠️ 稀疏图慢', bigO: 'O(|V|²)', reason: '每个顶点找邻接点都必须扫描整行，稀疏图极慢。' },
+        { name: '邻接表', cls: 'win', tag: '🏆 最优', bigO: 'O(|V| + |E|)', reason: '每个顶点和每条边只访问常数次，稀疏图极快。' },
+        { name: '十字链表', cls: 'win', tag: '🏆 最优', bigO: 'O(|V| + |E|)', reason: '顺着出边链访问，同邻接表一样高效。' },
+        { name: '邻接多重表', cls: 'win', tag: '🏆 最优', bigO: 'O(|V| + |E|)', reason: '顺着边链访问，且可用 mark 域 O(1) 标记已访问边。' }
+      ]
+    },
+    {
+      id: 'uniq', label: '存储表示是否唯一',
+      cards: [
+        { name: '邻接矩阵', cls: 'win', tag: '✔ 唯一', bigO: '唯一表示', reason: '只要顶点编号顺序确定，二维矩阵完全唯一。' },
+        { name: '邻接表', cls: 'lose', tag: '✖ 不唯一', bigO: '不唯一', reason: '取决于边插入顺序，导致 DFS/BFS 序列也不唯一！' },
+        { name: '十字链表', cls: 'mid', tag: '✖ 不唯一', bigO: '不唯一', reason: '链表链接顺序取决于建表时弧的输入顺序。' },
+        { name: '邻接多重表', cls: 'mid', tag: '✖ 不唯一', bigO: '不唯一', reason: '链表链接顺序取决于建表时边的输入顺序。' }
+      ]
+    },
+    {
+      id: 'space', label: '适用场景与空间复杂度',
+      cards: [
+        { name: '邻接矩阵', cls: 'mid', tag: '稠密图', bigO: 'O(|V|²)', reason: '适合稠密图；稀疏图会产生大量 0/∞ 浪费。' },
+        { name: '邻接表', cls: 'win', tag: '稀疏图通用', bigO: 'O(|V|+|E|) / +2|E|', reason: '有向图 O(|V|+|E|)，无向图 O(|V|+2|E|)。' },
+        { name: '十字链表', cls: 'win', tag: '稀疏有向图', bigO: 'O(|V| + |E|)', reason: '专治有向图既要查出边又要查入边的场景。' },
+        { name: '邻接多重表', cls: 'win', tag: '稀疏无向图', bigO: 'O(|V| + |E|)', reason: '专治无向图频繁删边、标记边的场景。' }
+      ]
+    }
+  ];
+
+  /* =========================================================================
+   * 4. 全局状态
+   * ========================================================================= */
+  const state = {
+    mode: 'matrix',     // 'matrix' | 'list' | 'ortho' | 'multi' | 'compare'
+    scMap: { matrix: '1A', list: '2A', ortho: '3A', multi: '4A' },
+    compareOp: 'adj',
+    stepIdx: 0,
+    playing: true,
+    speed: 1,
+    timerId: null
+  };
+
+  /* =========================================================================
+   * 5. SVG 绘制工具：左侧逻辑图
+   * ========================================================================= */
+  function drawArrowLine(x1, y1, x2, y2, directed, color, width, flow, weight) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const r = 24;
+    const sx = x1 + ux * r;
+    const sy = y1 + uy * r;
+    const ex = x2 - ux * (directed ? r + 5 : r);
+    const ey = y2 - uy * (directed ? r + 5 : r);
+    const marker = directed ? `marker-end="url(#arr_${color.replace('#','')})"` : '';
+    const cls = flow ? 'class="flow-edge"' : '';
+    let s = `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${color}" stroke-width="${width}" ${cls} ${marker}/>`;
+    if (weight !== undefined) {
+      const mx = (sx + ex) / 2 - uy * 12;
+      const my = (sy + ey) / 2 + ux * 12;
+      s += `<rect x="${(mx-11).toFixed(1)}" y="${(my-10).toFixed(1)}" width="22" height="18" rx="5" fill="#0b1120" stroke="${color}" stroke-width="1"/>`;
+      s += `<text x="${mx.toFixed(1)}" y="${(my+3).toFixed(1)}" text-anchor="middle" fill="${color}" font-size="11" font-weight="800">${weight}</text>`;
+    }
+    return s;
+  }
+
+  function renderLeftGraph(step) {
+    const svg = document.getElementById('graphSvg');
+    const leftTitle = document.getElementById('leftTitle');
+    const leftLegend = document.getElementById('leftLegend');
+    const scId = state.scMap[state.mode];
+
+    let defs = `
+      <defs>
+        <marker id="arr_475569" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#475569"/></marker>
+        <marker id="arr_38bdf8" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#38bdf8"/></marker>
+        <marker id="arr_f59e0b" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#f59e0b"/></marker>
+        <marker id="arr_10b981" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#10b981"/></marker>
+        <marker id="arr_ef4444" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#ef4444"/></marker>
+        <marker id="arr_a855f7" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#a855f7"/></marker>
+      </defs>
+    `;
+
+    let edgesHtml = '';
+    let hlNodes = new Set();
+
+    // 决定渲染哪种图
+    const isWeighted = (state.mode === 'matrix' && scId === '1C');
+    const isUndirectedList = (state.mode === 'list' && (scId === '2B' || scId === '2C'));
+    const isMulti = (state.mode === 'multi');
+
+    if (isWeighted) {
+      leftTitle.textContent = '📐 具体逻辑图（4 顶点无向带权图）';
+      leftLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#38bdf8"></i>带权无向边</span>`;
+      WEIGHTED_EDGES.forEach(e => {
+        const p1 = NODE_POS[e.u], p2 = NODE_POS[e.v];
+        edgesHtml += drawArrowLine(p1.x, p1.y, p2.x, p2.y, false, '#38bdf8', 2.4, false, e.w);
+      });
+    } else if (isUndirectedList) {
+      leftTitle.textContent = '📐 具体逻辑图（4 顶点无向图）';
+      leftLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#38bdf8"></i>无向边</span>`;
+      const uEdges = [[0,1],[0,3],[0,2],[1,2]];
+      uEdges.forEach(([u, v]) => {
+        const p1 = NODE_POS[u], p2 = NODE_POS[v];
+        const isDel = (scId === '2C' && u === 0 && v === 2);
+        const col = isDel ? (step.delStep === 2 ? '#475569' : '#ef4444') : '#38bdf8';
+        const dash = isDel && step.delStep === 2;
+        edgesHtml += drawArrowLine(p1.x, p1.y, p2.x, p2.y, false, col, isDel ? 3 : 2.2, isDel && step.delStep < 2);
+        if (dash) {
+          edgesHtml += `<text x="170" y="148" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="800">已删除</text>`;
+        }
+      });
+    } else if (isMulti) {
+      leftTitle.textContent = '📐 具体逻辑图（4 顶点 5 边无向图）';
+      leftLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#38bdf8"></i>有效边</span><span class="legend-item"><i class="dot" style="background:#10b981"></i>mark=1</span>`;
+      MULTI_EDGES.forEach((e, idx) => {
+        if (idx >= step.multiCount) return;
+        const p1 = NODE_POS[e.u], p2 = NODE_POS[e.v];
+        let col = '#475569', w = 2.2, flow = false;
+        if (step.deletedE1 && idx === 1) { col = '#1e293b'; w = 1.5; }
+        else if (step.markedE0 && idx === 0) { col = '#10b981'; w = 3.2; flow = true; }
+        else if (step.multiFocus && step.multiFocus.type === 'v' && (e.u === step.multiFocus.v || e.v === step.multiFocus.v)) {
+          col = step.multiFocus.v === 0 ? '#38bdf8' : '#f59e0b'; w = 3; flow = true;
+          hlNodes.add(step.multiFocus.v);
+        } else if (step.multiFocus && step.multiFocus.type === 'e' && idx === step.multiFocus.e) {
+          col = '#ef4444'; w = 3.2; flow = true;
+        } else {
+          col = '#38bdf8';
+        }
+        edgesHtml += drawArrowLine(p1.x, p1.y, p2.x, p2.y, false, col, w, flow, e.id);
+      });
+    } else {
+      // 标准 4 顶点有向图（1A, 1B, 2A, 3A, 3B）
+      leftTitle.textContent = '📐 具体逻辑图（4 顶点有向图）';
+      leftLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#38bdf8"></i>激活/出边</span><span class="legend-item"><i class="dot" style="background:#f59e0b"></i>入边</span>`;
+      const showN = step.edgesShown !== undefined ? step.edgesShown : (step.orthoCount !== undefined ? step.orthoCount : DIR_EDGES.length);
+
+      DIR_EDGES.forEach((e, idx) => {
+        if (idx >= showN) return;
+        const p1 = NODE_POS[e.u], p2 = NODE_POS[e.v];
+        let col = '#475569', w = 2.2, flow = false;
+
+        if (step.hlEdges && step.hlEdges.some(he => he[0] === e.u && he[1] === e.v)) {
+          col = step.hlCol >= 0 ? '#f59e0b' : '#38bdf8'; w = 3.2; flow = true;
+        }
+        if (step.hlPath && step.hlPath.some(he => he[0] === e.u && he[1] === e.v)) {
+          col = '#10b981'; w = 3.6; flow = true;
+          hlNodes.add(e.u); hlNodes.add(e.v);
+        }
+        if (step.listMode === '2A' && step.hlListRow === e.u) {
+          col = '#38bdf8'; w = 3.2; flow = true; hlNodes.add(e.u);
+        }
+        if (step.listMode === '2A' && step.scanInNode && e.v === 2) {
+          col = '#ef4444'; w = 3.2; flow = true; hlNodes.add(2);
+        }
+        if (step.orthoHl) {
+          if (step.orthoHl.type === 'arc' && step.orthoHl.idx === idx) { col = '#38bdf8'; w = 3.2; flow = true; }
+          if (step.orthoHl.type === 'out' && e.u === step.orthoHl.v) { col = '#38bdf8'; w = 3.4; flow = true; hlNodes.add(e.u); }
+          if (step.orthoHl.type === 'in' && e.v === step.orthoHl.v) { col = '#f59e0b'; w = 3.4; flow = true; hlNodes.add(e.v); }
+        }
+        edgesHtml += drawArrowLine(p1.x, p1.y, p2.x, p2.y, true, col, w, flow);
+      });
+    }
+
+    // 绘制 4 个顶点圆
+    let nodesHtml = NODE_POS.map(n => {
+      const active = hlNodes.has(n.id);
+      return `
+        <g transform="translate(${n.x}, ${n.y})">
+          <circle r="22" fill="${active ? '#1e3a5f' : '#111827'}" stroke="${active ? '#38bdf8' : '#64748b'}" stroke-width="${active ? 3 : 2}"/>
+          <text y="5" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800">${n.label}</text>
+        </g>
+      `;
+    }).join('');
+
+    svg.innerHTML = defs + edgesHtml + nodesHtml;
+  }
+
+  /* =========================================================================
+   * 6. SVG 绘制工具：右侧底层内存存储结构（四大结构专属渲染）
+   * ========================================================================= */
+  function renderMatrixStruct(step) {
+    const svg = document.getElementById('structSvg');
+    const rightTitle = document.getElementById('rightTitle');
+    const rightLegend = document.getElementById('rightLegend');
+    svg.setAttribute('viewBox', '0 0 740 340');
+
+    // 1B: 矩阵 A 与 A² 双矩阵点积可视化
+    if (step.mode1B) {
+      rightTitle.textContent = '💾 邻接矩阵 A 与 矩阵平方 A²（长度=2 的路径条数）';
+      rightLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#38bdf8"></i>A[0][k]</span><span class="legend-item"><i class="dot" style="background:#f59e0b"></i>A[k][2]</span><span class="legend-item"><i class="dot" style="background:#10b981"></i>命中乘积=1</span>`;
+      const A = [
+        [0,1,0,1],
+        [0,0,1,0],
+        [1,0,0,0],
+        [0,0,1,0]
+      ];
+      const A2 = [
+        [0,0,2,0],
+        [1,0,0,0],
+        [0,1,0,1],
+        [1,0,0,0]
+      ];
+
+      function drawMat(ox, oy, title, mat, isA2) {
+        const cw = 48, ch = 44;
+        let h = `<text x="${ox + 96}" y="${oy - 26}" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="800">${title}</text>`;
+        for (let i = 0; i < 4; i++) {
+          h += `<text x="${ox + i*cw + 24}" y="${oy - 8}" text-anchor="middle" fill="#94a3b8" font-size="11.5" font-weight="700">V${i}</text>`;
+          h += `<text x="${ox - 16}" y="${oy + i*ch + 27}" text-anchor="middle" fill="#94a3b8" font-size="11.5" font-weight="700">V${i}</text>`;
+        }
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const x = ox + c * cw, y = oy + r * ch;
+            let fill = '#0f172a', stroke = '#253552', tc = mat[r][c] ? '#e2e8f0' : '#475569';
+            if (!isA2 && step.kVal >= 0) {
+              if (r === 0 && c === step.kVal) { fill = 'rgba(56,189,248,0.28)'; stroke = '#38bdf8'; tc = '#fff'; }
+              if (r === step.kVal && c === 2) { fill = 'rgba(245,158,11,0.28)'; stroke = '#f59e0b'; tc = '#fff'; }
+            }
+            if (isA2 && r === 0 && c === 2) {
+              fill = 'rgba(16,185,129,0.28)'; stroke = '#10b981'; tc = '#6ee7b7';
+            }
+            h += `<rect x="${x}" y="${y}" width="${cw-4}" height="${ch-4}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>`;
+            h += `<text x="${x + 22}" y="${y + 26}" text-anchor="middle" fill="${tc}" font-size="15" font-weight="800">${mat[r][c]}</text>`;
+          }
+        }
+        return h;
+      }
+
+      let html = drawMat(70, 68, '邻接矩阵 A', A, false);
+      html += `<text x="320" y="160" text-anchor="middle" fill="#38bdf8" font-size="22" font-weight="800">⇒</text>`;
+      if (step.showA2) {
+        html += drawMat(390, 68, '矩阵平方 A² = A × A', A2, true);
+      } else {
+        html += `<rect x="390" y="68" width="190" height="172" rx="10" fill="#0f172a" stroke="#253552" stroke-dasharray="6 4"/>`;
+        html += `<text x="485" y="158" text-anchor="middle" fill="#64748b" font-size="13" font-weight="700">点击下一步计算 A²[0][2]</text>`;
+      }
+
+      // 底部点积公式条
+      html += `<rect x="50" y="272" width="640" height="44" rx="9" fill="#111827" stroke="#38bdf8" stroke-width="1.4"/>`;
+      html += `<text x="370" y="299" text-anchor="middle" fill="#bae6fd" font-size="13" font-weight="800">A²[0][2] = 0×0 (k=0) + 1×1 (k=1 ✔) + 0×0 (k=2) + 1×1 (k=3 ✔) = 2 条路径</text>`;
+      svg.innerHTML = html;
+      return;
+    }
+
+    // 1C: 带权无向图与下三角压缩
+    if (step.mode1C) {
+      rightTitle.textContent = '💾 无向带权图邻接矩阵（对称性 & 下三角压缩）';
+      rightLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#10b981"></i>下三角保留</span><span class="legend-item"><i class="dot" style="background:#475569"></i>上三角冗余</span>`;
+      const W = [
+        ['0','5','3','∞'],
+        ['5','0','2','∞'],
+        ['3','2','0','7'],
+        ['∞','∞','7','0']
+      ];
+      const ox = 85, oy = 56, cw = 54, ch = 46;
+      let html = '';
+      for (let i = 0; i < 4; i++) {
+        html += `<text x="${ox + i*cw + 25}" y="${oy - 10}" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">V${i}</text>`;
+        html += `<text x="${ox - 18}" y="${oy + i*ch + 28}" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">V${i}</text>`;
+      }
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const x = ox + c * cw, y = oy + r * ch;
+          const isLower = r >= c;
+          let fill = '#0f172a', stroke = '#253552', tc = W[r][c] === '∞' ? '#64748b' : '#38bdf8';
+          if (step.step1C === 2) {
+            if (isLower) { fill = 'rgba(16,185,129,0.22)'; stroke = '#10b981'; tc = '#fff'; }
+            else { fill = '#070d19'; stroke = '#1e293b'; tc = '#334155'; }
+          } else if (step.step1C === 1 && r !== c && W[r][c] !== '∞') {
+            fill = 'rgba(245,158,11,0.18)'; stroke = '#f59e0b'; tc = '#fde68a';
+          }
+          html += `<rect x="${x}" y="${y}" width="${cw-4}" height="${ch-4}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>`;
+          html += `<text x="${x + 25}" y="${y + 27}" text-anchor="middle" fill="${tc}" font-size="14" font-weight="800">${W[r][c]}</text>`;
+        }
+      }
+
+      // 右侧一维压缩数组
+      const flat = ['0','5','0','3','2','0','∞','∞','7','0'];
+      html += `<text x="530" y="92" text-anchor="middle" fill="${step.step1C === 2 ? '#6ee7b7' : '#64748b'}" font-size="13" font-weight="800">压缩一维数组 B[10]（仅存下三角）</text>`;
+      flat.forEach((v, idx) => {
+        const bx = 350 + (idx % 5) * 72;
+        const by = 112 + Math.floor(idx / 5) * 62;
+        const active = step.step1C === 2;
+        html += `<rect x="${bx}" y="${by}" width="64" height="42" rx="7" fill="${active ? 'rgba(16,185,129,0.16)' : '#0f172a'}" stroke="${active ? '#10b981' : '#253552'}" stroke-width="1.5"/>`;
+        html += `<text x="${bx + 32}" y="${by + 25}" text-anchor="middle" fill="${active ? '#fff' : '#64748b'}" font-size="14" font-weight="800">${v}</text>`;
+        html += `<text x="${bx + 32}" y="${by + 54}" text-anchor="middle" fill="#64748b" font-size="10">B[${idx}]</text>`;
+      });
+      svg.innerHTML = html;
+      return;
+    }
+
+    // 1A: 标准 4x4 有向图邻接矩阵
+    rightTitle.textContent = '💾 4×4 邻接矩阵 A[4][4]（行=出度，列=入度）';
+    rightLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#38bdf8"></i>当前高亮/行</span><span class="legend-item"><i class="dot" style="background:#f59e0b"></i>入度列</span>`;
+    const M = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+    for (let i = 0; i < (step.edgesShown || 0); i++) {
+      M[DIR_EDGES[i].u][DIR_EDGES[i].v] = 1;
+    }
+    const ox = 220, oy = 62, cw = 72, ch = 56;
+    let html = '';
+    for (let i = 0; i < 4; i++) {
+      html += `<text x="${ox + i*cw + 34}" y="${oy - 12}" text-anchor="middle" fill="${step.hlCol === i ? '#f59e0b' : '#94a3b8'}" font-size="13" font-weight="800">V${i}</text>`;
+      html += `<text x="${ox - 24}" y="${oy + i*ch + 33}" text-anchor="middle" fill="${step.hlRow === i ? '#38bdf8' : '#94a3b8'}" font-size="13" font-weight="800">V${i}</text>`;
+    }
+    if (step.hlRow >= 0) {
+      html += `<rect x="${ox - 6}" y="${oy + step.hlRow*ch - 4}" width="${4*cw + 8}" height="${ch + 4}" rx="8" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3"/>`;
+    }
+    if (step.hlCol >= 0) {
+      html += `<rect x="${ox + step.hlCol*cw - 4}" y="${oy - 6}" width="${cw + 4}" height="${4*ch + 8}" rx="8" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3"/>`;
+    }
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const x = ox + c * cw, y = oy + r * ch;
+        const isHl = step.hlCells && step.hlCells.some(p => p[0] === r && p[1] === c);
+        const stroke = isHl ? (step.hlCol >= 0 ? '#f59e0b' : '#38bdf8') : '#253552';
+        const fill = isHl ? (step.hlCol >= 0 ? 'rgba(245,158,11,0.26)' : 'rgba(56,189,248,0.26)') : '#0f172a';
+        const tc = M[r][c] === 1 ? '#ffffff' : '#475569';
+        html += `<rect x="${x}" y="${y}" width="${cw-6}" height="${ch-6}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${isHl ? 2.4 : 1.5}"/>`;
+        html += `<text x="${x + 33}" y="${y + 31}" text-anchor="middle" fill="${tc}" font-size="17" font-weight="800">${M[r][c]}</text>`;
+      }
+    }
+    svg.innerHTML = html;
+  }
+
+  function renderListStruct(step) {
+    const svg = document.getElementById('structSvg');
+    const rightTitle = document.getElementById('rightTitle');
+    const rightLegend = document.getElementById('rightLegend');
+    svg.setAttribute('viewBox', '0 0 740 340');
+
+    let lists = [[], [], [], []];
+    if (step.listMode === '2A') {
+      rightTitle.textContent = '💾 有向图邻接表（顶点表 + 出边单链表）';
+      rightLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#38bdf8"></i>出边结点</span><span class="legend-item"><i class="dot" style="background:#ef4444"></i>全表扫描找入边</span>`;
+      if (step.edgesShown === 5) {
+        lists = [[3, 1], [2], [0], [2]];
+      }
+    } else if (step.listMode === '2B') {
+      rightTitle.textContent = step.variant === 'A' ? '💾 方案 A：头插法建表（V0 → 3 → 1）' : '💾 方案 B：尾插法建表（V0 → 1 → 3）';
+      rightLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#f59e0b"></i>顺序不同导致遍历不同</span>`;
+      lists = step.variant === 'A' ? [[3, 1, 2], [2, 0], [1, 0], [0]] : [[1, 3, 2], [0, 2], [0, 1], [0]];
+    } else {
+      rightTitle.textContent = '💾 无向图邻接表（每条边存 2 份，删边需删 2 处）';
+      rightLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#ef4444"></i>待删除/已删除结点</span>`;
+      lists = [[1, 2, 3], [0, 2], [0, 1], [0]];
+    }
+
+    let html = `
+      <defs>
+        <marker id="larr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon points="0 0,7 3.5,0 7" fill="#38bdf8"/></marker>
+      </defs>
+    `;
+
+    for (let i = 0; i < 4; i++) {
+      const y = 34 + i * 74;
+      const rowHl = (step.hlListRow === i);
+      html += `
+        <rect x="28" y="${y}" width="110" height="44" rx="8" fill="${rowHl ? 'rgba(56,189,248,0.2)' : '#111827'}" stroke="${rowHl ? '#38bdf8' : '#3b527d'}" stroke-width="2"/>
+        <line x1="82" y1="${y}" x2="82" y2="${y+44}" stroke="#253552" stroke-width="1.5"/>
+        <text x="55" y="${y+27}" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">V${i}</text>
+        <text x="110" y="${y+26}" text-anchor="middle" fill="#94a3b8" font-size="11">${lists[i].length ? 'first' : 'NULL'}</text>
+      `;
+
+      let prevX = 138;
+      lists[i].forEach((adj, idx) => {
+        const nx = 188 + idx * 140;
+        const isScanHit = (step.scanInNode && adj === 2);
+        const is2B = (step.listMode === '2B' && i === 0 && idx < 2);
+        const isDel1 = (step.listMode === '2C' && i === 0 && adj === 2);
+        const isDel2 = (step.listMode === '2C' && i === 2 && adj === 0);
+        const faded = (isDel1 && step.delStep >= 1) || (isDel2 && step.delStep >= 2);
+
+        let stroke = '#38bdf8', fill = '#0f172a', tc = '#fff';
+        if (isScanHit || isDel1 || isDel2) { stroke = '#ef4444'; fill = 'rgba(239,68,68,0.22)'; tc = '#fecaca'; }
+        else if (is2B) { stroke = '#f59e0b'; fill = 'rgba(245,158,11,0.2)'; tc = '#fde68a'; }
+
+        html += `<line x1="${prevX}" y1="${y+22}" x2="${nx - 4}" y2="${y+22}" stroke="#38bdf8" stroke-width="2" marker-end="url(#larr)" opacity="${faded ? 0.25 : 1}"/>`;
+        html += `
+          <g opacity="${faded ? 0.3 : 1}">
+            <rect x="${nx}" y="${y}" width="92" height="44" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+            <line x1="${nx+48}" y1="${y}" x2="${nx+48}" y2="${y+44}" stroke="#253552" stroke-width="1.5"/>
+            <text x="${nx+24}" y="${y+27}" text-anchor="middle" fill="${tc}" font-size="14" font-weight="800">${adj}</text>
+            <text x="${nx+70}" y="${y+26}" text-anchor="middle" fill="#94a3b8" font-size="11">${idx === lists[i].length - 1 ? '^' : 'next'}</text>
+          </g>
+        `;
+        if (faded) {
+          html += `<text x="${nx+46}" y="${y+27}" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="800">已删除</text>`;
+        }
+        prevX = nx + 92;
+      });
+    }
+
+    svg.innerHTML = html;
+  }
+
+  function renderOrthoStruct(step) {
+    const svg = document.getElementById('structSvg');
+    const rightTitle = document.getElementById('rightTitle');
+    const rightLegend = document.getElementById('rightLegend');
+    svg.setAttribute('viewBox', '0 0 740 360');
+    rightTitle.textContent = '💾 十字链表（二维网格对齐：横=出边 tlink，竖=入边 hlink）';
+    rightLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#38bdf8"></i>出边链(firstout→tlink)</span><span class="legend-item"><i class="dot" style="background:#f59e0b"></i>入边链(firstin→hlink)</span>`;
+
+    // 网格坐标：colX[j] 对应弧头 j，rowY[i] 对应弧尾 i
+    const rowY = [66, 142, 218, 294];
+    const colX = [248, 372, 496, 620];
+
+    let html = `
+      <defs>
+        <marker id="o_cyan" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon points="0 0,7 3.5,0 7" fill="#38bdf8"/></marker>
+        <marker id="o_amber" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon points="0 0,7 3.5,0 7" fill="#f59e0b"/></marker>
+      </defs>
+    `;
+
+    // 顶部列标题（弧头入边入口）
+    for (let j = 0; j < 4; j++) {
+      const hlIn = step.orthoHl && step.orthoHl.type === 'in' && step.orthoHl.v === j;
+      html += `<text x="${colX[j] + 46}" y="26" text-anchor="middle" fill="${hlIn ? '#f59e0b' : '#94a3b8'}" font-size="11.5" font-weight="800">V${j}.firstin ↓</text>`;
+    }
+
+    // 左侧顶点表 [data | firstin | firstout]
+    for (let i = 0; i < 4; i++) {
+      const y = rowY[i] - 20;
+      const hlOut = step.orthoHl && step.orthoHl.type === 'out' && step.orthoHl.v === i;
+      const hlIn = step.orthoHl && step.orthoHl.type === 'in' && step.orthoHl.v === i;
+      html += `
+        <rect x="16" y="${y}" width="176" height="40" rx="8" fill="#111827" stroke="${hlOut ? '#38bdf8' : (hlIn ? '#f59e0b' : '#3b527d')}" stroke-width="2"/>
+        <line x1="62" y1="${y}" x2="62" y2="${y+40}" stroke="#253552"/>
+        <line x1="126" y1="${y}" x2="126" y2="${y+40}" stroke="#253552"/>
+        <text x="39" y="${y+25}" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">V${i}</text>
+        <text x="94" y="${y+24}" text-anchor="middle" fill="#f59e0b" font-size="10.5" font-weight="700">firstin</text>
+        <text x="159" y="${y+24}" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700">firstout</text>
+      `;
+    }
+
+    // 当前已建成的弧列表
+    const arcs = DIR_EDGES.slice(0, step.orthoCount);
+
+    // 水平青色出边链（按行 i 分组）
+    for (let i = 0; i < 4; i++) {
+      const rowArcs = arcs.filter(a => a.u === i).sort((a, b) => a.v - b.v);
+      const isRowHl = step.orthoHl && step.orthoHl.type === 'out' && step.orthoHl.v === i;
+      const op = (step.orthoHl && step.orthoHl.type === 'in') ? 0.25 : 1;
+      let prevX = 192;
+      rowArcs.forEach(a => {
+        const tx = colX[a.v];
+        const cls = isRowHl ? 'class="flow-edge"' : '';
+        html += `<line x1="${prevX}" y1="${rowY[i]}" x2="${tx - 4}" y2="${rowY[i]}" stroke="#38bdf8" stroke-width="${isRowHl ? 3 : 2}" opacity="${op}" ${cls} marker-end="url(#o_cyan)"/>`;
+        prevX = tx + 92;
+      });
+    }
+
+    // 垂直橙色入边链（按列 j 分组）
+    for (let j = 0; j < 4; j++) {
+      const colArcs = arcs.filter(a => a.v === j).sort((a, b) => a.u - b.u);
+      const isColHl = step.orthoHl && step.orthoHl.type === 'in' && step.orthoHl.v === j;
+      const op = (step.orthoHl && step.orthoHl.type === 'out') ? 0.25 : 1;
+      let prevY = 34;
+      colArcs.forEach(a => {
+        const ty = rowY[a.u] - 20;
+        const cx = colX[j] + 46;
+        const cls = isColHl ? 'class="flow-edge"' : '';
+        html += `<line x1="${cx}" y1="${prevY}" x2="${cx}" y2="${ty - 4}" stroke="#f59e0b" stroke-width="${isColHl ? 3 : 2}" opacity="${op}" ${cls} marker-end="url(#o_amber)"/>`;
+        prevY = rowY[a.u] + 20;
+      });
+    }
+
+    // 绘制弧结点 [tail | head | hlink | tlink]
+    arcs.forEach((a, idx) => {
+      const x = colX[a.v], y = rowY[a.u] - 20;
+      const isHl = step.orthoHl && (
+        (step.orthoHl.type === 'arc' && step.orthoHl.idx === idx) ||
+        (step.orthoHl.type === 'out' && step.orthoHl.v === a.u) ||
+        (step.orthoHl.type === 'in' && step.orthoHl.v === a.v)
+      );
+      html += `
+        <rect x="${x}" y="${y}" width="92" height="40" rx="7" fill="${isHl ? 'rgba(56,189,248,0.2)' : '#0f172a'}" stroke="${isHl ? '#38bdf8' : '#3b527d'}" stroke-width="${isHl ? 2.4 : 1.6}"/>
+        <line x1="${x+23}" y1="${y}" x2="${x+23}" y2="${y+40}" stroke="#253552"/>
+        <line x1="${x+46}" y1="${y}" x2="${x+46}" y2="${y+40}" stroke="#253552"/>
+        <line x1="${x+69}" y1="${y}" x2="${x+69}" y2="${y+40}" stroke="#253552"/>
+        <text x="${x+11.5}" y="${y+25}" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">${a.u}</text>
+        <text x="${x+34.5}" y="${y+25}" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">${a.v}</text>
+        <text x="${x+57.5}" y="${y+24}" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="700">hl</text>
+        <text x="${x+80.5}" y="${y+24}" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700">tl</text>
+      `;
+    });
+
+    svg.innerHTML = html;
+  }
+
+  function renderMultiStruct(step) {
+    const svg = document.getElementById('structSvg');
+    const rightTitle = document.getElementById('rightTitle');
+    const rightLegend = document.getElementById('rightLegend');
+    svg.setAttribute('viewBox', '0 0 740 360');
+    rightTitle.textContent = '💾 邻接多重表（仅 5 个边结点：[mark | ivex | ilink | jvex | jlink]）';
+    rightLegend.innerHTML = `<span class="legend-item"><i class="dot" style="background:#38bdf8"></i>V0 边链</span><span class="legend-item"><i class="dot" style="background:#f59e0b"></i>V2 边链</span><span class="legend-item"><i class="dot" style="background:#10b981"></i>mark=1</span>`;
+
+    const vY = [54, 134, 214, 294];
+    const ePos = [
+      { x: 250, y: 34  }, // E0 (0,1)
+      { x: 470, y: 84  }, // E1 (0,2)
+      { x: 250, y: 164 }, // E2 (1,2)
+      { x: 470, y: 214 }, // E3 (1,3)
+      { x: 250, y: 294 }  // E4 (2,3)
+    ];
+
+    let html = `
+      <defs>
+        <marker id="m_cyan" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon points="0 0,7 3.5,0 7" fill="#38bdf8"/></marker>
+        <marker id="m_amber" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><polygon points="0 0,7 3.5,0 7" fill="#f59e0b"/></marker>
+      </defs>
+    `;
+
+    // 左侧顶点表
+    for (let i = 0; i < 4; i++) {
+      const y = vY[i] - 20;
+      const hl = step.multiFocus && step.multiFocus.type === 'v' && step.multiFocus.v === i;
+      html += `
+        <rect x="20" y="${y}" width="132" height="40" rx="8" fill="#111827" stroke="${hl ? '#38bdf8' : '#3b527d'}" stroke-width="2"/>
+        <line x1="68" y1="${y}" x2="68" y2="${y+40}" stroke="#253552"/>
+        <text x="44" y="${y+25}" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800">V${i}</text>
+        <text x="110" y="${y+24}" text-anchor="middle" fill="#94a3b8" font-size="11">firstedge</text>
+      `;
+    }
+
+    // 关键连线（聚焦高亮，避免乱线）
+    if (step.multiCount >= 2) {
+      // V0 链：V0 -> E0 -> (E1 if not deleted)
+      const hlV0 = step.multiFocus && (step.multiFocus.v === 0 || step.multiFocus.type === 'del1');
+      html += `<path d="M 152 54 L 244 54" fill="none" stroke="#38bdf8" stroke-width="${hlV0 ? 3 : 1.8}" marker-end="url(#m_cyan)"/>`;
+      if (!step.deletedE1) {
+        html += `<path d="M 380 74 Q 425 84 464 102" fill="none" stroke="#38bdf8" stroke-width="${hlV0 ? 3 : 1.8}" ${hlV0 ? 'class="flow-edge"' : ''} marker-end="url(#m_cyan)"/>`;
+      }
+    }
+
+    if (step.multiCount >= 5) {
+      // V2 链：未删 E1 时 V2 -> E1 -> E2 -> E4；删 E1 后 V2 直接绕过 E1 连向 E2 -> E4
+      const hlV2 = step.multiFocus && (step.multiFocus.v === 2 || step.multiFocus.type === 'del1');
+      if (!step.deletedE1) {
+        html += `<path d="M 152 214 Q 320 130 464 108" fill="none" stroke="#f59e0b" stroke-width="${hlV2 ? 3 : 1.6}" ${hlV2 ? 'class="flow-edge"' : ''} marker-end="url(#m_amber)"/>`;
+        html += `<path d="M 590 124 Q 510 170 464 184" fill="none" stroke="#f59e0b" stroke-width="${hlV2 ? 3 : 1.6}" opacity="0.85"/>`;
+      } else {
+        // 删 E1 后：V2 直接绕过 E1 指向 E2
+        html += `<path d="M 152 214 Q 200 184 244 184" fill="none" stroke="#f59e0b" stroke-width="3" class="flow-edge" marker-end="url(#m_amber)"/>`;
+      }
+      html += `<path d="M 355 204 L 355 288" fill="none" stroke="#f59e0b" stroke-width="${hlV2 ? 3 : 1.6}" ${hlV2 ? 'class="flow-edge"' : ''} marker-end="url(#m_amber)"/>`;
+    }
+
+    // 绘制边结点 [mark | ivex | ilink | jvex | jlink]
+    MULTI_EDGES.forEach((e, idx) => {
+      if (idx >= step.multiCount) return;
+      const p = ePos[idx];
+      const isDel = step.deletedE1 && idx === 1;
+      const isMark = step.markedE0 && idx === 0;
+      const isTarget = step.multiFocus && step.multiFocus.type === 'e' && idx === 1;
+      const stroke = isDel ? '#334155' : (isMark ? '#10b981' : (isTarget ? '#ef4444' : '#3b527d'));
+      const fill = isDel ? '#070d19' : (isMark ? 'rgba(16,185,129,0.2)' : (isTarget ? 'rgba(239,68,68,0.2)' : '#0f172a'));
+
+      html += `
+        <g transform="translate(${p.x}, ${p.y})" opacity="${isDel ? 0.35 : 1}">
+          <text x="0" y="-6" fill="#94a3b8" font-size="11" font-weight="800">${e.id} (${e.u}, ${e.v})</text>
+          <rect width="210" height="40" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+          <line x1="42" y1="0" x2="42" y2="40" stroke="#253552"/>
+          <line x1="84" y1="0" x2="84" y2="40" stroke="#253552"/>
+          <line x1="126" y1="0" x2="126" y2="40" stroke="#253552"/>
+          <line x1="168" y1="0" x2="168" y2="40" stroke="#253552"/>
+          <text x="21" y="25" text-anchor="middle" fill="${isMark ? '#6ee7b7' : '#94a3b8'}" font-size="12" font-weight="800">${isMark ? '1' : '0'}</text>
+          <text x="63" y="25" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">${e.u}</text>
+          <text x="105" y="24" text-anchor="middle" fill="#38bdf8" font-size="10.5">ilink</text>
+          <text x="147" y="25" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">${e.v}</text>
+          <text x="189" y="24" text-anchor="middle" fill="#f59e0b" font-size="10.5">jlink</text>
+        </g>
+      `;
+      if (isDel) {
+        html += `<text x="${p.x + 105}" y="${p.y + 25}" text-anchor="middle" fill="#ef4444" font-size="13" font-weight="800">已释放 (free)</text>`;
+      }
+    });
+
+    svg.innerHTML = html;
+  }
+
+  /* =========================================================================
+   * 7. 渲染子场景栏、解说卡片与模式 ⑤ 对比页
+   * ========================================================================= */
+  function renderScenarioBar() {
+    const bar = document.getElementById('scenarioBar');
+    if (!bar || state.mode === 'compare') return;
+    const list = MODE_SCENARIOS[state.mode] || [];
+    const cur = state.scMap[state.mode];
+    bar.innerHTML = `<span class="sc-label">场景与高频例题切换：</span>` + list.map(sc => `
+      <button class="pill-btn ${sc.hot ? 'hot' : ''} ${sc.id === cur ? 'active' : ''}" data-sc="${sc.id}" type="button">${sc.label}</button>
+    `).join('');
+
+    bar.querySelectorAll('[data-sc]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.scMap[state.mode] = btn.getAttribute('data-sc');
+        state.stepIdx = 0;
+        renderScenarioBar();
+        renderAll();
+      });
+    });
+  }
+
+  function renderCompareView() {
+    const bar = document.getElementById('compareFilterBar');
+    const cardsBox = document.getElementById('compareCards');
+    bar.innerHTML = `<span class="sc-label">选择对比维度：</span>` + COMPARE_OPS.map(op => `
+      <button class="pill-btn ${op.id === state.compareOp ? 'active' : ''}" data-op="${op.id}" type="button">${op.label}</button>
+    `).join('');
+
+    bar.querySelectorAll('[data-op]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.compareOp = btn.getAttribute('data-op');
+        renderCompareView();
+      });
+    });
+
+    const curOp = COMPARE_OPS.find(o => o.id === state.compareOp) || COMPARE_OPS[0];
+    cardsBox.innerHTML = curOp.cards.map(c => `
+      <div class="cmp-card ${c.cls}">
+        <div class="cmp-top">
+          <span class="cmp-name">${c.name}</span>
+          <span class="cmp-status">${c.tag}</span>
+        </div>
+        <div class="cmp-big-o">${c.bigO}</div>
+        <div class="cmp-reason">${c.reason}</div>
+      </div>
+    `).join('');
+
+    const badge = document.getElementById('phaseBadge');
+    badge.textContent = `同屏对比：${curOp.label}`;
+    badge.className = 'phase-badge';
+  }
+
+  function renderAll() {
+    const isCmp = (state.mode === 'compare');
+    document.getElementById('viewSingle').classList.toggle('hidden', isCmp);
+    document.getElementById('viewCompare').classList.toggle('hidden', !isCmp);
+
+    if (isCmp) {
+      renderCompareView();
+      return;
+    }
+
+    const steps = getSteps(state.mode, state.scMap[state.mode]);
+    if (state.stepIdx >= steps.length) state.stepIdx = 0;
+    const step = steps[state.stepIdx];
+
+    // 更新吸顶控制条
+    const slider = document.getElementById('stepSlider');
+    slider.max = String(Math.max(0, steps.length - 1));
+    slider.value = String(state.stepIdx);
+
+    const badge = document.getElementById('phaseBadge');
+    badge.textContent = `步骤 ${state.stepIdx + 1}/${steps.length}：${step.title}`;
+    badge.title = badge.textContent;
+    badge.className = step.warn ? `phase-badge ${step.warn}` : 'phase-badge';
+
+    // 渲染左右画布
+    renderLeftGraph(step);
+    if (state.mode === 'matrix') renderMatrixStruct(step);
+    else if (state.mode === 'list') renderListStruct(step);
+    else if (state.mode === 'ortho') renderOrthoStruct(step);
+    else if (state.mode === 'multi') renderMultiStruct(step);
+
+    // 更新底部 3 张卡片
+    document.getElementById('stepTag').textContent = step.tag;
+    document.getElementById('stepExplain').textContent = step.explain;
+    document.getElementById('complexityBadge').textContent = step.comp;
+    document.getElementById('stepOp').textContent = step.op;
+    document.getElementById('stepPitfall').textContent = step.pitfall;
+  }
+
+  /* =========================================================================
+   * 8. 播放定时器与事件绑定
+   * ========================================================================= */
+  function stepDelta(d) {
+    if (state.mode === 'compare') return;
+    const steps = getSteps(state.mode, state.scMap[state.mode]);
+    state.stepIdx = (state.stepIdx + d + steps.length) % steps.length;
+    renderAll();
+  }
+
+  function restartTimer() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+    if (state.playing) {
+      const interval = Math.round(2800 / state.speed);
+      state.timerId = setInterval(() => {
+        if (state.mode !== 'compare') stepDelta(1);
+      }, interval);
+    }
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+    document.getElementById('btnPlay').textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+    restartTimer();
+  }
+
+  function resetAnim() {
+    state.stepIdx = 0;
+    renderAll();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // 主导航切换
+    document.querySelectorAll('#mainTabs .main-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('#mainTabs .main-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.mode = tab.getAttribute('data-mode');
+        state.stepIdx = 0;
+        renderScenarioBar();
+        renderAll();
+      });
+    });
+
+    // 控制条按钮
+    document.getElementById('btnPlay').addEventListener('click', togglePlay);
+    document.getElementById('btnReset').addEventListener('click', resetAnim);
+    document.getElementById('btnPrev').addEventListener('click', () => stepDelta(-1));
+    document.getElementById('btnNext').addEventListener('click', () => stepDelta(1));
+
+    // 进度滑块
+    document.getElementById('stepSlider').addEventListener('input', e => {
+      state.stepIdx = Number(e.target.value) || 0;
+      renderAll();
+    });
+
+    // 倍速切换
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speed = Number(btn.getAttribute('data-speed')) || 1;
+        restartTimer();
+      });
+    });
+
+    // 键盘快捷键
+    window.addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        stepDelta(-1);
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        stepDelta(1);
+      } else if (e.code === 'KeyR') {
+        e.preventDefault();
+        resetAnim();
+      }
+    });
+
+    renderScenarioBar();
+    renderAll();
+    restartTimer();
+  });
+})();
+</script>
+</body>
+</html>

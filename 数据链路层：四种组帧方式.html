@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数据链路层：四种组帧方式交互动画演示（408计算机网络）</title>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-border: #bfdbfe;
+
+      --success: #059669;
+      --success-light: #ecfdf5;
+      --success-border: #a7f3d0;
+
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --danger-border: #fecaca;
+
+      --warning: #d97706;
+      --warning-light: #fffbeb;
+      --warning-border: #fde68a;
+
+      --purple: #7c3aed;
+      --purple-light: #f5f3ff;
+      --purple-border: #ddd6fe;
+
+      --magenta: #be185d;
+      --magenta-light: #fdf2f8;
+      --magenta-border: #fbcfe8;
+
+      --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --radius: 14px;
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding-bottom: 92px; /* 为吸底控制栏留出空间 */
+    }
+
+    /* 顶部标题区 */
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 20px 10px;
+    }
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      font-family: var(--mono);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+      flex-shrink: 0;
+    }
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+    .goal-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .goal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid;
+    }
+    .goal-badge.b1 {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+    .goal-badge.b2 {
+      background: var(--success-light);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    /* 五大标签页导航 */
+    .tabs-nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .tabs-nav::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      border: 1px solid transparent;
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    /* 主容器 */
+    main {
+      max-width: 1180px;
+      margin: 20px auto 0;
+      padding: 0 16px;
+    }
+
+    /* 通用卡片 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    /* 实时解说字幕框 */
+    .subtitle-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: linear-gradient(to right, #eff6ff, #f8fafc);
+      border: 1px solid var(--primary-border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .subtitle-box.danger-mode {
+      background: linear-gradient(to right, #fef2f2, #fff5f5);
+      border-color: var(--danger-border);
+      border-left-color: var(--danger);
+    }
+    .subtitle-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--primary);
+      color: #fff;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+    .subtitle-box.danger-mode .subtitle-tag {
+      background: var(--danger);
+    }
+    .subtitle-text {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-main);
+      flex: 1;
+    }
+
+    /* 工具栏 / 互动实验条 */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-btn:hover { background: #e2e8f0; color: var(--text-main); }
+    .pill-btn.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .pill-btn.danger-toggle {
+      background: var(--danger-light);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+    .pill-btn.danger-toggle.on {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+    }
+
+    /* 自定义输入框 */
+    .bit-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bit-input {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 190px;
+      outline: none;
+    }
+    .bit-input:focus { border-color: var(--primary); }
+
+    /* 三段式动画舞台 */
+    .stage-pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .stage-row {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      position: relative;
+      transition: border-color 0.25s, background-color 0.25s;
+    }
+    .stage-row.active-stage {
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+    }
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .stage-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text-sub);
+    }
+
+    /* 字节/比特方块容器 */
+    .tokens-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-height: 46px;
+    }
+    .token {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      min-width: 38px;
+      height: 38px;
+      padding: 0 8px;
+      border-radius: 8px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+      position: relative;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      user-select: none;
+    }
+    .token.bit {
+      min-width: 28px;
+      width: 28px;
+      height: 34px;
+      padding: 0;
+      font-size: 14px;
+    }
+    .token-sub {
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1;
+      opacity: 0.85;
+      margin-top: 1px;
+    }
+
+    /* 语义颜色类 */
+    .t-header { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+    .t-soh { background: #dbeafe; border-color: #2563eb; color: #1d4ed8; }
+    .t-eot { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
+    .t-esc { background: #fef3c7; border-color: #d97706; color: #b45309; }
+    .t-flag { background: var(--purple-light); border-color: var(--purple); color: var(--purple); }
+    .t-data { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+    .t-stuffed { background: #d1fae5; border-color: #059669; color: #047857; animation: popIn 0.35s ease; }
+    .t-removed { background: #f1f5f9; border-color: #94a3b8; color: #94a3b8; text-decoration: line-through; opacity: 0.55; }
+    .t-error { background: #fee2e2; border-color: #dc2626; color: #dc2626; animation: shake 0.4s ease; }
+    .t-f1 { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+    .t-f2 { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    .t-f3 { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+
+    /* 扫描指针高亮 */
+    .token.scanning {
+      transform: translateY(-4px) scale(1.08);
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3);
+      z-index: 5;
+      outline: 2.5px solid #2563eb;
+      outline-offset: 2px;
+    }
+    .token.scanning::after {
+      content: "▲";
+      position: absolute;
+      bottom: -16px;
+      font-size: 10px;
+      color: #2563eb;
+    }
+    .token.lookahead {
+      outline: 2.5px dashed #d97706;
+      outline-offset: 2px;
+      transform: translateY(-2px);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    /* 帧分组框 */
+    .frame-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 2px dashed var(--border);
+      background: #fff;
+      margin-right: 8px;
+      margin-bottom: 6px;
+    }
+    .frame-group.ok { border-color: var(--success); background: var(--success-light); }
+    .frame-group.err { border-color: var(--danger); background: var(--danger-light); }
+    .frame-label {
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 4px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    /* 连续 1 计数器仪表盘 */
+    .counter-dashboard {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .counter-dots {
+      display: flex;
+      gap: 5px;
+    }
+    .c-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #334155;
+      transition: all 0.2s;
+    }
+    .c-dot.on { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .c-dot.full { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+
+    /* 结果核对条 */
+    .verify-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .verify-banner.success {
+      background: var(--success-light);
+      border: 1px solid var(--success-border);
+      color: var(--success);
+    }
+    .verify-banner.fail {
+      background: var(--danger-light);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+    }
+
+    /* 底部知识卡片网格 */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .info-card h3 {
+      font-size: 14.5px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .info-card ul {
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--text-sub);
+    }
+    .info-card li { margin-bottom: 6px; }
+
+    /* Tab 4 SVG 波形图区域 */
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .legend-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-size: 12.5px;
+    }
+    .legend-item strong { display: block; margin-bottom: 2px; }
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .flip-bit-btn {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 800;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 2px solid var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .flip-bit-btn:hover { background: var(--primary); color: #fff; }
+
+    /* Tab 5 对比表格与避坑清单 */
+    .compare-table-wrap {
+      overflow-x: auto;
+    }
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 720px;
+    }
+    table.compare-table th, table.compare-table td {
+      border: 1px solid var(--border);
+      padding: 11px 13px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.compare-table th {
+      background: #f1f5f9;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    table.compare-table tr:nth-child(even) td {
+      background: #fafcff;
+    }
+    .pitfall-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .pitfall-card {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+    }
+    .pitfall-card h4 {
+      color: #92400e;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    /* 吸底常驻动画控制栏 */
+    .control-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08);
+      z-index: 50;
+      padding: 10px 16px;
+    }
+    .control-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ctrl-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .c-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .c-btn:hover:not(:disabled) { background: #f1f5f9; }
+    .c-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .c-btn.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      min-width: 96px;
+      justify-content: center;
+    }
+    .c-btn.primary:hover { background: #1d4ed8; }
+
+    .progress-wrap {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .step-counter {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+    .speed-group {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .speed-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      h1 { font-size: 1.05rem; }
+      .control-inner { justify-content: center; }
+      .progress-wrap { order: -1; width: 100%; }
+      body { padding-bottom: 130px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部标题与导航 -->
+  <header>
+    <div class="header-inner">
+      <div class="title-row">
+        <div class="brand">
+          <div class="brand-icon">L2</div>
+          <div>
+            <h1>数据链路层：四种组帧方式交互动画演示</h1>
+          </div>
+        </div>
+        <div class="goal-badges">
+          <span class="goal-badge b1">① 帧定界：确定帧的开始与结束</span>
+          <span class="goal-badge b2">② 透明传输：任意比特组合皆可无损传输</span>
+        </div>
+      </div>
+
+      <nav class="tabs-nav" id="tabs-nav">
+        <button class="tab-btn active" data-tab="tab1">1. 字符计数法（只加首部）</button>
+        <button class="tab-btn" data-tab="tab2">2. 字节填充法（转义字符 ESC）</button>
+        <button class="tab-btn" data-tab="tab3">3. 零比特填充法（5个1加0 · HDLC/PPP）</button>
+        <button class="tab-btn" data-tab="tab4">4. 违规编码法（曼彻斯特编码）</button>
+        <button class="tab-btn" data-tab="tab5">5. 横向对比 &amp; 408高频避坑指南</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 动态渲染的主动画视图 (Tab 1 ~ Tab 4 共用外框，内容由 JS 精确驱动) -->
+    <section id="anim-view">
+      <!-- 实时大白话解说字幕框 -->
+      <div class="subtitle-box" id="subtitle-box">
+        <span class="subtitle-tag" id="subtitle-tag">准备就绪</span>
+        <div class="subtitle-text" id="subtitle-text">点击下方“播放”或“下一步”开始逐步观察组帧与解帧过程。</div>
+      </div>
+
+      <!-- 动画舞台卡片 -->
+      <div class="card">
+        <!-- 当前 Tab 的专属互动实验工具栏 -->
+        <div class="toolbar" id="tab-toolbar"></div>
+        <!-- 核心动画舞台 -->
+        <div id="anim-stage"></div>
+      </div>
+
+      <!-- 底部原理要点 + 优缺点 + 典型协议卡片 -->
+      <div class="info-grid" id="info-cards"></div>
+    </section>
+
+    <!-- Tab 5：四种方式横向对比 & 408 高频考点总结 -->
+    <section id="compare-view" class="hidden">
+      <div class="card">
+        <h2 style="font-size:1.1rem; font-weight:800; margin-bottom:14px;">📊 四种组帧方式横向对比总表</h2>
+        <div class="compare-table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th style="width:140px;">组帧方式</th>
+                <th>帧定界原理</th>
+                <th>如何实现透明传输</th>
+                <th>开销与复杂度</th>
+                <th>核心优缺点</th>
+                <th>典型协议 / 应用</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 字符计数法</strong></td>
+                <td>仅在帧首部加一个“总字节数”计数字段（无帧尾）</td>
+                <td>无需填充，靠长度计数天然隔离数据内容</td>
+                <td>开销最小（每帧仅1字节），实现极简</td>
+                <td><span style="color:#059669;">优：</span>开销极小<br><span style="color:#dc2626;">缺：</span><strong>计数值一旦出错，后续全部帧失步崩溃</strong></td>
+                <td>极少单独使用（早期 DDCMP 等）</td>
+              </tr>
+              <tr>
+                <td><strong>2. 字节填充法</strong><br><span style="font-size:12px;color:#64748b;">(字符填充法)</span></td>
+                <td>帧首加 <code>SOH</code>，帧尾加 <code>EOT</code>（或 <code>FLAG</code>）</td>
+                <td>数据中出现 <code>SOH</code>、<code>EOT</code> 或 <code>ESC</code> 时，在其前面插入转义字符 <code>ESC</code>；接收端删除 <code>ESC</code></td>
+                <td>中等（按字节处理，最坏情况开销翻倍）</td>
+                <td><span style="color:#059669;">优：</span>容错性好，易于软件实现<br><span style="color:#dc2626;">缺：</span>依赖特定字符编码，开销不稳定</td>
+                <td><strong>异步传输的 PPP 协议</strong>（如拨号上网）</td>
+              </tr>
+              <tr>
+                <td><strong>3. 零比特填充法</strong></td>
+                <td>帧首、帧尾均加 <code>01111110</code>（<code>7EH</code>）</td>
+                <td>发送端<strong>逢 5 个连续 1 强制插 0</strong>；接收端逢 5 个连续 1 删除后面的 0</td>
+                <td>极低（仅在连续5个1时多1比特），硬件移位寄存器极易实现</td>
+                <td><span style="color:#059669;">优：</span><strong>独立于字符编码</strong>，传输效率高，容错好<br><span style="color:#dc2626;">缺：</span>需按比特扫描</td>
+                <td><strong>HDLC 协议、同步传输的 PPP 协议</strong></td>
+              </tr>
+              <tr>
+                <td><strong>4. 违规编码法</strong></td>
+                <td>利用物理层编码中<strong>不会出现在正常数据里的电平组合</strong>作为定界符</td>
+                <td><strong>无需任何填充操作！</strong>天然实现透明传输</td>
+                <td>无需填充开销，但物理层编码本身有带宽冗余（如曼彻斯特效率50%）</td>
+                <td><span style="color:#059669;">优：</span>不需填充，实现透明传输最彻底<br><span style="color:#dc2626;">缺：</span>仅适用于存在冗余的物理层编码</td>
+                <td><strong>IEEE 802.3 局域网（传统以太网）</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:1.1rem; font-weight:800; margin-bottom:6px;">🎯 考研 408 必背避坑清单</h2>
+        <p style="font-size:13px; color:var(--text-muted);">以下 4 点是历年真题与模拟题最高频的命题陷阱，务必烂熟于心：</p>
+        <div class="pitfall-grid">
+          <div class="pitfall-card">
+            <h4>坑点 1：字符计数法的长度怎么算？</h4>
+            <p>首部的计数值<strong>包含首部字节本身</strong>！例如数据部分有 4 字节，首部计数值应填 <strong>5</strong>。一旦该计数值发生 1 比特误码，接收端就会切错边界，导致后续所有帧全线失步。</p>
+          </div>
+          <div class="pitfall-card">
+            <h4>坑点 2：字节填充法遇到 ESC 怎么办？</h4>
+            <p>不仅 <code>SOH</code> 和 <code>EOT</code> 前面要加 <code>ESC</code>，如果原始数据里本身就出现了 <strong><code>ESC</code></strong>，同样必须在它前面再加一个 <code>ESC</code>（变成 <code>ESC ESC</code>），否则接收端会把真数据当转义符删掉！</p>
+          </div>
+          <div class="pitfall-card">
+            <h4>坑点 3：零比特填充法“5个1后本就是0”插不插？</h4>
+            <p><strong>必须无条件强插一个 0！</strong>只要扫描到连续 5 个 <code>1</code>，无论第 6 位原本是 <code>0</code> 还是 <code>1</code>，都立刻插入 <code>0</code>。因为接收端见到 5 个 <code>1</code> 后如果下一位是 <code>0</code> 就会无脑删掉它。</p>
+          </div>
+          <div class="pitfall-card">
+            <h4>坑点 4：违规编码法需要填充吗？</h4>
+            <p><strong>完全不需要任何填充！</strong>因为正常数据位在码元中间必定发生跳变（高→低或低→高），而定界符使用“高→高”或“低→低”无跳变电平，数据绝不可能伪装成定界符。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 吸底常驻动画控制栏 -->
+  <div class="control-bar" id="control-bar">
+    <div class="control-inner">
+      <div class="ctrl-btns">
+        <button class="c-btn primary" id="btn-play">▶ 播放</button>
+        <button class="c-btn" id="btn-prev">◀ 上一步</button>
+        <button class="c-btn" id="btn-next">下一步 ▶</button>
+        <button class="c-btn" id="btn-reset">↺ 重置</button>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
+        </div>
+        <span class="step-counter" id="step-counter">Step 1 / 1</span>
+      </div>
+
+      <div class="speed-group" id="speed-group">
+        <button class="speed-btn" data-speed="0.5">0.5x</button>
+        <button class="speed-btn active" data-speed="1">1x</button>
+        <button class="speed-btn" data-speed="1.5">1.5x</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * 全局状态与播放引擎
+ * ============================================================================
+ */
+const state = {
+  activeTab: 'tab1',
+  steps: [],
+  stepIdx: 0,
+  isPlaying: false,
+  speed: 1,
+  timer: null,
+
+  // Tab 1 专属状态
+  t1ErrorMode: false,
+
+  // Tab 2 专属状态
+  t2PresetIdx: 0,
+  t2NoEscapeMode: false,
+
+  // Tab 3 专属状态
+  t3BitStr: '011011111101111100',
+
+  // Tab 4 专属状态
+  t4Bits: [1, 0, 1, 1, 0]
+};
+
+const T2_PRESETS = [
+  { name: '经典全坑载荷', data: ['DATA1', 'EOT', 'ESC', 'SOH', 'DATA2'] },
+  { name: '双 ESC 嵌套', data: ['HEAD', 'ESC', 'ESC', 'EOT', 'TAIL'] },
+  { name: '纯净无控制符', data: ['DATA1', 'DATA2', 'DATA3', 'DATA4'] }
+];
+
+const T3_PRESETS = [
+  { name: '408经典坑点(含6个1与5个1+0)', val: '011011111101111100' },
+  { name: '连续10个1极端测试', val: '1111111111' },
+  { name: '伪装帧尾测试', val: '01111110111110' }
+];
+
+const INFO_CONTENT = {
+  tab1: [
+    {
+      title: '💡 原理要点',
+      items: [
+        '在每个帧的<strong>首部</strong>使用一个字段标明该帧的总字节数（无帧尾）。',
+        '<strong>重要细节：</strong>首部的计数字节<strong>本身也算在长度内</strong>！例如数据有 4 字节，首部应写 <code>5</code>。',
+        '接收端读取第一个字节得知长度后，直接数够对应字节数切出当前帧，下一字节即为下一帧的计数首部。'
+      ]
+    },
+    {
+      title: '⚖️ 优缺点分析',
+      items: [
+        '<strong>优点：</strong>实现非常简单，额外开销极小（每帧仅多 1 字节）。',
+        '<strong>致命缺点：</strong>容错性极差！一旦首部计数值在传输中发生误码，接收端就会切错边界，导致后续所有帧全线失步（连锁崩溃），无法重新同步。'
+      ]
+    },
+    {
+      title: '📌 典型协议与易错提醒',
+      items: [
+        '由于“一错全错”的致命缺陷，现代网络中<strong>很少单独使用</strong>字符计数法。',
+        '<strong>408 避坑：</strong>做计算题时，千万别忘了把计数字段自身占用的 1 字节加进去！'
+      ]
+    }
+  ],
+  tab2: [
+    {
+      title: '💡 原理要点',
+      items: [
+        '使用特定控制字符 <code>SOH</code>（帧开始）和 <code>EOT</code>（帧结束）作为帧定界符。',
+        '为实现透明传输，发送端在数据部分中凡是遇到 <code>SOH</code>、<code>EOT</code> 或 <code>ESC</code> 时，都在其<strong>前面</strong>插入转义字符 <code>ESC</code>。',
+        '接收端遇到 <code>ESC</code> 时将其删除，并把紧跟其后的字符无条件当作普通数据收下。'
+      ]
+    },
+    {
+      title: '⚖️ 优缺点分析',
+      items: [
+        '<strong>优点：</strong>相比字符计数法，即使某帧出错，也能靠下一个 <code>SOH/EOT</code> 重新同步，容错性好。',
+        '<strong>缺点：</strong>依赖具体的字符编码（按字节处理）；若数据中频繁出现控制字符，填充开销较大。'
+      ]
+    },
+    {
+      title: '📌 典型协议与易错提醒',
+      items: [
+        '典型应用：<strong>异步传输的 PPP 协议</strong>。',
+        '<strong>408 避坑：</strong>如果数据本身包含 <code>ESC</code>，必须同样在前面再加一个 <code>ESC</code>（变成 <code>ESC ESC</code>），否则接收端会误删真数据！'
+      ]
+    }
+  ],
+  tab3: [
+    {
+      title: '💡 原理要点',
+      items: [
+        '使用固定比特串 <code>01111110</code>（十六进制 <code>7EH</code>，中间连续 6 个 1）作为帧首和帧尾标志。',
+        '<strong>发送端“逢五插零”：</strong>扫描数据区，只要连续出现 5 个 <code>1</code>，就立刻在后面强行插入 1 个 <code>0</code>。',
+        '<strong>接收端“逢五删零”：</strong>连续收到 5 个 <code>1</code> 后，偷看下一位：若是 <code>0</code> 则删除；若是 <code>1</code>（后接 <code>0</code>）则判定为帧结束标志。'
+      ]
+    },
+    {
+      title: '⚖️ 优缺点分析',
+      items: [
+        '<strong>优点：</strong>独立于字符编码，可传输任意比特流；额外开销比字节填充法小得多；硬件移位寄存器极易实现。',
+        '<strong>缺点：</strong>需要按比特逐位扫描处理。'
+      ]
+    },
+    {
+      title: '📌 典型协议与易错提醒',
+      items: [
+        '典型应用：<strong>HDLC 协议、同步传输的 PPP 协议</strong>。',
+        '<strong>408 避坑：</strong>遇到连续 5 个 <code>1</code> 时，<strong>即使第 6 位原本就是 0，也必须无条件再插一个 0</strong>！'
+      ]
+    }
+  ],
+  tab4: [
+    {
+      title: '💡 原理要点',
+      items: [
+        '曼彻斯特编码规定：每个码元中间<strong>必须发生一次电平跳变</strong>（高→低表示 <code>1</code>，低→高表示 <code>0</code>，定义可互换）。',
+        '利用正常数据中<strong>绝不会出现</strong>的“高→高”和“低→低”（码元中间不跳变）作为违规编码，充当帧起始与帧结束定界符。'
+      ]
+    },
+    {
+      title: '⚖️ 优缺点分析',
+      items: [
+        '<strong>优点：</strong><strong>不需要任何填充操作</strong>（既不插字节也不插0），天然且彻底地实现透明传输！',
+        '<strong>缺点：</strong>仅适用于物理层编码本身存在冗余的情况（曼彻斯特编码本身的信道利用率仅 50%）。'
+      ]
+    },
+    {
+      title: '📌 典型协议与易错提醒',
+      items: [
+        '典型应用：<strong>IEEE 802.3 局域网（传统以太网）</strong>。',
+        '<strong>408 避坑：</strong>违规编码法是四种方法中唯一“零填充”实现透明传输的方案，核心在于利用物理层编码冗余。'
+      ]
+    }
+  ]
+};
+
+/**
+ * ============================================================================
+ * 1. Tab 1 步骤生成器：字符计数法
+ * ============================================================================
+ */
+function buildTab1Steps() {
+  const err = state.t1ErrorMode;
+  const f1 = ['A', 'B', 'C', 'D'];
+  const f2 = ['E', 'F', 'G', 'H'];
+  const f3 = ['I', 'J', 'K'];
+  const stream = [
+    { v: '5', f: 1, isH: true }, ...f1.map(x => ({ v: x, f: 1 })),
+    { v: '5', f: 2, isH: true }, ...f2.map(x => ({ v: x, f: 2 })),
+    { v: '4', f: 3, isH: true }, ...f3.map(x => ({ v: x, f: 3 }))
+  ];
+  const chanStream = stream.map((item, idx) =>
+    (err && idx === 0) ? { v: '7', f: 1, isH: true, isErr: true } : { ...item }
+  );
+
+  const steps = [];
+  steps.push({
+    tag: '原始数据',
+    subtitle: '准备发送 3 个连续帧的原始数据：帧1为 [A,B,C,D] (4字节)，帧2为 [E,F,G,H] (4字节)，帧3为 [I,J,K] (3字节)。',
+    activeStage: 'send',
+    sendEnc: false, chanShow: false, rxPtr: -1, rxFrames: []
+  });
+  steps.push({
+    tag: '发送端封装',
+    subtitle: '发送端只在每帧头部加上“总字节数”首部（无帧尾）。⚠️ 注意：计数字节本身也算在长度内！所以 4 字节数据首部填 5，3 字节数据首部填 4。',
+    activeStage: 'send',
+    sendEnc: true, chanShow: false, rxPtr: -1, rxFrames: []
+  });
+  steps.push({
+    tag: '进入物理信道',
+    subtitle: err
+      ? '⚡ 致命误码发生！连续字节流在信道中传输时，第 1 帧的首部计数 5 受到干扰，误码变成了 7！'
+      : '3 个帧首尾相连，拼接成一长串连续字节流进入物理信道，发往接收端。',
+    danger: err,
+    activeStage: 'chan',
+    sendEnc: true, chanShow: true, rxPtr: -1, rxFrames: []
+  });
+
+  if (!err) {
+    steps.push({
+      tag: '接收端解析 · 第1帧',
+      subtitle: '接收端扫描指针读取首字节 5 → 得知第 1 帧共 5 字节（含首部），向右数满 5 字节 [5, A, B, C, D]，成功切出第 1 帧！',
+      activeStage: 'rx',
+      sendEnc: true, chanShow: true, rxPtr: 0, rxRange: [0, 4],
+      rxFrames: [{ label: '帧1 (完整)', items: chanStream.slice(0, 5), ok: true }]
+    });
+    steps.push({
+      tag: '接收端解析 · 第2帧',
+      subtitle: '指针紧接着指向下一个字节 5 → 向右数满 5 字节 [5, E, F, G, H]，精准切出第 2 帧！',
+      activeStage: 'rx',
+      sendEnc: true, chanShow: true, rxPtr: 5, rxRange: [5, 9],
+      rxFrames: [
+        { label: '帧1 (完整)', items: chanStream.slice(0, 5), ok: true },
+        { label: '帧2 (完整)', items: chanStream.slice(5, 10), ok: true }
+      ]
+    });
+    steps.push({
+      tag: '接收端解析 · 第3帧',
+      subtitle: '指针指向下一个字节 4 → 向右数满 4 字节 [4, I, J, K]，精准切出第 3 帧！所有帧均完美还原。',
+      activeStage: 'rx',
+      sendEnc: true, chanShow: true, rxPtr: 10, rxRange: [10, 13],
+      rxFrames: [
+        { label: '帧1 (完整)', items: chanStream.slice(0, 5), ok: true },
+        { label: '帧2 (完整)', items: chanStream.slice(5, 10), ok: true },
+        { label: '帧3 (完整)', items: chanStream.slice(10, 14), ok: true }
+      ],
+      done: 'ok'
+    });
+  } else {
+    steps.push({
+      tag: '连锁崩溃 · 第1帧吞噬',
+      danger: true,
+      subtitle: '😱 灾难开始！接收端读到误码后的首部 7，硬着头皮向右数 7 个字节 [7, A, B, C, D, 5, E]，直接把第 2 帧的头部 5 和数据 E 全部吞掉了！',
+      activeStage: 'rx',
+      sendEnc: true, chanShow: true, rxPtr: 0, rxRange: [0, 6],
+      rxFrames: [{ label: '错位帧1 (吞掉帧2头部!)', items: chanStream.slice(0, 7), ok: false }]
+    });
+    steps.push({
+      tag: '连锁崩溃 · 全线失步',
+      danger: true,
+      subtitle: '💥 多米诺骨牌倒塌！指针接下来指向普通数据 F，接收端却把它误当成“下一帧的长度计数”，后续所有帧的边界彻底错乱，完全无法重新同步！',
+      activeStage: 'rx',
+      sendEnc: true, chanShow: true, rxPtr: 7, rxRange: [7, 13],
+      rxFrames: [
+        { label: '错位帧1 (吞掉帧2头部!)', items: chanStream.slice(0, 7), ok: false },
+        { label: '彻底失步 (把F当计数!)', items: chanStream.slice(7, 14), ok: false }
+      ],
+      done: 'fail'
+    });
+  }
+
+  return { steps, stream, chanStream, f1, f2, f3 };
+}
+
+/**
+ * ============================================================================
+ * 2. Tab 2 步骤生成器：字节填充法
+ * ============================================================================
+ */
+function buildTab2Steps() {
+  const orig = T2_PRESETS[state.t2PresetIdx].data;
+  const noEsc = state.t2NoEscapeMode;
+  const isCtrl = v => v === 'SOH' || v === 'EOT' || v === 'ESC';
+  const steps = [];
+
+  steps.push({
+    tag: '原始载荷',
+    subtitle: noEsc
+      ? '⚠️ 对照实验已开启（故意不填充 ESC）！观察接收端遇到数据区里的 EOT 时会发生什么灾难。'
+      : `准备发送原始数据 [${orig.join(', ')}]。注意其中混杂了与控制字符同名的特殊字节！`,
+    danger: noEsc,
+    activeStage: 'send',
+    sendArr: orig.map(v => ({ v })), scanIdx: -1, framed: false, chanShow: false, rxPtr: -1, rxOut: []
+  });
+
+  // 发送端扫描与填充
+  let curArr = orig.map(v => ({ v }));
+  if (!noEsc) {
+    let idx = 0;
+    for (let i = 0; i < orig.length; i++) {
+      const val = orig[i];
+      if (isCtrl(val)) {
+        steps.push({
+          tag: '发送端扫描',
+          subtitle: `扫描到数据中的特殊控制字节 ${val}！如果不处理，接收端会把它误认作帧控制符。准备在它前面插入 ESC！`,
+          activeStage: 'send',
+          sendArr: curArr.map(x => ({ ...x })), scanIdx: idx, framed: false, chanShow: false, rxPtr: -1, rxOut: []
+        });
+        curArr.splice(idx, 0, { v: 'ESC', stuffed: true });
+        steps.push({
+          tag: '插入转义字符 ESC',
+          subtitle: val === 'ESC'
+            ? '⭐ 核心考点：数据里出现了 ESC 本身，同样必须在它前面再加一个 ESC（变成 ESC ESC），给它戴上“免检通行证”！'
+            : `在 ${val} 前面动态插入转义字符 ESC（给假控制符戴上“免检通行证”）。`,
+          activeStage: 'send',
+          sendArr: curArr.map(x => ({ ...x })), scanIdx: idx + 1, framed: false, chanShow: false, rxPtr: -1, rxOut: []
+        });
+        idx += 2;
+      } else {
+        steps.push({
+          tag: '发送端扫描',
+          subtitle: `扫描到普通数据 ${val}，不是控制字符，直接放行。`,
+          activeStage: 'send',
+          sendArr: curArr.map(x => ({ ...x })), scanIdx: idx, framed: false, chanShow: false, rxPtr: -1, rxOut: []
+        });
+        idx += 1;
+      }
+    }
+  }
+
+  // 加首尾定界符
+  const framedArr = [{ v: 'SOH', isBound: true }, ...curArr.map(x => ({ ...x })), { v: 'EOT', isBound: true }];
+  steps.push({
+    tag: '加首尾定界符',
+    subtitle: '在整串数据的最前端加上帧开始符 SOH，最后端加上帧结束符 EOT，封装成完整帧！',
+    activeStage: 'send',
+    sendArr: framedArr.map(x => ({ ...x })), scanIdx: -1, framed: true, chanShow: false, rxPtr: -1, rxOut: []
+  });
+
+  // 信道传输
+  steps.push({
+    tag: '信道传输',
+    subtitle: '完整字节流通过物理信道传送至接收端，下面开始接收端逆向拆包。',
+    activeStage: 'chan',
+    sendArr: framedArr.map(x => ({ ...x })), scanIdx: -1, framed: true, chanShow: true, rxPtr: -1, rxOut: []
+  });
+
+  // 接收端逆向解析
+  const rxOut = [];
+  const removedSet = new Set();
+  for (let i = 0; i < framedArr.length; i++) {
+    const item = framedArr[i];
+    if (i === 0 && item.v === 'SOH') {
+      steps.push({
+        tag: '接收端 · 识别帧头',
+        subtitle: '接收端看到帧头 SOH → 正式开始接收本帧数据！',
+        activeStage: 'rx',
+        sendArr: framedArr, framed: true, chanShow: true, rxPtr: i, removed: new Set(removedSet), rxOut: [...rxOut]
+      });
+      continue;
+    }
+    if (item.v === 'ESC' && !noEsc) {
+      removedSet.add(i);
+      const nextVal = framedArr[i + 1]?.v;
+      rxOut.push(nextVal);
+      steps.push({
+        tag: '接收端 · 撕掉 ESC',
+        subtitle: `遇到转义字符 ESC！将其标灰删除（撕掉通行证），并把紧跟其后的 ${nextVal} 无条件作为普通数据收入还原区！`,
+        activeStage: 'rx',
+        sendArr: framedArr, framed: true, chanShow: true, rxPtr: i + 1, removed: new Set(removedSet), rxOut: [...rxOut]
+      });
+      i++; // 跳过已处理的下一个字节
+    } else if (item.v === 'EOT') {
+      const isPremature = i < framedArr.length - 1;
+      steps.push({
+        tag: isPremature ? '😱 提前截断灾难！' : '接收端 · 识别帧尾',
+        danger: isPremature,
+        subtitle: isPremature
+          ? '💥 完蛋了！因为没有 ESC 保护，接收端把数据区里的 EOT 误认成了帧结束符，立刻停止接收，后半段数据全部丢失！'
+          : '遇到前面没有 ESC 保护的 EOT → 识别为真正的帧结束符，停止接收！',
+        activeStage: 'rx',
+        sendArr: framedArr, framed: true, chanShow: true, rxPtr: i, removed: new Set(removedSet), rxOut: [...rxOut],
+        done: isPremature ? 'fail' : 'ok'
+      });
+      break;
+    } else {
+      rxOut.push(item.v);
+      steps.push({
+        tag: '接收端 · 收入数据',
+        subtitle: `收到普通字节 ${item.v}，直接存入数据还原区。`,
+        activeStage: 'rx',
+        sendArr: framedArr, framed: true, chanShow: true, rxPtr: i, removed: new Set(removedSet), rxOut: [...rxOut]
+      });
+    }
+  }
+
+  return { steps, orig };
+}
+
+/**
+ * ============================================================================
+ * 3. Tab 3 步骤生成器：零比特填充法 (5个1加0)
+ * ============================================================================
+ */
+function buildTab3Steps() {
+  const raw = state.t3BitStr.replace(/[^01]/g, '') || '011011111101111100';
+  const origBits = raw.split('');
+  const steps = [];
+
+  steps.push({
+    tag: '原始比特流',
+    subtitle: `准备发送原始比特流（共 ${origBits.length} 比特）。标志字段为 01111110（连续 6 个 1），发送端即将启动“逢五插零”扫描！`,
+    activeStage: 'send',
+    sendBits: origBits.map(b => ({ v: b })), scanIdx: -1, ones: 0, framed: false, chanShow: false, rxPtr: -1, rxOut: []
+  });
+
+  // 发送端逢五插零
+  let curBits = origBits.map(b => ({ v: b }));
+  let ones = 0;
+  let idx = 0;
+  for (let i = 0; i < origBits.length; i++) {
+    const b = origBits[i];
+    if (b === '1') ones++; else ones = 0;
+
+    steps.push({
+      tag: '发送端扫描',
+      subtitle: b === '1'
+        ? `扫描到 1 → 连续 1 计数器变为 ${ones} / 5。` + (ones === 5 ? ' 🚨 已满 5 个连续 1！准备强行插 0！' : '')
+        : `扫描到 0 → 连续 1 计数器清零 (0 / 5)。`,
+      activeStage: 'send',
+      sendBits: curBits.map(x => ({ ...x })), scanIdx: idx, ones, framed: false, chanShow: false, rxPtr: -1, rxOut: []
+    });
+
+    if (ones === 5) {
+      const nextOrigIsZero = origBits[i + 1] === '0';
+      curBits.splice(idx + 1, 0, { v: '0', stuffed: true });
+      ones = 0;
+      steps.push({
+        tag: '逢五插零！',
+        subtitle: nextOrigIsZero
+          ? '⭐ 408高频坑点：虽然第 6 位原本就是 0，但也必须强行插入一个绿色 0！否则接收端会把原本的真 0 误删掉！计数器归零。'
+          : '在连续 5 个 1 后面强行插入一个绿色 0，彻底打断连续 6 个 1 的可能！计数器归零。',
+        activeStage: 'send',
+        sendBits: curBits.map(x => ({ ...x })), scanIdx: idx + 1, ones: 0, framed: false, chanShow: false, rxPtr: -1, rxOut: []
+      });
+      idx += 2;
+    } else {
+      idx += 1;
+    }
+  }
+
+  // 封装首尾标志 01111110
+  const flag = '01111110'.split('').map(b => ({ v: b, isFlag: true }));
+  const framedBits = [...flag, ...curBits.map(x => ({ ...x })), ...flag];
+
+  steps.push({
+    tag: '加首尾标志 01111110',
+    subtitle: '在填充后的数据两端加上紫色帧定界标志 01111110（7EH）。此时数据区里绝不可能再出现连续 6 个 1！',
+    activeStage: 'send',
+    sendBits: framedBits, scanIdx: -1, ones: 0, framed: true, chanShow: false, rxPtr: -1, rxOut: []
+  });
+
+  steps.push({
+    tag: '信道传输',
+    subtitle: '完整比特帧经由物理信道发往接收端，接收端即将执行逆向“逢五删零”。',
+    activeStage: 'chan',
+    sendBits: framedBits, scanIdx: -1, ones: 0, framed: true, chanShow: true, rxPtr: -1, rxOut: []
+  });
+
+  // 接收端逢五删零
+  const rxOut = [];
+  const removed = new Set();
+  steps.push({
+    tag: '接收端 · 识别帧首',
+    subtitle: '接收端检测到开头标志 01111110 → 开始逐比特接收数据区！',
+    activeStage: 'rx',
+    sendBits: framedBits, framed: true, chanShow: true, rxPtr: 7, ones: 0, removed: new Set(), rxOut: []
+  });
+
+  let rxOnes = 0;
+  for (let i = 8; i < framedBits.length; i++) {
+    const b = framedBits[i].v;
+    if (b === '1') {
+      rxOnes++;
+      rxOut.push('1');
+      if (rxOnes === 5) {
+        const nextBit = framedBits[i + 1]?.v;
+        if (nextBit === '0') {
+          steps.push({
+            tag: '接收端 · 逢五偷看',
+            subtitle: '连续收到 5 个 1！偷看下一位是 0 → 判定为发送端塞入的填充位，准备将其删除！',
+            activeStage: 'rx',
+            sendBits: framedBits, framed: true, chanShow: true, rxPtr: i, lookIdx: i + 1, ones: 5, removed: new Set(removed), rxOut: [...rxOut]
+          });
+          removed.add(i + 1);
+          rxOnes = 0;
+          steps.push({
+            tag: '接收端 · 删除填充 0',
+            subtitle: '已将填充位 0 标红剔除，连续 1 计数器归零，继续向后扫描。',
+            activeStage: 'rx',
+            sendBits: framedBits, framed: true, chanShow: true, rxPtr: i + 1, ones: 0, removed: new Set(removed), rxOut: [...rxOut]
+          });
+          i++; // 跳过被删除的 0
+        } else if (nextBit === '1') {
+          // 遇到 6 个连续 1，这是帧尾标志！
+          // 撤回刚加入的属于帧尾标志的 5 个 1 和前面那个 0
+          rxOut.splice(rxOut.length - 6, 6);
+          steps.push({
+            tag: '接收端 · 识别帧尾！',
+            subtitle: '连续收到 5 个 1，偷看下一位竟然还是 1（且紧跟 0，构成 01111110）→ 判定为真正的帧结束标志！剔除帧尾，停止接收！',
+            activeStage: 'rx',
+            sendBits: framedBits, framed: true, chanShow: true, rxPtr: i + 1, ones: 5, removed: new Set(removed), rxOut: [...rxOut],
+            done: 'ok'
+          });
+          break;
+        }
+      } else {
+        steps.push({
+          tag: '接收端接收',
+          subtitle: `收到 1，存入还原区，连续 1 计数器 = ${rxOnes} / 5。`,
+          activeStage: 'rx',
+          sendBits: framedBits, framed: true, chanShow: true, rxPtr: i, ones: rxOnes, removed: new Set(removed), rxOut: [...rxOut]
+        });
+      }
+    } else {
+      rxOnes = 0;
+      rxOut.push('0');
+      steps.push({
+        tag: '接收端接收',
+        subtitle: '收到 0，存入还原区，连续 1 计数器清零 (0 / 5)。',
+        activeStage: 'rx',
+        sendBits: framedBits, framed: true, chanShow: true, rxPtr: i, ones: 0, removed: new Set(removed), rxOut: [...rxOut]
+      });
+    }
+  }
+
+  return { steps, origBits };
+}
+
+/**
+ * ============================================================================
+ * 4. Tab 4 步骤生成器：违规编码法（曼彻斯特编码）
+ * ============================================================================
+ */
+function buildTab4Steps() {
+  const bits = state.t4Bits;
+  const steps = [];
+
+  steps.push({
+    tag: '原始比特流',
+    subtitle: `准备发送数据比特流 [${bits.join(' ')}]。你可以点击上方蓝色比特按钮任意翻转 0/1 实时测试！`,
+    encodedCount: 0, showViolations: false, scanSlot: -1, decoded: []
+  });
+
+  for (let i = 0; i < bits.length; i++) {
+    const b = bits[i];
+    steps.push({
+      tag: `曼彻斯特编码 · 第 ${i + 1} 位`,
+      subtitle: b === 1
+        ? `对数据位 1 编码：码元前半周期高电平，中点发生【高 → 低】跳变！`
+        : `对数据位 0 编码：码元前半周期低电平，中点发生【低 → 高】跳变！`,
+      encodedCount: i + 1, showViolations: false, scanSlot: -1, decoded: []
+    });
+  }
+
+  steps.push({
+    tag: '添加违规帧定界符',
+    subtitle: '在波形最前端和最后端分别加上“违规码元”（高→高、低→低，码元中间不发生任何跳变）作为帧起始和帧结束定界符！无需任何数据填充！',
+    encodedCount: bits.length, showViolations: true, scanSlot: -1, decoded: []
+  });
+
+  // 接收端波形扫描：槽位 0,1 为前违规码；2..2+len-1 为数据；最后 2 槽为后违规码
+  steps.push({
+    tag: '接收端识别 · 帧开始',
+    subtitle: '绿色扫描线扫过前端两个码元：发现码元中间【没有电平跳变】（高-高、低-低）→ 触发违规编码识别：帧开始！',
+    encodedCount: bits.length, showViolations: true, scanSlot: 1, decoded: []
+  });
+
+  const dec = [];
+  for (let i = 0; i < bits.length; i++) {
+    const b = bits[i];
+    dec.push(b);
+    steps.push({
+      tag: `接收端解码 · 第 ${i + 1} 位`,
+      subtitle: b === 1
+        ? `扫描到码元中点【高 → 低】跳变 → 准确解出数据位 1！`
+        : `扫描到码元中点【低 → 高】跳变 → 准确解出数据位 0！`,
+      encodedCount: bits.length, showViolations: true, scanSlot: 2 + i, decoded: [...dec]
+    });
+  }
+
+  steps.push({
+    tag: '接收端识别 · 帧结束',
+    subtitle: '扫描线扫过后端无跳变违规区（高-高、低-低）→ 识别为帧结束！全程零填充，天然实现 100% 透明传输！',
+    encodedCount: bits.length, showViolations: true, scanSlot: 2 + bits.length + 1, decoded: [...dec],
+    done: 'ok'
+  });
+
+  return { steps, bits };
+}
+
+/**
+ * ============================================================================
+ * 5. 各 Tab 舞台渲染器
+ * ============================================================================
+ */
+let currentBuild = null;
+
+function renderToken(text, cls = '', extra = '', sub = '') {
+  return `<span class="token ${cls} ${extra}">${text}${sub ? `<span class="token-sub">${sub}</span>` : ''}</span>`;
+}
+
+function renderTab1(step) {
+  const { stream, chanStream, f1, f2, f3 } = currentBuild;
+  const stage = document.getElementById('anim-stage');
+
+  // 工具栏
+  document.getElementById('tab-toolbar').innerHTML = `
+    <div class="toolbar-group">
+      <span style="font-size:12.5px; color:var(--text-sub); font-weight:600;">示例：3个连续帧（计数字节本身算入长度）</span>
+    </div>
+    <div class="toolbar-group">
+      <button class="pill-btn danger-toggle ${state.t1ErrorMode ? 'on' : ''}" id="btn-t1-err">
+        ⚡ 模拟致命缺陷：第1帧首部 5 误码变成 7 ${state.t1ErrorMode ? '（已开启）' : ''}
+      </button>
+    </div>
+  `;
+  document.getElementById('btn-t1-err').onclick = () => {
+    state.t1ErrorMode = !state.t1ErrorMode;
+    rebuildAndReset();
+  };
+
+  // 发送端
+  const sendHtml = !step.sendEnc
+    ? `
+      <span class="frame-group"><span class="frame-label">帧1(4B)</span>${f1.map(x => renderToken(x, 't-f1')).join('')}</span>
+      <span class="frame-group"><span class="frame-label">帧2(4B)</span>${f2.map(x => renderToken(x, 't-f2')).join('')}</span>
+      <span class="frame-group"><span class="frame-label">帧3(3B)</span>${f3.map(x => renderToken(x, 't-f3')).join('')}</span>
+    `
+    : `
+      <span class="frame-group"><span class="frame-label">帧1(总长5)</span>${renderToken('5', 't-header', '', '计数')}${f1.map(x => renderToken(x, 't-f1')).join('')}</span>
+      <span class="frame-group"><span class="frame-label">帧2(总长5)</span>${renderToken('5', 't-header', '', '计数')}${f2.map(x => renderToken(x, 't-f2')).join('')}</span>
+      <span class="frame-group"><span class="frame-label">帧3(总长4)</span>${renderToken('4', 't-header', '', '计数')}${f3.map(x => renderToken(x, 't-f3')).join('')}</span>
+    `;
+
+  // 信道
+  const chanHtml = step.chanShow
+    ? chanStream.map((it, idx) => {
+        let cls = it.isErr ? 't-error' : (it.isH ? 't-header' : `t-f${it.f}`);
+        let extra = idx === step.rxPtr ? 'scanning' : '';
+        return renderToken(it.v, cls, extra, it.isErr ? '误码!' : (it.isH ? '计数' : ''));
+      }).join('')
+    : '<span style="color:var(--text-muted);font-size:13px;">等待发送端输出连续字节流...</span>';
+
+  // 接收端
+  const rxHtml = step.rxFrames.length
+    ? step.rxFrames.map(fr => `
+        <span class="frame-group ${fr.ok ? 'ok' : 'err'}">
+          <span class="frame-label">${fr.label}</span>
+          ${fr.items.map(it => renderToken(it.v, it.isErr ? 't-error' : (it.isH ? 't-header' : `t-f${it.f}`))).join('')}
+        </span>
+      `).join('')
+    : '<span style="color:var(--text-muted);font-size:13px;">等待接收端按首部计数值切分帧...</span>';
+
+  const verifyHtml = step.done === 'ok'
+    ? `<div class="verify-banner success"><span>✅ 3 个帧边界切分完全准确，透明传输成功！</span></div>`
+    : (step.done === 'fail'
+      ? `<div class="verify-banner fail"><span>💥 连锁崩溃！首部 1 字节误码导致后续所有帧全线失步，无法重新同步！</span></div>`
+      : '');
+
+  stage.innerHTML = `
+    <div class="stage-pipeline">
+      <div class="stage-row ${step.activeStage === 'send' ? 'active-stage' : ''}">
+        <div class="stage-header"><span>📤 1. 发送端封装（只加首部计数，无帧尾）</span><span class="stage-badge">Sender</span></div>
+        <div class="tokens-row">${sendHtml}</div>
+      </div>
+      <div class="stage-row ${step.activeStage === 'chan' ? 'active-stage' : ''}">
+        <div class="stage-header"><span>〰️ 2. 物理信道连续字节流</span><span class="stage-badge">Channel</span></div>
+        <div class="tokens-row">${chanHtml}</div>
+      </div>
+      <div class="stage-row ${step.activeStage === 'rx' ? 'active-stage' : ''}">
+        <div class="stage-header"><span>📥 3. 接收端按计数切分还原</span><span class="stage-badge">Receiver</span></div>
+        <div class="tokens-row">${rxHtml}</div>
+        ${verifyHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderTab2(step) {
+  const { orig } = currentBuild;
+  const stage = document.getElementById('anim-stage');
+
+  document.getElementById('tab-toolbar').innerHTML = `
+    <div class="toolbar-group">
+      ${T2_PRESETS.map((p, i) => `
+        <button class="pill-btn ${state.t2PresetIdx === i ? 'active' : ''}" data-p2="${i}">${p.name}</button>
+      `).join('')}
+    </div>
+    <div class="toolbar-group">
+      <button class="pill-btn danger-toggle ${state.t2NoEscapeMode ? 'on' : ''}" id="btn-t2-noesc">
+        😱 对照实验：若不填充 ESC 会怎样？ ${state.t2NoEscapeMode ? '（已开启）' : ''}
+      </button>
+    </div>
+  `;
+  document.querySelectorAll('[data-p2]').forEach(btn => {
+    btn.onclick = () => {
+      state.t2PresetIdx = Number(btn.dataset.p2);
+      rebuildAndReset();
+    };
+  });
+  document.getElementById('btn-t2-noesc').onclick = () => {
+    state.t2NoEscapeMode = !state.t2NoEscapeMode;
+    rebuildAndReset();
+  };
+
+  const tokenCls = (it) => {
+    if (it.v === 'SOH') return 't-soh';
+    if (it.v === 'EOT') return 't-eot';
+    if (it.v === 'ESC') return it.stuffed ? 't-stuffed' : 't-esc';
+    return 't-data';
+  };
+
+  const sendHtml = step.sendArr.map((it, idx) =>
+    renderToken(it.v, tokenCls(it), idx === step.scanIdx ? 'scanning' : '', it.stuffed ? '+填充' : (it.isBound ? '定界' : ''))
+  ).join('');
+
+  const chanHtml = step.chanShow
+    ? step.sendArr.map((it, idx) => {
+        const isRem = step.removed && step.removed.has(idx);
+        const cls = isRem ? 't-removed' : tokenCls(it);
+        const extra = idx === step.rxPtr ? 'scanning' : '';
+        return renderToken(it.v, cls, extra, isRem ? '已删' : '');
+      }).join('')
+    : '<span style="color:var(--text-muted);font-size:13px;">等待发送端完成转义填充与首尾封装...</span>';
+
+  const rxHtml = step.rxOut.length
+    ? step.rxOut.map(v => renderToken(v, v === 'SOH' ? 't-soh' : v === 'EOT' ? 't-eot' : v === 'ESC' ? 't-esc' : 't-data')).join('')
+    : '<span style="color:var(--text-muted);font-size:13px;">接收端数据还原区（空）</span>';
+
+  const verifyHtml = step.done === 'ok'
+    ? `<div class="verify-banner success"><span>✅ 透明传输成功！还原数据 [${step.rxOut.join(', ')}] 与原始数据 100% 一致！</span></div>`
+    : (step.done === 'fail'
+      ? `<div class="verify-banner fail"><span>💥 传输失败！未填充 ESC 导致帧提前截断，仅收到 [${step.rxOut.join(', ')}]，丢失了后半段数据！</span></div>`
+      : '');
+
+  stage.innerHTML = `
+    <div class="stage-pipeline">
+      <div class="stage-row ${step.activeStage === 'send' ? 'active-stage' : ''}">
+        <div class="stage-header"><span>📤 1. 发送端扫描填充 ESC &amp; 加首尾定界符</span><span class="stage-badge">SOH蓝 / EOT红 / ESC橙</span></div>
+        <div class="tokens-row">${sendHtml}</div>
+      </div>
+      <div class="stage-row ${step.activeStage === 'chan' ? 'active-stage' : ''}">
+        <div class="stage-header"><span>〰️ 2. 物理信道传输 &amp; 接收端扫描拆包</span><span class="stage-badge">Channel</span></div>
+        <div class="tokens-row">${chanHtml}</div>
+      </div>
+      <div class="stage-row ${step.activeStage === 'rx' ? 'active-stage' : ''}">
+        <div class="stage-header"><span>📥 3. 接收端还原区（原始数据：[${orig.join(', ')}]）</span><span class="stage-badge">Receiver</span></div>
+        <div class="tokens-row">${rxHtml}</div>
+        ${verifyHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderTab3(step) {
+  const { origBits } = currentBuild;
+  const stage = document.getElementById('anim-stage');
+
+  document.getElementById('tab-toolbar').innerHTML = `
+    <div class="toolbar-group">
+      ${T3_PRESETS.map(p => `
+        <button class="pill-btn ${state.t3BitStr === p.val ? 'active' : ''}" data-p3="${p.val}">${p.name}</button>
+      `).join('')}
+      <div class="bit-input-wrap">
+        <input class="bit-input" id="t3-custom-input" value="${state.t3BitStr}" placeholder="输入自定义01串" maxlength="28" />
+        <button class="pill-btn active" id="t3-apply-btn">应用</button>
+      </div>
+    </div>
+    <div class="counter-dashboard">
+      <span>连续 1 计数器：${step.ones} / 5</span>
+      <div class="counter-dots">
+        ${[1,2,3,4,5].map(n => `<span class="c-dot ${step.ones >= n ? (step.ones === 5 ? 'full' : 'on') : ''}"></span>`).join('')}
+      </div>
+    </div>
+  `;
+  document.querySelectorAll('[data-p3]').forEach(btn => {
+    btn.onclick = () => {
+      state.t3BitStr = btn.dataset.p3;
+      rebuildAndReset();
+    };
+  });
+  document.getElementById('t3-apply-btn').onclick = () => {
+    const val = document.getElementById('t3-custom-input').value.replace(/[^01]/g, '');
+    if (val.length >= 2) {
+      state.t3BitStr = val;
+      rebuildAndReset();
+    }
+  };
+
+  const bitCls = (it) => it.isFlag ? 't-flag' : (it.stuffed ? 't-stuffed' : 't-data');
+
+  const sendHtml = step.sendBits.map((it, idx) =>
+    renderToken(it.v, 'bit ' + bitCls(it), idx === step.scanIdx ? 'scanning' : '')
+  ).join('');
+
+  const chanHtml = step.chanShow
+    ? step.sendBits.map((it, idx) => {
+        const isRem = step.removed && step.removed.has(idx);
+        const cls = 'bit ' + (isRem ? 't-removed' : bitCls(it));
+        const extra = idx === step.rxPtr ? 'scanning' : (idx === step.lookIdx ? 'lookahead' : '');
+        return renderToken(it.v, cls, extra);
+      }).join('')
+    : '<span style="color:var(--text-muted);font-size:13px;">等待发送端完成“逢五插零”并加上 01111110 首尾标志...</span>';
+
+  const rxHtml = step.rxOut.length
+    ? step.rxOut.map(b => renderToken(b, 'bit t-data')).join('')
+    : '<span style="color:var(--text-muted);font-size:13px;">接收端比特还原区（空）</span>';
+
+  const verifyHtml = step.done === 'ok'
+    ? `<div class="verify-banner success"><span>✅ 透明传输成功！还原比特流与原始数据（${origBits.join('')}）100% 一致！</span><span>典型应用：HDLC / 同步 PPP</span></div>`
+    : '';
+
+  stage.innerHTML = `
+    <div class="stage-pipeline">
+      <div class="stage-row ${step.activeStage === 'send' ? 'active-stage' : ''}">
+        <div class="stage-header"><span>📤 1. 发送端“逢五插零” &amp; 加 01111110 标志</span><span class="stage-badge">绿色=插入的0 · 紫色=定界标志</span></div>
+        <div class="tokens-row">${sendHtml}</div>
+      </div>
+      <div class="stage-row ${step.activeStage === 'chan' ? 'active-stage' : ''}">
+        <div class="stage-header"><span>〰️ 2. 物理信道比特流 &amp; 接收端“逢五删零”</span><span class="stage-badge">虚线框=偷看下一位</span></div>
+        <div class="tokens-row">${chanHtml}</div>
+      </div>
+      <div class="stage-row ${step.activeStage === 'rx' ? 'active-stage' : ''}">
+        <div class="stage-header"><span>📥 3. 接收端还原区（原始：${origBits.join('')}）</span><span class="stage-badge">Receiver</span></div>
+        <div class="tokens-row">${rxHtml}</div>
+        ${verifyHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderTab4(step) {
+  const { bits } = currentBuild;
+  const stage = document.getElementById('anim-stage');
+
+  document.getElementById('tab-toolbar').innerHTML = `
+    <div class="toolbar-group">
+      <span style="font-size:13px; font-weight:700; color:var(--text-sub);">点击翻转数据位（实时重绘波形）：</span>
+      ${bits.map((b, i) => `<button class="flip-bit-btn" data-flip="${i}">${b}</button>`).join('')}
+    </div>
+    <div class="toolbar-group">
+      <span style="font-size:12px; color:var(--magenta); font-weight:700; background:var(--magenta-light); padding:5px 10px; border-radius:8px; border:1px solid var(--magenta-border);">
+        ✨ 核心优势：无需任何填充，天然透明传输（IEEE 802.3 以太网）
+      </span>
+    </div>
+  `;
+  document.querySelectorAll('[data-flip]').forEach(btn => {
+    btn.onclick = () => {
+      const i = Number(btn.dataset.flip);
+      state.t4Bits[i] = state.t4Bits[i] === 1 ? 0 : 1;
+      rebuildAndReset();
+    };
+  });
+
+  // 构建 SVG 波形
+  // 总共槽位：2个前违规码 + bits.length 个数据码元 + 2个后违规码
+  const totalSlots = bits.length + 4;
+  const slotW = 86;
+  const padL = 44;
+  const svgW = padL + totalSlots * slotW + 24;
+  const yH = 54, yL = 126, yM = 90;
+
+  // 生成每个槽位的电平 [前半, 后半]
+  const slots = [];
+  // 前违规码
+  slots.push({ type: 'viol', label: '高-高', levels: [yH, yH], visible: step.showViolations });
+  slots.push({ type: 'viol', label: '低-低', levels: [yL, yL], visible: step.showViolations });
+  // 数据码元
+  bits.forEach((b, i) => {
+    slots.push({
+      type: 'data',
+      bit: b,
+      label: b === 1 ? '1 (高→低)' : '0 (低→高)',
+      levels: b === 1 ? [yH, yL] : [yL, yH],
+      visible: i < step.encodedCount
+    });
+  });
+  // 后违规码
+  slots.push({ type: 'viol', label: '高-高', levels: [yH, yH], visible: step.showViolations });
+  slots.push({ type: 'viol', label: '低-低', levels: [yL, yL], visible: step.showViolations });
+
+  let bgRects = '';
+  let gridLines = '';
+  let wavePaths = '';
+  let labelsSvg = '';
+
+  let prevY = null;
+  slots.forEach((s, idx) => {
+    const x0 = padL + idx * slotW;
+    const xm = x0 + slotW / 2;
+    const x1 = x0 + slotW;
+
+    // 违规区高亮背景
+    if (s.type === 'viol' && s.visible) {
+      bgRects += `<rect x="${x0}" y="30" width="${slotW}" height="122" fill="#fdf2f8" stroke="#fbcfe8" stroke-dasharray="4 3" />`;
+    }
+    // 周期虚线
+    gridLines += `<line x1="${x0}" y1="30" x2="${x0}" y2="152" stroke="#cbd5e1" stroke-dasharray="4 3" />`;
+    // 码元中点虚线
+    gridLines += `<line x1="${xm}" y1="42" x2="${xm}" y2="140" stroke="#e2e8f0" stroke-dasharray="2 3" />`;
+
+    if (s.visible) {
+      const [l1, l2] = s.levels;
+      const strokeColor = s.type === 'viol' ? '#be185d' : '#2563eb';
+      let d = '';
+      if (prevY !== null && prevY !== l1) {
+        d += `M ${x0} ${prevY} L ${x0} ${l1} `;
+      } else {
+        d += `M ${x0} ${l1} `;
+      }
+      d += `L ${xm} ${l1} L ${xm} ${l2} L ${x1} ${l2}`;
+      wavePaths += `<path d="${d}" fill="none" stroke="${strokeColor}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />`;
+
+      // 数据码元中点跳变箭头
+      if (s.type === 'data') {
+        const arrow = s.bit === 1 ? '▼' : '▲';
+        wavePaths += `<text x="${xm}" y="${yM + 4}" text-anchor="middle" font-size="11" fill="#2563eb" font-weight="bold">${arrow}</text>`;
+      } else {
+        wavePaths += `<text x="${xm}" y="${l1 === yH ? yH - 8 : yL + 14}" text-anchor="middle" font-size="10" fill="#be185d" font-weight="bold">无跳变</text>`;
+      }
+
+      labelsSvg += `<text x="${xm}" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="${strokeColor}" font-family="monospace">${s.label}</text>`;
+      prevY = l2;
+    } else {
+      prevY = null;
+    }
+  });
+  gridLines += `<line x1="${padL + totalSlots * slotW}" y1="30" x2="${padL + totalSlots * slotW}" y2="152" stroke="#cbd5e1" stroke-dasharray="4 3" />`;
+
+  // 接收端绿色扫描线
+  let scanLineSvg = '';
+  if (step.scanSlot >= 0) {
+    const sx = padL + step.scanSlot * slotW + slotW / 2;
+    scanLineSvg = `
+      <line x1="${sx}" y1="26" x2="${sx}" y2="160" stroke="#059669" stroke-width="3" />
+      <circle cx="${sx}" cy="26" r="5" fill="#059669" />
+    `;
+  }
+
+  const verifyHtml = step.done === 'ok'
+    ? `<div class="verify-banner success"><span>✅ 解码完成！还原比特流 [${step.decoded.join(' ')}] 与原始数据 100% 一致，全程零填充！</span></div>`
+    : '';
+
+  stage.innerHTML = `
+    <div class="legend-grid">
+      <div class="legend-item"><strong style="color:#2563eb;">有效数据位 1</strong>码元中点 <b>高电平 → 低电平</b> 跳变</div>
+      <div class="legend-item"><strong style="color:#2563eb;">有效数据位 0</strong>码元中点 <b>低电平 → 高电平</b> 跳变</div>
+      <div class="legend-item" style="background:#fdf2f8;border-color:#fbcfe8;"><strong style="color:#be185d;">违规码元（定界符）</strong>码元中点 <b>不发生跳变</b>（高-高 / 低-低）</div>
+    </div>
+    <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+      注：曼彻斯特编码只要码元中间必有跳变即可，高→低 / 低→高定义可互换，核心在于<strong>不跳变即违规</strong>。
+    </p>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 ${svgW} 170" width="100%" style="min-width:680px; height:auto; display:block;">
+        <text x="8" y="${yH + 4}" font-size="11" font-weight="700" fill="#64748b">高(+)</text>
+        <text x="8" y="${yL + 4}" font-size="11" font-weight="700" fill="#64748b">低(-)</text>
+        <line x1="${padL}" y1="${yM}" x2="${svgW - 16}" y2="${yM}" stroke="#e2e8f0" stroke-width="1" />
+        ${bgRects}
+        ${gridLines}
+        ${labelsSvg}
+        ${wavePaths}
+        ${scanLineSvg}
+      </svg>
+    </div>
+    <div class="stage-row" style="margin-top:14px;">
+      <div class="stage-header"><span>📥 接收端波形解码输出</span><span class="stage-badge">Receiver</span></div>
+      <div class="tokens-row">
+        ${step.decoded.length ? step.decoded.map(b => renderToken(b, 'bit t-stuffed')).join('') : '<span style="color:var(--text-muted);font-size:13px;">等待绿色扫描线扫过数据区进行解码...</span>'}
+      </div>
+      ${verifyHtml}
+    </div>
+  `;
+}
+
+/**
+ * ============================================================================
+ * 6. 统一渲染与控制逻辑
+ * ============================================================================
+ */
+function renderInfoCards(tab) {
+  const list = INFO_CONTENT[tab] || [];
+  document.getElementById('info-cards').innerHTML = list.map(c => `
+    <div class="info-card">
+      <h3>${c.title}</h3>
+      <ul>${c.items.map(i => `<li>${i}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+}
+
+function renderCurrentStep() {
+  const step = state.steps[state.stepIdx];
+  if (!step) return;
+
+  // 字幕框
+  const box = document.getElementById('subtitle-box');
+  box.className = 'subtitle-box' + (step.danger ? ' danger-mode' : '');
+  document.getElementById('subtitle-tag').textContent = step.tag;
+  document.getElementById('subtitle-text').textContent = step.subtitle;
+
+  // 舞台
+  if (state.activeTab === 'tab1') renderTab1(step);
+  else if (state.activeTab === 'tab2') renderTab2(step);
+  else if (state.activeTab === 'tab3') renderTab3(step);
+  else if (state.activeTab === 'tab4') renderTab4(step);
+
+  // 控制栏进度
+  const total = state.steps.length;
+  const pct = total > 1 ? (state.stepIdx / (total - 1)) * 100 : 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('step-counter').textContent = `Step ${state.stepIdx + 1} / ${total}`;
+  document.getElementById('btn-prev').disabled = state.stepIdx === 0;
+  document.getElementById('btn-next').disabled = state.stepIdx === total - 1;
+}
+
+function stopPlay() {
+  state.isPlaying = false;
+  if (state.timer) {
+    clearInterval(state.timer);
+    state.timer = null;
+  }
+  document.getElementById('btn-play').textContent = '▶ 播放';
+}
+
+function startPlay() {
+  if (state.stepIdx >= state.steps.length - 1) {
+    state.stepIdx = 0;
+    renderCurrentStep();
+  }
+  state.isPlaying = true;
+  document.getElementById('btn-play').textContent = '⏸ 暂停';
+  const intervalMs = Math.round(1350 / state.speed);
+  state.timer = setInterval(() => {
+    if (state.stepIdx < state.steps.length - 1) {
+      state.stepIdx++;
+      renderCurrentStep();
+    } else {
+      stopPlay();
+    }
+  }, intervalMs);
+}
+
+function rebuildAndReset() {
+  stopPlay();
+  if (state.activeTab === 'tab1') currentBuild = buildTab1Steps();
+  else if (state.activeTab === 'tab2') currentBuild = buildTab2Steps();
+  else if (state.activeTab === 'tab3') currentBuild = buildTab3Steps();
+  else if (state.activeTab === 'tab4') currentBuild = buildTab4Steps();
+
+  state.steps = currentBuild ? currentBuild.steps : [];
+  state.stepIdx = 0;
+  renderCurrentStep();
+}
+
+function switchTab(tabId) {
+  stopPlay();
+  state.activeTab = tabId;
+
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tabId);
+  });
+
+  const isCompare = tabId === 'tab5';
+  document.getElementById('anim-view').classList.toggle('hidden', isCompare);
+  document.getElementById('control-bar').classList.toggle('hidden', isCompare);
+  document.getElementById('compare-view').classList.toggle('hidden', !isCompare);
+
+  if (!isCompare) {
+    renderInfoCards(tabId);
+    rebuildAndReset();
+  }
+}
+
+// 绑定事件
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+document.getElementById('btn-play').addEventListener('click', () => {
+  if (state.isPlaying) stopPlay(); else startPlay();
+});
+document.getElementById('btn-prev').addEventListener('click', () => {
+  stopPlay();
+  if (state.stepIdx > 0) { state.stepIdx--; renderCurrentStep(); }
+});
+document.getElementById('btn-next').addEventListener('click', () => {
+  stopPlay();
+  if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; renderCurrentStep(); }
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  stopPlay();
+  state.stepIdx = 0;
+  renderCurrentStep();
+});
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.speed = parseFloat(btn.dataset.speed);
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (state.isPlaying) { stopPlay(); startPlay(); }
+  });
+});
+
+// 初始化启动
+window.onload = () => switchTab('tab1');
+</script>
+</body>
+</html>

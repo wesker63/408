@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数据链路层差错控制（位错）：底层原理与全流程动画精讲</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-bd: #bfdbfe;
+
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-bd: #fde68a;
+
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --purple-bd: #ddd6fe;
+
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-bd: #fecaca;
+
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-bd: #a7f3d0;
+
+      --mono: "JetBrains Mono", "Fira Code", Consolas, "SFMono-Regular", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --radius: 14px;
+      --shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding-bottom: 108px;
+    }
+
+    /* 顶部导航 */
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .header-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 18px 10px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      color: #fff;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+      flex-shrink: 0;
+    }
+    h1 { font-size: 1.15rem; font-weight: 800; color: var(--text-main); }
+    .legend-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .lp {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .lp i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .lp-b { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bd); }
+    .lp-b i { background: var(--blue); }
+    .lp-a { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+    .lp-a i { background: var(--amber); }
+    .lp-p { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-bd); }
+    .lp-p i { background: var(--purple); }
+    .lp-r { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+    .lp-r i { background: var(--red); }
+    .lp-g { background: var(--green-bg); color: var(--green); border-color: var(--green-bd); }
+    .lp-g i { background: var(--green); }
+
+    .tabs-nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .tabs-nav::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      border: 1px solid transparent;
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s;
+    }
+    .tab-btn:hover { background: #e2e8f0; color: var(--text-main); }
+    .tab-btn.active {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    main {
+      max-width: 1220px;
+      margin: 18px auto 0;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 顶部核心原理速览条 */
+    .quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: linear-gradient(to right, var(--blue-bg), #ffffff);
+      border: 1px solid var(--blue-bd);
+      border-left: 5px solid var(--blue);
+      margin-bottom: 14px;
+      font-size: 13.5px;
+    }
+    .quick-bar strong { color: var(--blue); }
+
+    /* 控制台按钮 */
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover:not(:disabled) { background: #e2e8f0; color: var(--text-main); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn.b-ok { background: var(--green-bg); color: var(--green); border-color: var(--green-bd); }
+    .btn.b-ok:hover, .btn.b-ok.active { background: var(--green); color: #fff; border-color: var(--green); }
+    .btn.b-err { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+    .btn.b-err:hover, .btn.b-err.active { background: var(--red); color: #fff; border-color: var(--red); }
+    .btn.b-purp { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-bd); }
+    .btn.b-purp:hover, .btn.b-purp.active { background: var(--purple); color: #fff; border-color: var(--purple); }
+
+    /* 比特块 */
+    .bits-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .bit-cell {
+      font-family: var(--mono);
+      width: 42px;
+      height: 48px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #fff;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 800;
+      position: relative;
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      user-select: none;
+    }
+    .bit-cell.click { cursor: pointer; }
+    .bit-cell.click:hover { transform: translateY(-3px); box-shadow: 0 5px 12px rgba(15, 23, 42, 0.1); }
+    .bit-cell .sub { font-size: 9.5px; font-weight: 700; line-height: 1; margin-top: 2px; opacity: 0.85; }
+    .bit-cell.c-info { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+    .bit-cell.c-check { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+    .bit-cell.c-p0 { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); }
+    .bit-cell.c-zero { background: #f1f5f9; border-color: #94a3b8; color: #64748b; border-style: dashed; }
+    .bit-cell.c-err { background: var(--red-bg); border-color: var(--red); color: var(--red); animation: pulseErr 0.9s infinite; }
+    .bit-cell.c-ok { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .bit-cell.c-hi { transform: translateY(-4px) scale(1.08); outline: 3px solid var(--blue); outline-offset: 2px; z-index: 4; }
+
+    @keyframes pulseErr {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+      50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+    }
+
+    /* 双轨同步解说面板 */
+    .dual-narration {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 820px) { .dual-narration { grid-template-columns: 1fr; } }
+    .nar-left {
+      border-radius: 12px;
+      padding: 14px 16px;
+      border: 1.5px solid var(--blue-bd);
+      background: var(--blue-bg);
+    }
+    .nar-left.tone-ok { border-color: var(--green-bd); background: var(--green-bg); }
+    .nar-left.tone-err { border-color: var(--red-bd); background: var(--red-bg); }
+    .nar-left.tone-warn { border-color: var(--amber-bd); background: var(--amber-bg); }
+    .nar-tag {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--blue);
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .nar-left.tone-ok .nar-tag { background: var(--green); }
+    .nar-left.tone-err .nar-tag { background: var(--red); }
+    .nar-left.tone-warn .nar-tag { background: var(--amber); }
+    .nar-text { font-size: 14px; font-weight: 500; color: var(--text-main); }
+
+    .nar-right {
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      overflow-x: auto;
+    }
+    .nar-right .math-title {
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .m-hl { color: #38bdf8; font-weight: 800; }
+    .m-ok { color: #34d399; font-weight: 800; }
+    .m-err { color: #f87171; font-weight: 800; }
+    .m-warn { color: #fbbf24; font-weight: 800; }
+
+    /* CRC 竖式长除法黑板 */
+    .mod2-board {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-family: var(--mono);
+      font-size: 14.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .mod2-board .hi-line {
+      background: rgba(56, 189, 248, 0.16);
+      display: inline-block;
+      border-radius: 4px;
+      padding: 0 4px;
+    }
+
+    /* 鸽巢映射网格 */
+    .pigeon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .pigeon-card {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      text-align: center;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pigeon-card:hover { border-color: var(--blue); background: var(--blue-bg); }
+    .pigeon-card.p-hit { border-color: var(--green); background: var(--green-bg); box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2); }
+    .pigeon-card.p-col { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+
+    /* 海明码双栏与表格 */
+    .ham-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .ham-grid { grid-template-columns: 1fr; } }
+    .coord-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: center;
+    }
+    .coord-table th, .coord-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+    }
+    .coord-table th { background: #f1f5f9; font-weight: 800; }
+    .coord-table .is-p-col { background: var(--amber-bg); font-weight: 800; color: #b45309; }
+
+    .p0-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+    .p0-table th, .p0-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .p0-table th { background: #f1f5f9; }
+    .p0-table tr.active-row { background: var(--purple-bg); font-weight: 800; outline: 2px solid var(--purple); }
+
+    .venn-circle { transition: all 0.3s; }
+    .venn-fail { animation: vennPulse 0.8s infinite alternate; }
+    @keyframes vennPulse {
+      from { fill: rgba(220, 38, 38, 0.08); stroke-width: 3; }
+      to { fill: rgba(220, 38, 38, 0.24); stroke-width: 4.5; }
+    }
+
+    /* Tab 4 对比表与避坑卡 */
+    .table-wrap { overflow-x: auto; }
+    table.cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 740px;
+    }
+    table.cmp-table th, table.cmp-table td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.cmp-table th { background: #f1f5f9; font-weight: 800; }
+    table.cmp-table tr:nth-child(even) td { background: #fafcff; }
+    .pitfall-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .pitfall-card {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-bd);
+      border-left: 4px solid var(--amber);
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-size: 13px;
+    }
+    .pitfall-card h4 { color: #92400e; font-size: 13.5px; margin-bottom: 5px; }
+
+    /* 底部全局悬浮控制栏 */
+    .floating-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1180px, calc(100% - 24px));
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.16);
+      padding: 10px 16px;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dock-btns { display: flex; align-items: center; gap: 6px; }
+    .d-btn {
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .d-btn:hover:not(:disabled) { background: var(--bg-subtle); }
+    .d-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .d-btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); min-width: 88px; }
+    .d-btn.primary:hover { background: #1d4ed8; }
+
+    .dock-prog {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dock-prog-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .dock-track {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .dock-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--purple));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .speed-box {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .sp-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .sp-btn.active { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    code {
+      font-family: var(--mono);
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.92em;
+      font-weight: 700;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航栏 -->
+  <header>
+    <div class="header-inner">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-icon">ECC</div>
+          <h1>数据链路层差错控制（位错）：底层原理与全流程动画精讲</h1>
+        </div>
+        <div class="legend-pills">
+          <span class="lp lp-b"><i></i>信息位</span>
+          <span class="lp lp-a"><i></i>校验位</span>
+          <span class="lp lp-p"><i></i>全校验位 P<sub>0</sub></span>
+          <span class="lp lp-r"><i></i>干扰/出错位</span>
+          <span class="lp lp-g"><i></i>校验通过/已纠</span>
+        </div>
+      </div>
+      <nav class="tabs-nav" id="tabs-nav">
+        <button class="tab-btn active" data-tab="t1">1. 奇偶校验（异或链 + 码距直觉）</button>
+        <button class="tab-btn" data-tab="t2">2. 循环冗余校验码 CRC（模2长除 + 鸽巢原理）</button>
+        <button class="tab-btn" data-tab="t3">3. 海明码（二进制分组 + 维恩图 + P0双错）</button>
+        <button class="tab-btn" data-tab="t4">4. 底层统一原理（码距 d 实验室 &amp; 408避坑）</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 主交互动画容器 (Tab 1 ~ Tab 3) -->
+    <section id="anim-container"></section>
+
+    <!-- Tab 4：底层统一原理（码距实验室 + 全景对比 + 避坑） -->
+    <section id="tab4-container" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>📐 交互式海明码距 d 几何实验室（一图打通所有检错与纠错的底层本质）</span>
+          <span class="lp lp-p" id="d-typical-badge">d = 3：基础海明码</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-bottom:14px;">
+          <div style="flex:1; min-width:240px;">
+            <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:800; margin-bottom:4px;">
+              <span>拖动调节最小码距 d：</span>
+              <span id="d-val-txt" style="color:var(--blue); font-size:16px;">d = 3</span>
+            </div>
+            <input type="range" id="d-slider" min="1" max="5" value="3" style="width:100%; accent-color:var(--blue); cursor:pointer;" />
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <div style="padding:8px 14px; border-radius:10px; background:var(--blue-bg); border:1px solid var(--blue-bd); font-size:13px;">
+              最大检错位数 <code>e = d - 1 = <span id="d-e-val">2</span></code>
+            </div>
+            <div style="padding:8px 14px; border-radius:10px; background:var(--green-bg); border:1px solid var(--green-bd); font-size:13px;">
+              最大纠错位数 <code>t = ⌊(d-1)/2⌋ = <span id="d-t-val">1</span></code>
+            </div>
+          </div>
+        </div>
+        <div style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:12px; padding:12px; overflow-x:auto;">
+          <svg id="dist-svg" viewBox="0 0 760 170" width="100%" style="min-width:560px; display:block; height:auto;"></svg>
+        </div>
+        <p id="d-explain" style="margin-top:10px; font-size:13.5px; color:var(--text-sub);"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 三大差错控制编码全景对比表</div>
+        <div class="table-wrap">
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th style="width:125px;">编码方式</th>
+                <th>核心原理</th>
+                <th>校验位开销</th>
+                <th>检错能力</th>
+                <th>纠错能力</th>
+                <th>典型应用与 408 必记公式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>奇偶校验</strong></td>
+                <td>统计 <code>1</code> 的奇偶性（偶校验全员异或：0对1错）</td>
+                <td>固定 1 bit（最低）</td>
+                <td>仅检奇数位错（偶数位漏检）</td>
+                <td><strong>不可纠错</strong>（d=2）</td>
+                <td>串口/内存简单校验；检错不纠错</td>
+              </tr>
+              <tr>
+                <td><strong>循环冗余校验码 (CRC)</strong></td>
+                <td>信息位左移 R 位后做<strong>模 2 长除法</strong>，余数为 FCS</td>
+                <td>R = G(x) 最高次（较低）</td>
+                <td>极强（可检所有单/双/奇数错及 ≤R 位突发错）</td>
+                <td>仅当 <code>2<sup>R</sup>-1 ≥ R+K</code> 时理论可纠 1 位错</td>
+                <td>以太网 / HDLC / PPP；链路层实际只检错，错帧丢弃</td>
+              </tr>
+              <tr>
+                <td><strong>海明码 (Hamming)</strong></td>
+                <td>按二进制位权<strong>分组偶校验</strong>，指错字 <code>S</code> 直接指认出错位</td>
+                <td><code>2<sup>k</sup>-1 ≥ n+k</code>（较高）</td>
+                <td>基础 1~2 位；加 <code>P<sub>0</sub></code> 后 2 位检错</td>
+                <td><strong>1 位纠错</strong>（d=3；加 P<sub>0</sub> 为 d=4）</td>
+                <td>ECC 内存、深空通信；校验位放 <code>1,2,4,8...</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎯 408 考研高频易错避坑清单</div>
+        <div class="pitfall-grid">
+          <div class="pitfall-card">
+            <h4>坑 1：CRC 补 0 个数看最高次 R</h4>
+            <p>生成多项式最高次为 <code>R</code>，其二进制除数长度是 <strong><code>R+1</code> 位</strong>；发送端在信息位右侧补的是 <strong><code>R</code> 个 0</strong>，不是 <code>R+1</code> 个 0！</p>
+          </div>
+          <div class="pitfall-card">
+            <h4>坑 2：CRC 理论可纠错 vs 工程只检错</h4>
+            <p>选择题常考：只要满足 <code>2<sup>R</sup>-1 ≥ R+K</code>，CRC <strong>理论上具备 1 位纠错能力</strong>；但在数据链路层实际工程中，CRC 仅用于检错，发现错帧直接丢弃重传。</p>
+          </div>
+          <div class="pitfall-card">
+            <h4>坑 3：海明码左右配位顺序</h4>
+            <p>海明码槽位从右到左编 1~7 还是从左到右编 1~7，只要收发双方约定一致即可，<strong>核心只看位号对应的二进制哪几位为 1</strong>。</p>
+          </div>
+          <div class="pitfall-card">
+            <h4>坑 4：扩展海明码 (d=4) 的标准结论</h4>
+            <p>基础海明码 <code>d=3</code> 纠 1 位错；加 1 位全校验位 <code>P<sub>0</sub></code> 后 <code>d=4</code>，408 标准结论为<strong>“1 位纠错，2 位检错”</strong>（不能同时纠 1 且检 3）。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部全局悬浮控制栏 -->
+  <div class="floating-dock" id="floating-dock">
+    <div class="dock-btns">
+      <button class="d-btn" id="btn-reset">⏮ 重置</button>
+      <button class="d-btn" id="btn-prev">◀ 上一步</button>
+      <button class="d-btn primary" id="btn-play">▶ 播放</button>
+      <button class="d-btn" id="btn-next">下一步 ▶</button>
+    </div>
+    <div class="dock-prog">
+      <div class="dock-prog-top">
+        <span id="dock-step-name">步骤名称</span>
+        <span id="dock-step-count" style="font-family:var(--mono);">步骤 1 / 6</span>
+      </div>
+      <div class="dock-track"><div class="dock-fill" id="dock-fill" style="width:16%;"></div></div>
+    </div>
+    <div class="speed-box" id="speed-box">
+      <button class="sp-btn" data-sp="0.75">0.75x</button>
+      <button class="sp-btn active" data-sp="1">1x</button>
+      <button class="sp-btn" data-sp="1.5">1.5x</button>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * 全局状态管理
+ * ============================================================================
+ */
+const state = {
+  tab: 't1',
+  step: 0,
+  playing: false,
+  speed: 1,
+  timer: null,
+
+  // Tab 1: 奇偶校验 (6步: 0..5)
+  t1: {
+    info: [1, 0, 1, 1, 0, 0, 1],
+    mode: 'even', // 'even' | 'odd'
+    errIdx: []    // 0..7
+  },
+
+  // Tab 2: CRC (7步: 0..6)
+  t2: {
+    preset: 'A',  // 'A' (K=4,R=3) | 'B' (K=5,R=3)
+    info: [1, 0, 1, 1],
+    gen: '1011',  // G(x) = x^3 + x + 1
+    errIdx: [],   // 0..(K+R-1)
+    divMicro: 99, // 竖式内部微步
+    corrected: false
+  },
+
+  // Tab 3: 海明码 (7步: 0..6)
+  t3: {
+    d4: 1, d3: 0, d2: 1, d1: 1,
+    useP0: false,
+    errSlots: [], // 'P0', 'H1'..'H7'
+    corrected: false
+  }
+};
+
+function getTotalSteps(tab) {
+  if (tab === 't1') return 6;
+  if (tab === 't2') return 7;
+  if (tab === 't3') return 7;
+  return 1;
+}
+
+/**
+ * ============================================================================
+ * 模 2 除法精确计算引擎
+ * ============================================================================
+ */
+function mod2Div(dividendStr, divisorStr) {
+  const n = dividendStr.length;
+  const m = divisorStr.length;
+  let arr = dividendStr.split('').map(Number);
+  const div = divisorStr.split('').map(Number);
+  let qStr = '';
+  const rounds = [];
+  for (let i = 0; i <= n - m; i++) {
+    const q = arr[i] === 1 ? 1 : 0;
+    qStr += q;
+    const sub = q === 1 ? div : Array(m).fill(0);
+    const curWin = arr.slice(i, i + m).join('');
+    for (let j = 0; j < m; j++) arr[i + j] ^= sub[j];
+    const nextPart = arr.slice(i + 1, i + m).join('') + (i + m < n ? arr[i + m] : '');
+    rounds.push({ i, q, curWin, sub: sub.join(''), nextPart, pulled: i + m < n ? dividendStr[i + m] : null });
+  }
+  const rem = arr.slice(n - (m - 1)).join('');
+  return { qStr, rem, rounds };
+}
+
+function renderMod2Board(dividendStr, divisorStr, limitRound = 99, isRx = false) {
+  const res = mod2Div(dividendStr, divisorStr);
+  const pad = divisorStr.length + 3;
+  const sp = k => ' '.repeat(Math.max(0, k));
+  const shownQ = res.qStr.slice(0, Math.min(res.rounds.length, limitRound + 1));
+  let lines = [];
+  lines.push(`${sp(pad)}<span class="m-hl">${shownQ}</span>  ← 商 (首位1上1，首位0上0)`);
+  lines.push(`${sp(pad - 1)}┌${'─'.repeat(dividendStr.length + 2)}`);
+  lines.push(`<span class="m-warn">${divisorStr}</span> │ ${dividendStr}`);
+
+  const maxR = Math.min(res.rounds.length - 1, limitRound);
+  for (let r = 0; r <= maxR; r++) {
+    const rd = res.rounds[r];
+    const ind = pad + rd.i;
+    const isCur = r === maxR && limitRound < res.rounds.length;
+    lines.push(`${sp(ind)}<span class="${isCur ? 'hi-line ' : ''}m-err">${rd.sub}</span>  (⊕ 按位异或，无借位)`);
+    lines.push(`${sp(ind)}${'─'.repeat(divisorStr.length)}`);
+    if (r < res.rounds.length - 1) {
+      lines.push(`${sp(ind + 1)}${rd.nextPart}  ${rd.pulled !== null ? `← 拉下第 ${rd.i + divisorStr.length + 1} 位 '${rd.pulled}'` : ''}`);
+    } else {
+      const zero = /^0+$/.test(res.rem);
+      const cls = isRx ? (zero ? 'm-ok' : 'm-err') : 'm-ok';
+      const note = isRx ? (zero ? ' ← 余数为0 ✓ 无差错！' : ' ← 余数非0 ✗ 检测到差错！') : ' ← 最终 R 位余数 (FCS)';
+      lines.push(`${sp(ind + 1)}<span class="${cls}">[${res.rem}]</span>${note}`);
+    }
+  }
+  return { html: lines.join('\n'), res };
+}
+
+/**
+ * ============================================================================
+ * Tab 1 渲染：奇偶校验 (6 步)
+ * ============================================================================
+ */
+function renderTab1() {
+  const st = state.t1;
+  const onesInfo = st.info.reduce((a, b) => a + b, 0);
+  const P = st.mode === 'even' ? (onesInfo % 2 === 0 ? 0 : 1) : (onesInfo % 2 === 0 ? 1 : 0);
+  const tx = [...st.info, P];
+  const rx = tx.map((b, i) => st.errIdx.includes(i) ? (b ^ 1) : b);
+  const rxOnes = rx.reduce((a, b) => a + b, 0);
+  const rxXor = rx.reduce((a, b) => a ^ b, 0);
+  const rxPass = st.mode === 'even' ? (rxXor === 0) : (rxXor === 1);
+  const errCnt = st.errIdx.length;
+
+  const stepMeta = [
+    {
+      name: '1. 帧结构拆解', tone: 'info',
+      nar: `奇偶校验结构极简：在 ${st.info.length} 位信息位末尾仅附加 1 位校验位 P，开销最小。点击上方蓝色信息位可随时自定义数据！`,
+      math: `帧总长 = 信息位(7) + 校验位(1) = 8 bit\n当前信息位 M = ${st.info.join('')}\n其中 '1' 的个数 = ${onesInfo} (${onesInfo % 2 === 0 ? '偶' : '奇'})`
+    },
+    {
+      name: '2. 发送端异或链生成 P', tone: 'info',
+      nar: `信息位依次通过串行异或门 (⊕) 累加 '1' 的奇偶性。当前为【${st.mode === 'even' ? '偶校验' : '奇校验'}】，为了使全部 8 位中 '1' 的总数为${st.mode === 'even' ? '偶' : '奇'}数，校验位 P 必须填 ${P}！`,
+      math: `发送端逐位异或：\n${st.info.join(' ⊕ ')} = ${onesInfo % 2}\n${st.mode === 'even' ? `偶校验要求总1数为偶 ⇒ P = ${P}` : `奇校验要求总1数为奇 ⇒ P = (${onesInfo % 2}) ⊕ 1 = ${P}`}\n发送码字 T = <span class="m-ok">${tx.join('')}</span>`
+    },
+    {
+      name: '3. 信道传输与闪电干扰', tone: errCnt > 0 ? 'warn' : 'info',
+      nar: errCnt === 0
+        ? '8 位完整码字沿物理信道传向接收端（当前无干扰）。点击下方信道中的任意比特，或点上方场景按钮注入 1 位/2 位翻转！'
+        : `⚡ 电磁干扰击中信道！共翻转了 ${errCnt} 位（${st.errIdx.map(i => i < 7 ? 'D' + (i + 1) : 'P').join(', ')}）。`,
+      math: `发送码字 T  = ${tx.join('')}\n干扰向量 E  = ${tx.map((_, i) => st.errIdx.includes(i) ? '1' : '0').join('')}\n接收码字 T' = T ⊕ E = <span class="${errCnt ? 'm-err' : 'm-ok'}">${rx.join('')}</span>`
+    },
+    {
+      name: '4. 接收端异或链检验', tone: rxPass ? 'ok' : 'err',
+      nar: `接收端将收到的 8 位（含校验位 P）全部送入异或链。偶校验黄金口诀：【全员异或 0 对 1 错】！当前异或结果 = ${rxXor}（共 ${rxOnes} 个 1）。`,
+      math: `接收端全员异或：\n${rx.join(' ⊕ ')} = <span class="${rxPass ? 'm-ok' : 'm-err'}">${rxXor}</span>\n总计含 '1' 个数 = ${rxOnes}\n判定门限：${st.mode === 'even' ? '0对 / 1错' : '1对 / 0错'} ⇒ <span class="${rxPass ? 'm-ok' : 'm-err'}">${rxPass ? '校验通过' : '发现差错!'}</span>`
+    },
+    {
+      name: '5. 码距 d=2 原理解析', tone: (!rxPass || (rxPass && errCnt > 0)) ? 'err' : 'ok',
+      nar: errCnt === 1
+        ? '为什么只能检错不能纠错？看下方码距 d=2 状态图：1 位错把码字推入中间“非法区”，它到左右两个合法码字的距离都是 1，接收端根本猜不出原本是谁！'
+        : (errCnt >= 2 && errCnt % 2 === 0
+          ? '🚨 为什么偶数位错必然漏检？看状态图：2 位错让码字直接跨越非法区，精准跳到了“另一个合法码字”上！1 的个数奇偶性不变，绿灯误判通过！'
+          : '在码距 d=2 的状态空间中，任意两个合法码字至少相差 2 位，因此 1 位错必落入非法区被抓出，但 2 位错会跳入另一合法码字导致漏检。'),
+      math: `奇偶校验最小码距 d = 2\n• 检错能力 e = d - 1 = 1 (可检任意奇数位错)\n• 纠错能力 t = ⌊(d-1)/2⌋ = <span class="m-err">0 (不能纠错)</span>\n• 偶数位错 ⇒ 1的奇偶性不变 ⇒ <span class="m-err">必然漏检</span>`
+    },
+    {
+      name: '6. 总结与应用场景', tone: 'ok',
+      nar: '奇偶校验用 1 bit 极小代价换来了奇数位检错能力，常用于早期串口通信与简单内存校验；若需强检错或纠错，则需引入 CRC 或海明码。',
+      math: `开销：1 bit / 帧\n结论：检错不纠错，仅检奇数位错\n下一站：Tab 2 循环冗余校验码 (CRC)`
+    }
+  ];
+
+  const cur = stepMeta[state.step];
+  updateDock(cur.name, state.step, 6);
+
+  // 构建 SVG 异或链 (步骤 1 或 3 展示)
+  const buildXorSvg = (bits, isRx) => {
+    const n = bits.length;
+    let running = 0;
+    let svg = `<svg viewBox="0 0 680 115" width="100%" style="max-width:680px; display:block; margin:6px auto;">`;
+    const startX = 42, gap = 74;
+    for (let i = 0; i < n; i++) {
+      const x = startX + i * gap;
+      const b = bits[i];
+      running ^= b;
+      const isErr = isRx && st.errIdx.includes(i);
+      const fill = isErr ? '#dc2626' : (i === 7 ? '#d97706' : '#2563eb');
+      svg += `<rect x="${x - 16}" y="8" width="32" height="28" rx="6" fill="${fill}"/>`;
+      svg += `<text x="${x}" y="27" text-anchor="middle" fill="#fff" font-family="monospace" font-size="14" font-weight="800">${b}</text>`;
+      svg += `<line x1="${x}" y1="36" x2="${x}" y2="62" stroke="#94a3b8" stroke-width="2"/>`;
+      if (i > 0) {
+        svg += `<line x1="${x - gap + 14}" y1="76" x2="${x - 14}" y2="76" stroke="#2563eb" stroke-width="2.5"/>`;
+        svg += `<circle cx="${x}" cy="76" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>`;
+        svg += `<text x="${x}" y="81" text-anchor="middle" fill="#2563eb" font-size="14" font-weight="800">⊕</text>`;
+        svg += `<text x="${x}" y="106" text-anchor="middle" fill="#475569" font-family="monospace" font-size="11" font-weight="700">=${running}</text>`;
+      } else {
+        svg += `<circle cx="${x}" cy="76" r="12" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>`;
+        svg += `<text x="${x}" y="80" text-anchor="middle" fill="#334155" font-family="monospace" font-size="11" font-weight="800">${b}</text>`;
+      }
+    }
+    const endX = startX + (n - 1) * gap + 46;
+    svg += `<line x1="${startX + (n - 1) * gap + 14}" y1="76" x2="${endX - 18}" y2="76" stroke="#059669" stroke-width="2.5"/>`;
+    svg += `<rect x="${endX - 18}" y="58" width="66" height="36" rx="8" fill="${isRx ? (rxPass ? '#059669' : '#dc2626') : '#d97706'}"/>`;
+    svg += `<text x="${endX + 15}" y="81" text-anchor="middle" fill="#fff" font-family="monospace" font-size="13" font-weight="800">${isRx ? (rxPass ? '0/对' : '1/错') : 'P=' + P}</text>`;
+    svg += `</svg>`;
+    return svg;
+  };
+
+  // 码距 d=2 状态空间图 (步骤 4, 5)
+  const d2Svg = `
+    <svg viewBox="0 0 640 130" width="100%" style="max-width:640px; display:block; margin:6px auto;">
+      <line x1="110" y1="65" x2="530" y2="65" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="6 4"/>
+      <!-- 合法码字 A -->
+      <circle cx="110" cy="65" r="30" fill="#ecfdf5" stroke="#059669" stroke-width="3"/>
+      <text x="110" y="62" text-anchor="middle" font-family="monospace" font-size="15" font-weight="800" fill="#059669">00</text>
+      <text x="110" y="79" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">合法码字A</text>
+      <!-- 非法区 -->
+      <rect x="255" y="34" width="130" height="62" rx="12" fill="${errCnt === 1 ? '#fef2f2' : '#f8fafc'}" stroke="${errCnt === 1 ? '#dc2626' : '#94a3b8'}" stroke-width="2.5" stroke-dasharray="5 3"/>
+      <text x="320" y="60" text-anchor="middle" font-family="monospace" font-size="14" font-weight="800" fill="${errCnt === 1 ? '#dc2626' : '#64748b'}">01 / 10</text>
+      <text x="320" y="79" text-anchor="middle" font-size="10.5" font-weight="700" fill="${errCnt === 1 ? '#dc2626' : '#64748b'}">非法区 (距离均为1)</text>
+      <!-- 合法码字 B -->
+      <circle cx="530" cy="65" r="30" fill="${errCnt >= 2 && errCnt % 2 === 0 ? '#fef2f2' : '#ecfdf5'}" stroke="${errCnt >= 2 && errCnt % 2 === 0 ? '#dc2626' : '#059669'}" stroke-width="3"/>
+      <text x="530" y="62" text-anchor="middle" font-family="monospace" font-size="15" font-weight="800" fill="${errCnt >= 2 && errCnt % 2 === 0 ? '#dc2626' : '#059669'}">11</text>
+      <text x="530" y="79" text-anchor="middle" font-size="10" font-weight="700" fill="${errCnt >= 2 && errCnt % 2 === 0 ? '#dc2626' : '#047857'}">${errCnt >= 2 && errCnt % 2 === 0 ? '2位错跳到此(漏检!)' : '合法码字B'}</text>
+      ${errCnt === 1 ? `<text x="320" y="116" text-anchor="middle" font-size="11.5" font-weight="800" fill="#dc2626">← 距离=1，无法判断原码是00还是11（故只能检错，不能纠错！） →</text>` : ''}
+      ${errCnt >= 2 && errCnt % 2 === 0 ? `<path d="M 125 38 Q 320 -10 515 38" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="5 3"/><text x="320" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#dc2626">⚡ 2位错直接跨越非法区，误判通过！</text>` : ''}
+    </svg>`;
+
+  const box = document.getElementById('anim-container');
+  box.innerHTML = `
+    <div class="quick-bar">
+      <span><strong>奇偶校验核心：</strong>组成 = 信息位 + 1位校验位；原理 = 统计 1 的个数（偶校验异或：<code>0对1错</code>）；特点 = <strong>检错不纠错</strong>。</span>
+      <div class="btn-row">
+        <button class="btn ${st.mode === 'even' ? 'active' : ''}" id="p-even">偶校验</button>
+        <button class="btn ${st.mode === 'odd' ? 'active' : ''}" id="p-odd">奇校验</button>
+        <button class="btn b-ok" id="p-sc0">✓ 无错</button>
+        <button class="btn b-err" id="p-sc1">⚡ 1位错(检不纠)</button>
+        <button class="btn b-err" id="p-sc2">🚨 2位错(漏检)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📤 发送端编码（点击蓝色信息位可自定义 0/1）</span></div>
+      <div class="bits-row" style="margin-bottom:12px;">
+        ${st.info.map((b, i) => `<div class="bit-cell c-info click" data-p-info="${i}">${b}<span class="sub">D${i + 1}</span></div>`).join('')}
+        <span style="font-weight:800; color:var(--text-muted); font-size:18px;">+</span>
+        <div class="bit-cell ${state.step >= 1 ? 'c-check' : 'c-zero'}">${state.step >= 1 ? P : '?'}<span class="sub">P</span></div>
+      </div>
+
+      ${state.step === 1 ? `<div style="background:var(--bg-subtle); border-radius:10px; padding:8px; border:1px solid var(--border);"><div style="font-size:12px; font-weight:800; color:var(--text-sub); margin-bottom:2px;">⚡ 发送端串行异或门 (⊕) 流水线：</div>${buildXorSvg(st.info, false)}</div>` : ''}
+
+      ${state.step >= 2 ? `
+        <div style="border-top:1px dashed var(--border); margin-top:14px; padding-top:12px;">
+          <div class="card-title"><span>📡 物理信道传输与接收端（点击任意位注入/取消翻转）</span></div>
+          <div class="bits-row" style="margin-bottom:10px;">
+            ${rx.map((b, i) => {
+              const isE = st.errIdx.includes(i);
+              return `<div class="bit-cell ${isE ? 'c-err' : (i < 7 ? 'c-info' : 'c-check')} click" data-p-rx="${i}">${b}<span class="sub">${i < 7 ? 'D' + (i + 1) : 'P'}${isE ? '⚡' : ''}</span></div>`;
+            }).join('')}
+          </div>
+          ${state.step === 3 ? `<div style="background:var(--bg-subtle); border-radius:10px; padding:8px; border:1px solid var(--border);"><div style="font-size:12px; font-weight:800; color:var(--text-sub);">🔍 接收端全员异或检验流水线：</div>${buildXorSvg(rx, true)}</div>` : ''}
+          ${state.step >= 4 ? `<div style="background:var(--bg-subtle); border-radius:10px; padding:10px; border:1px solid var(--border);"><div style="font-size:12px; font-weight:800; color:var(--text-sub);">🧭 底层原理：码距 d = 2 状态空间示意图</div>${d2Svg}</div>` : ''}
+        </div>
+      ` : ''}
+
+      <div class="dual-narration">
+        <div class="nar-left tone-${cur.tone}">
+          <span class="nar-tag">${cur.name}</span>
+          <div class="nar-text">${cur.nar}</div>
+        </div>
+        <div class="nar-right">
+          <div class="math-title">实时同步数学推导</div>
+          <div style="white-space:pre-wrap;">${cur.math}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('p-even').onclick = () => { st.mode = 'even'; render(); };
+  document.getElementById('p-odd').onclick = () => { st.mode = 'odd'; render(); };
+  document.getElementById('p-sc0').onclick = () => { st.errIdx = []; render(); };
+  document.getElementById('p-sc1').onclick = () => { st.errIdx = [2]; if (state.step < 2) state.step = 2; render(); };
+  document.getElementById('p-sc2').onclick = () => { st.errIdx = [1, 4]; if (state.step < 2) state.step = 2; render(); };
+  box.querySelectorAll('[data-p-info]').forEach(el => el.onclick = () => { st.info[Number(el.dataset.pInfo)] ^= 1; render(); });
+  box.querySelectorAll('[data-p-rx]').forEach(el => el.onclick = () => {
+    const i = Number(el.dataset.pRx);
+    const p = st.errIdx.indexOf(i);
+    if (p >= 0) st.errIdx.splice(p, 1); else st.errIdx.push(i);
+    render();
+  });
+}
+
+/**
+ * ============================================================================
+ * Tab 2 渲染：循环冗余校验码 CRC (7 步)
+ * ============================================================================
+ */
+function renderTab2() {
+  const st = state.t2;
+  const infoStr = st.info.join('');
+  const K = infoStr.length;
+  const R = st.gen.length - 1;
+  const padded = infoStr + '0'.repeat(R);
+  const txBoard = renderMod2Board(padded, st.gen, st.divMicro, false);
+  const fcs = txBoard.res.rem;
+  const txFrame = infoStr + fcs;
+
+  const rxArr = txFrame.split('');
+  if (!st.corrected) {
+    st.errIdx.forEach(i => { if (i < rxArr.length) rxArr[i] = rxArr[i] === '1' ? '0' : '1'; });
+  }
+  const rxFrame = rxArr.join('');
+  const rxBoard = renderMod2Board(rxFrame, st.gen, 99, true);
+  const rxZero = /^0+$/.test(rxBoard.res.rem);
+
+  // 鸽巢映射表
+  const totalLen = K + R;
+  const mapList = [];
+  const remCounts = {};
+  for (let i = 0; i < totalLen; i++) {
+    const a = txFrame.split('');
+    a[i] = a[i] === '1' ? '0' : '1';
+    const r = mod2Div(a.join(''), st.gen).rem;
+    remCounts[r] = (remCounts[r] || 0) + 1;
+    mapList.push({ pos: i + 1, idx: i, rem: r });
+  }
+  const canCorrect = (Math.pow(2, R) - 1) >= totalLen;
+
+  const stepMeta = [
+    {
+      name: '1. 多项式转二进制 & 模2原理', tone: 'info',
+      nar: `生成多项式 G(x) = x³ + x + 1，最高次幂为 ${R} ⇒ 需加 R = ${R} 位校验位！缺失的 x² 系数补 0，得除数 1011（共 R+1=4 位）。为什么模2除能验错？因为无借位加减就是异或 (⊕)！`,
+      math: `G(x) = 1·x³ + 0·x² + 1·x¹ + 1·x⁰ ⇒ 除数 = <span class="m-warn">${st.gen}</span>\n核心恒等式：\n发端 T = M·2ᴿ ⊕ FCS\n收端 T mod G = (M·2ᴿ ⊕ FCS) mod G = FCS ⊕ FCS = <span class="m-ok">0</span>`
+    },
+    {
+      name: '2. 信息位左移 R 位（右侧补 0）', tone: 'info',
+      nar: `将 K=${K} 位信息位 ${infoStr} 向左平移 ${R} 位，右侧用 ${R} 个虚线 0 占位，形成被除数 ${padded}，准备做模 2 除法。`,
+      math: `M = ${infoStr} (K=${K})\nM·2ᴿ = ${infoStr} + ${'0'.repeat(R)} = <span class="m-hl">${padded}</span>`
+    },
+    {
+      name: '3. 发送端模 2 竖式长除法', tone: 'info',
+      nar: `逐位执行模 2 长除法：当前窗口首位是 1 则商 1 落除数 ${st.gen}，首位是 0 则商 0 落全 0；按位异或消去首位后拉下下一位！你可以点下方“微步演示”慢慢看每一轮！`,
+      math: `被除数 = ${padded}\n除数 G = ${st.gen}\n商 Q   = ${txBoard.res.qStr}\n最终 ${R} 位余数 FCS = <span class="m-ok">${fcs}</span>`
+    },
+    {
+      name: '4. 组装完整发送帧', tone: 'ok',
+      nar: `用算出的 ${R} 位余数 FCS (${fcs}) 替换刚才末尾补的 ${R} 个 0，拼成最终 ${totalLen} 位发送帧 [${infoStr} | ${fcs}]！`,
+      math: `T = [ K=${K}位信息位 ] + [ R=${R}位FCS ]\nT = <span class="m-hl">${infoStr}</span><span class="m-warn">${fcs}</span> (总长 ${totalLen} bit)`
+    },
+    {
+      name: '5. 信道传输与干扰注入', tone: st.errIdx.length ? 'warn' : 'info',
+      nar: st.errIdx.length === 0
+        ? '发送帧正经由信道传向接收端（当前无错）。点击下方任意比特位可模拟闪电干扰注入 1 位或多比特错误！'
+        : `⚡ 闪电击中第 ${st.errIdx.map(i => i + 1).join(', ')} 位！错误多项式 E(x) 叠加到发送帧上。`,
+      math: `T  = ${txFrame}\nE  = ${txFrame.split('').map((_, i) => st.errIdx.includes(i) ? '1' : '0').join('')}\nT' = T ⊕ E = <span class="${st.errIdx.length ? 'm-err' : 'm-ok'}">${rxFrame}</span>`
+    },
+    {
+      name: '6. 接收端模 2 竖式校验', tone: rxZero ? 'ok' : 'err',
+      nar: rxZero
+        ? `接收端用收到的 ${rxFrame} 除以 ${st.gen}，余数为全 0 (${rxBoard.res.rem}) → 校验通过，无差错！`
+        : `接收端用收到的 ${rxFrame} 除以 ${st.gen}，余数非 0 (${rxBoard.res.rem}) → 🚨 发现传输差错！`,
+      math: `接收帧 T' = ${rxFrame}\nT' mod ${st.gen} = <span class="${rxZero ? 'm-ok' : 'm-err'}">${rxBoard.res.rem}</span>\n判定：${rxZero ? '余数为0 ✓ 接收数据' : '余数非0 ✗ 存在差错'}`
+    },
+    {
+      name: '7. 纠错鸽巢原理 (2^R - 1 ≥ R + K)', tone: canCorrect ? 'ok' : 'err',
+      nar: canCorrect
+        ? `预设 A 总长 R+K = ${totalLen} ≤ 2^${R}-1 = 7：7 个位刚好塞进 7 个互不相同的非零余数抽屉！若当前是单比特错，查表即可唯一锁定出错位并一键纠错！`
+        : `预设 B 总长 R+K = ${totalLen} > 2^${R}-1 = 7：8 个位硬塞进 7 个抽屉，下方标红位置发生【余数碰撞】，接收端分不清到底错在哪一位，故只能检错不能纠错！`,
+      math: `非零余数抽屉数 = 2ᴿ - 1 = 2³ - 1 = 7\n帧总位数 R + K = ${R} + ${K} = ${totalLen}\n判定：7 ${canCorrect ? '≥' : '<'} ${totalLen} ⇒ <span class="${canCorrect ? 'm-ok' : 'm-err'}">${canCorrect ? '一一对应 · 理论可纠1位错' : '发生碰撞 · 仅检错不可纠'}</span>`
+    }
+  ];
+
+  const cur = stepMeta[state.step];
+  updateDock(cur.name, state.step, 7);
+
+  const box = document.getElementById('anim-container');
+  box.innerHTML = `
+    <div class="quick-bar">
+      <span><strong>CRC 核心：</strong><code>K</code>位信息位 + <code>R</code>位校验位（<code>R=G(x)最高次</code>）；发端左移R位模2除求余，收端模2除<strong>余0对、非0错</strong>。</span>
+      <div class="btn-row">
+        <button class="btn ${st.preset === 'A' ? 'active' : ''}" id="c-preA">预设A：可纠1位错 (K=4,R=3)</button>
+        <button class="btn ${st.preset === 'B' ? 'active' : ''}" id="c-preB">预设B：碰撞仅检错 (K=5,R=3)</button>
+        <button class="btn b-ok" id="c-noerr">✓ 无错</button>
+        <button class="btn b-err" id="c-err1">⚡ 第2位错</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🧩 帧构造视图（点击蓝色信息位可翻转）</span>
+        <span style="font-size:12px; color:var(--text-muted);">除数 G = <code>${st.gen}</code> (R=${R})</span>
+      </div>
+      <div class="bits-row" style="margin-bottom:12px;">
+        ${st.info.map((b, i) => `<div class="bit-cell c-info click" data-c-info="${i}">${b}<span class="sub">K${i + 1}</span></div>`).join('')}
+        ${(state.step >= 1 ? (state.step <= 2 ? '0'.repeat(R) : fcs).split('') : []).map((b, i) => `
+          <div class="bit-cell ${state.step <= 2 ? 'c-zero' : 'c-check'}">${b}<span class="sub">${state.step <= 2 ? '补0' : 'FCS'}</span></div>
+        `).join('')}
+      </div>
+
+      ${state.step === 2 ? `
+        <div style="margin-bottom:10px;">
+          <div class="card-title" style="margin-bottom:6px;">
+            <span>📝 发送端模 2 竖式长除法黑板</span>
+            <div class="btn-row">
+              <button class="btn" id="c-m-prev">◀ 上一轮除法</button>
+              <button class="btn" id="c-m-next">下一轮除法 ▶</button>
+              <button class="btn active" id="c-m-all">展开全部</button>
+            </div>
+          </div>
+          <div class="mod2-board">${txBoard.html}</div>
+        </div>
+      ` : ''}
+
+      ${state.step >= 4 ? `
+        <div style="border-top:1px dashed var(--border); padding-top:12px; margin-top:8px;">
+          <div class="card-title">
+            <span>📡 信道与接收帧（点击任意比特注入/取消错误）</span>
+            ${state.step === 6 && canCorrect && !rxZero && st.errIdx.length === 1 && !st.corrected ? `<button class="btn b-ok active" id="c-fix">🔧 查表精准纠错 (翻转第 ${st.errIdx[0] + 1} 位)</button>` : ''}
+          </div>
+          <div class="bits-row" style="margin-bottom:10px;">
+            ${rxFrame.split('').map((b, i) => {
+              const isE = !st.corrected && st.errIdx.includes(i);
+              const isFix = st.corrected && st.errIdx.includes(i);
+              return `<div class="bit-cell ${isE ? 'c-err' : (isFix ? 'c-ok' : (i < K ? 'c-info' : 'c-check'))} click" data-c-rx="${i}">${b}<span class="sub">位${i + 1}${isE ? '⚡' : (isFix ? '✓' : '')}</span></div>`;
+            }).join('')}
+          </div>
+          ${state.step === 5 ? `<div class="mod2-board">${rxBoard.html}</div>` : ''}
+          ${state.step === 6 ? `
+            <div style="margin-top:10px;">
+              <div style="font-size:12.5px; font-weight:800; color:var(--text-sub);">🕊️ 鸽巢原理映射表（点击卡片可直接注入该位错误并查表）：</div>
+              <div class="pigeon-grid">
+                ${mapList.map(m => {
+                  const isCol = remCounts[m.rem] > 1;
+                  const isHit = !rxZero && rxBoard.res.rem === m.rem;
+                  return `<div class="pigeon-card ${isCol ? 'p-col' : ''} ${isHit ? 'p-hit' : ''}" data-c-map="${m.idx}">
+                    <div style="font-weight:800;">第 ${m.pos} 位出错</div>
+                    <div style="font-family:var(--mono); font-size:14px; font-weight:800; margin-top:2px;">余数 ${m.rem}</div>
+                    <div style="font-size:10.5px;">${isCol ? '⚠️ 余数碰撞!' : (isHit ? '🎯 当前命中!' : '唯一映射')}</div>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+
+      <div class="dual-narration">
+        <div class="nar-left tone-${cur.tone}">
+          <span class="nar-tag">${cur.name}</span>
+          <div class="nar-text">${cur.nar}</div>
+        </div>
+        <div class="nar-right">
+          <div class="math-title">实时同步数学推导</div>
+          <div style="white-space:pre-wrap;">${cur.math}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('c-preA').onclick = () => { st.preset = 'A'; st.info = [1, 0, 1, 1]; st.errIdx = []; st.corrected = false; st.divMicro = 99; render(); };
+  document.getElementById('c-preB').onclick = () => { st.preset = 'B'; st.info = [1, 0, 1, 1, 0]; st.errIdx = []; st.corrected = false; st.divMicro = 99; render(); };
+  document.getElementById('c-noerr').onclick = () => { st.errIdx = []; st.corrected = false; render(); };
+  document.getElementById('c-err1').onclick = () => { st.errIdx = [1]; st.corrected = false; if (state.step < 4) state.step = 4; render(); };
+  box.querySelectorAll('[data-c-info]').forEach(el => el.onclick = () => { st.info[Number(el.dataset.cInfo)] ^= 1; st.corrected = false; render(); });
+  box.querySelectorAll('[data-c-rx]').forEach(el => el.onclick = () => {
+    const i = Number(el.dataset.cRx);
+    st.corrected = false;
+    const p = st.errIdx.indexOf(i);
+    if (p >= 0) st.errIdx.splice(p, 1); else st.errIdx.push(i);
+    render();
+  });
+  box.querySelectorAll('[data-c-map]').forEach(el => el.onclick = () => {
+    st.errIdx = [Number(el.dataset.cMap)]; st.corrected = false; render();
+  });
+  const mPrev = document.getElementById('c-m-prev');
+  if (mPrev) mPrev.onclick = () => { st.divMicro = Math.max(0, Math.min(txBoard.res.rounds.length - 1, st.divMicro) - 1); render(); };
+  const mNext = document.getElementById('c-m-next');
+  if (mNext) mNext.onclick = () => { st.divMicro = Math.min(txBoard.res.rounds.length - 1, st.divMicro + 1); render(); };
+  const mAll = document.getElementById('c-m-all');
+  if (mAll) mAll.onclick = () => { st.divMicro = 99; render(); };
+  const cFix = document.getElementById('c-fix');
+  if (cFix) cFix.onclick = () => { st.corrected = true; render(); };
+}
+
+/**
+ * ============================================================================
+ * Tab 3 渲染：海明码 (7 步)
+ * ============================================================================
+ */
+function renderTab3() {
+  const st = state.t3;
+  const P1 = st.d1 ^ st.d2 ^ st.d4;
+  const P2 = st.d1 ^ st.d3 ^ st.d4;
+  const P4 = st.d2 ^ st.d3 ^ st.d4;
+  const tx = { H1: P1, H2: P2, H3: st.d1, H4: P4, H5: st.d2, H6: st.d3, H7: st.d4 };
+  tx.P0 = tx.H1 ^ tx.H2 ^ tx.H3 ^ tx.H4 ^ tx.H5 ^ tx.H6 ^ tx.H7;
+
+  const rx = { ...tx };
+  if (!st.corrected) {
+    st.errSlots.forEach(k => { rx[k] ^= 1; });
+  }
+
+  const S1 = rx.H1 ^ rx.H3 ^ rx.H5 ^ rx.H7;
+  const S2 = rx.H2 ^ rx.H3 ^ rx.H6 ^ rx.H7;
+  const S3 = rx.H4 ^ rx.H5 ^ rx.H6 ^ rx.H7;
+  const synStr = `${S3}${S2}${S1}`;
+  const synVal = S3 * 4 + S2 * 2 + S1;
+  const Ptot = rx.P0 ^ rx.H1 ^ rx.H2 ^ rx.H3 ^ rx.H4 ^ rx.H5 ^ rx.H6 ^ rx.H7;
+
+  // 4 态判别 (0:无错, 1:1位错可纠, 2:2位错仅检不纠, 3:P0自身错)
+  let caseId = 0;
+  if (synVal === 0 && (!st.useP0 || Ptot === 0)) caseId = 0;
+  else if (synVal !== 0 && (!st.useP0 || Ptot === 1)) caseId = 1;
+  else if (synVal !== 0 && st.useP0 && Ptot === 0) caseId = 2;
+  else if (synVal === 0 && st.useP0 && Ptot === 1) caseId = 3;
+
+  const isDoubleErrUnprotected = !st.useP0 && st.errSlots.length === 2 && !st.corrected;
+
+  const stepMeta = [
+    {
+      name: '1. 二进制坐标分组原理', tone: 'info',
+      nar: '为什么校验位必须放在 1, 2, 4 (2ⁱ)？看下方二进制表：1=(001), 2=(010), 4=(100) 的二进制里【只有一个 1】，因此它们各自只归属自己那一组，求值时互不干扰！而 3,5,6,7 含多个 1，天然被多组交叉监管！',
+      math: `1 = 00<span class="m-warn">1</span> → 仅属 G1\n2 = 0<span class="m-warn">1</span>0 → 仅属 G2\n4 = <span class="m-warn">1</span>00 → 仅属 G3\n3,5,6,7 含多个 1 → 多组交叉监督！`
+    },
+    {
+      name: '2. 求校验位个数 (2^k-1 ≥ n+k)', tone: 'info',
+      nar: 'k 个校验位在接收端产生 2^k 种指错码：00..0 表无错（占1种），剩余 2^k - 1 种必须覆盖全部 n+k 个位置。代入 n=4 逐个检验，得 k=3！',
+      math: `公式：2ᵏ - 1 ≥ n + k (n=4)\nk=1: 2¹-1 = 1 < 5  (✗)\nk=2: 2²-1 = 3 < 6  (✗)\nk=3: 2³-1 = 7 ≥ 7  (<span class="m-ok">✓ 确定 k=3</span>)`
+    },
+    {
+      name: '3. 排兵布阵（分配槽位）', tone: 'info',
+      nar: '将校验位 P1, P2, P4 放入 1, 2, 4 号琥珀色槽位；将 4 位信息位 D1, D2, D3, D4 依次填入剩余的 3, 5, 6, 7 号蓝色槽位。',
+      math: `校验位位置：H1=P1, H2=P2, H4=P4\n信息位位置：H3=D1(${st.d1}), H5=D2(${st.d2}), H6=D3(${st.d3}), H7=D4(${st.d4})${st.useP0 ? '\n全校验位：H0=P0 (监管全部7位)' : ''}`
+    },
+    {
+      name: '4. 分组偶校验求值（联动维恩图）', tone: 'ok',
+      nar: '按分组规则逐组做偶校验求值：G1(1,3,5,7) 算出 P1，G2(2,3,6,7) 算出 P2，G3(4,5,6,7) 算出 P4。看右侧维恩图，每个圆内 1 的个数都是偶数！',
+      math: `P1 = D1⊕D2⊕D4 = ${st.d1}⊕${st.d2}⊕${st.d4} = <span class="m-warn">${P1}</span>\nP2 = D1⊕D3⊕D4 = ${st.d1}⊕${st.d3}⊕${st.d4} = <span class="m-warn">${P2}</span>\nP4 = D2⊕D3⊕D4 = ${st.d2}⊕${st.d3}⊕${st.d4} = <span class="m-warn">${P4}</span>${st.useP0 ? `\nP0 = 全员7位异或 = <span class="m-hl">${tx.P0}</span>` : ''}`
+    },
+    {
+      name: '5. 信道传输与干扰注入', tone: st.errSlots.length ? 'warn' : 'info',
+      nar: st.errSlots.length === 0
+        ? '编码完成的海明码正在传输（当前无错）。点击下方任意槽位或快捷故障按钮，体验单错定位与双错翻车/破局！'
+        : `⚡ 闪电击中 [${st.errSlots.join(', ')}]！维恩图内对应节点已变红闪烁。`,
+      math: `出错位：${st.errSlots.length ? st.errSlots.join(', ') : '无'}\n发送：${tx.H1}${tx.H2}${tx.H3}${tx.H4}${tx.H5}${tx.H6}${tx.H7}\n接收：${rx.H1}${rx.H2}${rx.H3}${rx.H4}${rx.H5}${rx.H6}${rx.H7}`
+    },
+    {
+      name: '6. 分组验算与指错字 S3S2S1', tone: synVal === 0 ? 'ok' : 'err',
+      nar: synVal === 0
+        ? '三组偶校验全为 0，指错字 S3S2S1 = 000，维恩图三圈全绿通过！'
+        : `三组验算拼出指错字 S3S2S1 = ${synStr}（十进制 = ${synVal}）！看右侧维恩图：红灯圆圈的交集精准锁定第 ${synVal} 号位 (H${synVal})！`,
+      math: `S1 = H1⊕H3⊕H5⊕H7 = <span class="${S1 ? 'm-err' : 'm-ok'}">${S1}</span>\nS2 = H2⊕H3⊕H6⊕H7 = <span class="${S2 ? 'm-err' : 'm-ok'}">${S2}</span>\nS3 = H4⊕H5⊕H6⊕H7 = <span class="${S3 ? 'm-err' : 'm-ok'}">${S3}</span>\n指错字 (S3S2S1)₂ = <span class="${synVal ? 'm-err' : 'm-ok'}">${synStr}</span> ⇒ 第 ${synVal} 位`
+    },
+    {
+      name: '7. 精准纠错 vs P0 破局双错', tone: caseId === 0 ? 'ok' : 'err',
+      nar: isDoubleErrUnprotected
+        ? `💥 基础海明码翻车现场！你注入了 2 位错 [${st.errSlots.join(',')}]，但未开启 P0，指错字 ${synStr} 竟指向了无辜的第 ${synVal} 位！若强行纠错反而越改越错！请点击上方开启【扩展海明码 P0】看如何破局！`
+        : (caseId === 0
+          ? '✅ 传输无错（或已精准翻转纠错还原），成功提取原始 4 位信息位！'
+          : (caseId === 1
+            ? `🎯 确认单比特错在第 ${synVal} 位 (H${synVal})！点击下方【执行激光纠错】即可精准翻转还原！`
+            : (caseId === 2
+              ? `🛡️ 全校验位 P0 立功！指错字 S=${synStr}≠0，但总偶校验 P总=0（负负得正），立刻识破是【2 位错】！已锁死纠错动作防止误改，直接请求重传！`
+              : '🎯 指错字 S=000 但 P总=1 → 精准判定是全校验位 P0 自身出错！'))),
+      math: st.useP0
+        ? `指错字 S = ${synStr} (${synVal ? '≠0' : '=0'})\n总偶校验 P总 = ${Ptot}\n判定：${caseId === 0 ? '无错' : caseId === 1 ? `1位错→纠H${synVal}` : caseId === 2 ? '🚨 2位错→只检不纠!' : 'P0自身错'}`
+        : `基础海明码 (d=3)：仅支持 1 位纠错\n当前指错字 S = ${synStr} (第 ${synVal} 位)\n${isDoubleErrUnprotected ? '<span class="m-err">⚠️ 警告：2位错导致指错无辜位！</span>' : ''}`
+    }
+  ];
+
+  const cur = stepMeta[state.step];
+  updateDock(cur.name, state.step, 7);
+
+  const slotsMeta = [
+    { k: 'H1', bin: '001', role: 'P1', isP: true },
+    { k: 'H2', bin: '010', role: 'P2', isP: true },
+    { k: 'H3', bin: '011', role: 'D1', isP: false },
+    { k: 'H4', bin: '100', role: 'P4', isP: true },
+    { k: 'H5', bin: '101', role: 'D2', isP: false },
+    { k: 'H6', bin: '110', role: 'D3', isP: false },
+    { k: 'H7', bin: '111', role: 'D4', isP: false }
+  ];
+
+  const isChk = state.step >= 5;
+  const c1 = isChk ? (S1 ? '#dc2626' : '#059669') : '#d97706';
+  const c2 = isChk ? (S2 ? '#dc2626' : '#059669') : '#2563eb';
+  const c3 = isChk ? (S3 ? '#dc2626' : '#059669') : '#7c3aed';
+  const vNodes = [
+    { k: 'H1', x: 105, y: 112, lbl: '1(P1)' },
+    { k: 'H2', x: 255, y: 112, lbl: '2(P2)' },
+    { k: 'H4', x: 180, y: 245, lbl: '4(P4)' },
+    { k: 'H3', x: 180, y: 112, lbl: '3(D1)' },
+    { k: 'H5', x: 136, y: 184, lbl: '5(D2)' },
+    { k: 'H6', x: 224, y: 184, lbl: '6(D3)' },
+    { k: 'H7', x: 180, y: 158, lbl: '7(D4)' }
+  ];
+
+  const box = document.getElementById('anim-container');
+  box.innerHTML = `
+    <div class="quick-bar">
+      <span><strong>海明码核心：</strong>分组偶校验；校验位个数 <code>2<sup>k</sup>-1 ≥ n+k</code>，分布 <code>1,2,4,8...</code>；加 <code>P<sub>0</sub></code> 实现 <strong>1位纠错，2位检错</strong>。</span>
+      <div class="btn-row">
+        <button class="btn b-purp ${st.useP0 ? 'active' : ''}" id="h-p0">${st.useP0 ? '🟣 扩展海明码(含P0)：开' : '⚪ 基础海明码(7位)'}</button>
+        <button class="btn b-ok" id="h-sc0">✓ 无错</button>
+        <button class="btn b-err" id="h-sc6">⚡ 第6位错</button>
+        <button class="btn b-err" id="h-sc1">⚡ 第1位P1错</button>
+        <button class="btn b-err" id="h-sc2">🚨 第3&5位双错</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ham-grid">
+        <div>
+          <div class="card-title">
+            <span>⚙️ 信息位 (D<sub>4</sub>D<sub>3</sub>D<sub>2</sub>D<sub>1</sub>)：</span>
+            <div class="btn-row">
+              ${['d4', 'd3', 'd2', 'd1'].map(dk => `<button class="btn active" style="font-family:var(--mono);" data-h-d="${dk}">${dk.toUpperCase()}=${st[dk]}</button>`).join('')}
+            </div>
+          </div>
+
+          ${state.step === 0 ? `
+            <table class="coord-table" style="margin-bottom:12px;">
+              <thead><tr><th>位号</th><th>1 (P1)</th><th>2 (P2)</th><th>3 (D1)</th><th>4 (P4)</th><th>5 (D2)</th><th>6 (D3)</th><th>7 (D4)</th></tr></thead>
+              <tbody>
+                <tr><td><strong>二进制</strong></td><td class="is-p-col">001</td><td class="is-p-col">010</td><td>011</td><td class="is-p-col">100</td><td>101</td><td>110</td><td>111</td></tr>
+                <tr><td><strong>归属组</strong></td><td class="is-p-col">仅G1</td><td class="is-p-col">仅G2</td><td>G1,G2</td><td class="is-p-col">仅G3</td><td>G1,G3</td><td>G2,G3</td><td>G1,G2,G3</td></tr>
+              </tbody>
+            </table>
+          ` : ''}
+
+          <div style="font-size:12.5px; font-weight:800; color:var(--text-sub); margin-bottom:6px;">
+            海明码槽位（${state.step >= 4 ? '点击任意槽位可注入/取消翻转' : '槽位 1~7 分布'}）：
+          </div>
+          <div class="bits-row" style="margin-bottom:12px;">
+            ${st.useP0 ? `<div class="bit-cell ${(!st.corrected && st.errSlots.includes('P0')) ? 'c-err' : 'c-p0'} ${state.step >= 4 ? 'click' : ''}" data-h-slot="P0">${state.step >= 3 ? (state.step >= 4 ? rx.P0 : tx.P0) : '?'}<span class="sub">P0</span></div>` : ''}
+            ${slotsMeta.map((m, idx) => {
+              const val = state.step < 3 ? (m.isP ? '?' : tx[m.k]) : (state.step >= 4 ? rx[m.k] : tx[m.k]);
+              const isE = !st.corrected && st.errSlots.includes(m.k);
+              const isFix = st.corrected && st.errSlots.includes(m.k);
+              const isLock = state.step >= 5 && synVal === idx + 1 && !st.corrected;
+              const cls = isE ? 'c-err' : (isFix ? 'c-ok' : (m.isP ? 'c-check' : 'c-info'));
+              return `<div style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+                <div class="bit-cell ${cls} ${state.step >= 4 ? 'click' : ''} ${isLock ? 'c-hi' : ''}" data-h-slot="${m.k}">${val}<span class="sub">${m.role}</span></div>
+                <span style="font-family:var(--mono); font-size:10px; color:var(--text-muted); font-weight:700;">${idx + 1}(${m.bin})</span>
+              </div>`;
+            }).join('')}
+          </div>
+
+          ${state.step === 6 && (caseId === 1 || caseId === 3) && !isDoubleErrUnprotected ? `
+            <div style="margin-bottom:10px;">
+              <button class="btn b-ok active" id="h-fix">🔧 执行激光精准纠错（翻转还原）</button>
+            </div>
+          ` : ''}
+
+          ${st.useP0 && state.step >= 5 ? `
+            <table class="p0-table">
+              <thead><tr><th>指错字 S</th><th>总偶校验 P<sub>总</sub></th><th>4 态精确判定结论</th></tr></thead>
+              <tbody>
+                <tr class="${caseId === 0 ? 'active-row' : ''}"><td>000</td><td>0</td><td>✅ 无差错</td></tr>
+                <tr class="${caseId === 1 ? 'active-row' : ''}"><td>≠ 000</td><td>1</td><td>🎯 1 位错 → 放心纠错！</td></tr>
+                <tr class="${caseId === 2 ? 'active-row' : ''}"><td>≠ 000</td><td>0</td><td>🚨 2 位错 → 锁死纠错，请求重传！</td></tr>
+                <tr class="${caseId === 3 ? 'active-row' : ''}"><td>000</td><td>1</td><td>🟣 全校验位 P<sub>0</sub> 自身 1 位错</td></tr>
+              </tbody>
+            </table>
+          ` : ''}
+        </div>
+
+        <!-- 右侧 SVG 三圈维恩图 -->
+        <div style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center;">
+          <div style="font-size:12px; font-weight:800; color:var(--text-sub); margin-bottom:2px;">⭕ 分组偶校验三圈维恩图（点击圆内位可翻转）</div>
+          <svg viewBox="0 0 360 305" width="100%" style="max-width:340px; height:auto;">
+            <circle cx="135" cy="135" r="82" fill="rgba(217,119,6,0.06)" stroke="${c1}" stroke-width="3" class="venn-circle ${isChk && S1 ? 'venn-fail' : ''}"/>
+            <text x="58" y="54" font-size="12" font-weight="800" fill="${c1}">G1圈 ${isChk ? (S1 ? '✗' : '✓') : ''}</text>
+            <circle cx="225" cy="135" r="82" fill="rgba(37,99,235,0.06)" stroke="${c2}" stroke-width="3" class="venn-circle ${isChk && S2 ? 'venn-fail' : ''}"/>
+            <text x="262" y="54" font-size="12" font-weight="800" fill="${c2}">G2圈 ${isChk ? (S2 ? '✗' : '✓') : ''}</text>
+            <circle cx="180" cy="206" r="82" fill="rgba(124,58,237,0.06)" stroke="${c3}" stroke-width="3" class="venn-circle ${isChk && S3 ? 'venn-fail' : ''}"/>
+            <text x="156" y="300" font-size="12" font-weight="800" fill="${c3}">G3圈 ${isChk ? (S3 ? '✗' : '✓') : ''}</text>
+            ${vNodes.map(n => {
+              const isP = n.k === 'H1' || n.k === 'H2' || n.k === 'H4';
+              const val = state.step < 3 ? (isP ? '?' : tx[n.k]) : (state.step >= 4 ? rx[n.k] : tx[n.k]);
+              const isE = !st.corrected && st.errSlots.includes(n.k);
+              const isFix = st.corrected && st.errSlots.includes(n.k);
+              const fill = isE ? '#dc2626' : (isFix ? '#059669' : (isP ? '#d97706' : '#2563eb'));
+              return `<g style="cursor:pointer;" data-h-slot="${n.k}">
+                <circle cx="${n.x}" cy="${n.y}" r="17" fill="${fill}" stroke="#fff" stroke-width="2"/>
+                <text x="${n.x}" y="${n.y + 5}" text-anchor="middle" font-size="13.5" font-weight="800" fill="#fff" font-family="monospace">${val}</text>
+                <text x="${n.x}" y="${n.y + 27}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">${n.lbl}</text>
+              </g>`;
+            }).join('')}
+          </svg>
+        </div>
+      </div>
+
+      <div class="dual-narration">
+        <div class="nar-left tone-${cur.tone}">
+          <span class="nar-tag">${cur.name}</span>
+          <div class="nar-text">${cur.nar}</div>
+        </div>
+        <div class="nar-right">
+          <div class="math-title">实时同步数学推导</div>
+          <div style="white-space:pre-wrap;">${cur.math}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('h-p0').onclick = () => { st.useP0 = !st.useP0; st.corrected = false; render(); };
+  document.getElementById('h-sc0').onclick = () => { st.errSlots = []; st.corrected = false; render(); };
+  document.getElementById('h-sc6').onclick = () => { st.errSlots = ['H6']; st.corrected = false; if (state.step < 4) state.step = 4; render(); };
+  document.getElementById('h-sc1').onclick = () => { st.errSlots = ['H1']; st.corrected = false; if (state.step < 4) state.step = 4; render(); };
+  document.getElementById('h-sc2').onclick = () => { st.errSlots = ['H3', 'H5']; st.corrected = false; if (state.step < 4) state.step = 4; render(); };
+  box.querySelectorAll('[data-h-d]').forEach(el => el.onclick = () => { st[el.dataset.hD] ^= 1; st.corrected = false; render(); });
+  box.querySelectorAll('[data-h-slot]').forEach(el => el.onclick = () => {
+    if (state.step < 4) return;
+    const k = el.dataset.hSlot;
+    st.corrected = false;
+    const p = st.errSlots.indexOf(k);
+    if (p >= 0) st.errSlots.splice(p, 1); else st.errSlots.push(k);
+    render();
+  });
+  const hFix = document.getElementById('h-fix');
+  if (hFix) hFix.onclick = () => { st.corrected = true; render(); };
+}
+
+/**
+ * ============================================================================
+ * Tab 4 渲染：码距 d 几何实验室
+ * ============================================================================
+ */
+function renderDistLab() {
+  const d = Number(document.getElementById('d-slider').value);
+  const e = d - 1;
+  const t = Math.floor((d - 1) / 2);
+  document.getElementById('d-val-txt').textContent = `d = ${d}`;
+  document.getElementById('d-e-val').textContent = e;
+  document.getElementById('d-t-val').textContent = t;
+
+  const typicalMap = {
+    1: 'd = 1：无校验裸编码（无检错/无纠错）',
+    2: 'd = 2：奇偶校验（检1位错，不可纠错）',
+    3: 'd = 3：基础海明码（纠1位错 或 检2位错）',
+    4: 'd = 4：扩展海明码含P0（1位纠错，2位检错）',
+    5: 'd = 5：强纠错码（可纠2位错 或 检4位错）'
+  };
+  document.getElementById('d-typical-badge').textContent = typicalMap[d];
+  document.getElementById('d-explain').innerHTML =
+    `两个合法码字 A 和 B 之间相隔 <strong>${d}</strong> 步（需翻转 ${d} 个比特才能从 A 变成 B）：只要出错位数 ≤ <strong>${e}</strong>，就不会变成 B（可检错）；只要出错位数 ≤ <strong>${t}</strong>，离 A 严格更近（可唯一纠回 A）！`;
+
+  const svg = document.getElementById('dist-svg');
+  const xA = 110, xB = 650, y = 85;
+  const stepW = (xB - xA) / d;
+  const rCorr = t * stepW + (t > 0 ? 18 : 0);
+
+  let html = `<line x1="${xA}" y1="${y}" x2="${xB}" y2="${y}" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="6 4"/>`;
+  if (t > 0) {
+    html += `<circle cx="${xA}" cy="${y}" r="${rCorr}" fill="rgba(5,150,105,0.1)" stroke="#059669" stroke-width="2" stroke-dasharray="5 3"/>`;
+    html += `<circle cx="${xB}" cy="${y}" r="${rCorr}" fill="rgba(37,99,235,0.1)" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3"/>`;
+  }
+  for (let i = 1; i < d; i++) {
+    const xi = xA + i * stepW;
+    html += `<circle cx="${xi}" cy="${y}" r="14" fill="#fff" stroke="#94a3b8" stroke-width="2"/>`;
+    html += `<text x="${xi}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#64748b">+${i}</text>`;
+  }
+  html += `<circle cx="${xA}" cy="${y}" r="26" fill="#059669"/><text x="${xA}" y="${y + 5}" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">合法A</text>`;
+  html += `<circle cx="${xB}" cy="${y}" r="26" fill="#2563eb"/><text x="${xB}" y="${y + 5}" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">合法B</text>`;
+  html += `<text x="380" y="156" text-anchor="middle" font-size="12" font-weight="800" fill="#475569">最小码距 d = ${d}（绿色/蓝色虚线圈为纠错保护半径 t = ${t}）</text>`;
+  svg.innerHTML = html;
+}
+document.getElementById('d-slider').addEventListener('input', renderDistLab);
+
+/**
+ * ============================================================================
+ * 悬浮控制栏与全局路由
+ * ============================================================================
+ */
+function updateDock(stepName, idx, total) {
+  document.getElementById('dock-step-name').textContent = stepName;
+  document.getElementById('dock-step-count').textContent = `步骤 ${idx + 1} / ${total}`;
+  document.getElementById('dock-fill').style.width = `${((idx + 1) / total) * 100}%`;
+  document.getElementById('btn-prev').disabled = idx === 0;
+  document.getElementById('btn-next').disabled = idx === total - 1;
+}
+
+function render() {
+  const isT4 = state.tab === 't4';
+  document.getElementById('anim-container').classList.toggle('hidden', isT4);
+  document.getElementById('floating-dock').classList.toggle('hidden', isT4);
+  document.getElementById('tab4-container').classList.toggle('hidden', !isT4);
+
+  if (state.tab === 't1') renderTab1();
+  else if (state.tab === 't2') renderTab2();
+  else if (state.tab === 't3') renderTab3();
+  else renderDistLab();
+}
+
+function stopPlay() {
+  state.playing = false;
+  if (state.timer) { clearInterval(state.timer); state.timer = null; }
+  document.getElementById('btn-play').textContent = '▶ 播放';
+}
+
+function startPlay() {
+  const max = getTotalSteps(state.tab) - 1;
+  if (state.step >= max) { state.step = 0; render(); }
+  state.playing = true;
+  document.getElementById('btn-play').textContent = '⏸ 暂停';
+  state.timer = setInterval(() => {
+    if (state.step < max) { state.step++; render(); }
+    else stopPlay();
+  }, Math.round(2300 / state.speed));
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    stopPlay();
+    state.tab = btn.dataset.tab;
+    state.step = 0;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+    render();
+  };
+});
+
+document.getElementById('btn-play').onclick = () => { if (state.playing) stopPlay(); else startPlay(); };
+document.getElementById('btn-prev').onclick = () => { stopPlay(); if (state.step > 0) { state.step--; render(); } };
+document.getElementById('btn-next').onclick = () => { stopPlay(); if (state.step < getTotalSteps(state.tab) - 1) { state.step++; render(); } };
+document.getElementById('btn-reset').onclick = () => {
+  stopPlay();
+  state.step = 0;
+  state.t1.errIdx = [];
+  state.t2.errIdx = []; state.t2.corrected = false; state.t2.divMicro = 99;
+  state.t3.errSlots = []; state.t3.corrected = false;
+  render();
+};
+document.querySelectorAll('.sp-btn').forEach(b => {
+  b.onclick = () => {
+    state.speed = parseFloat(b.dataset.sp);
+    document.querySelectorAll('.sp-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    if (state.playing) { stopPlay(); startPlay(); }
+  };
+});
+
+window.onload = () => render();
+</script>
+</body>
+</html>

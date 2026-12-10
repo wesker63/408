@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>单总线 CPU 数据通路与指令执行交互动画（408 第43/44题）</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-soft: #e0f2fe;
+      --accent-amber: #d97706;
+      --accent-amber-soft: #fef3c7;
+      --accent-green: #059669;
+      --accent-green-soft: #d1fae5;
+      --accent-red: #dc2626;
+      --accent-red-soft: #fee2e2;
+      --accent-purple: #7c3aed;
+      --accent-purple-soft: #ede9fe;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ================= 顶部导航栏 ================= */
+    .topbar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 20px;
+      border-bottom: 1px solid #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-title p {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+
+    .tab-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .tab-tag {
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.16);
+      font-family: var(--mono);
+    }
+
+    .conflict-btn {
+      background: rgba(220, 38, 38, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .conflict-btn:hover {
+      background: rgba(220, 38, 38, 0.28);
+      color: #ffffff;
+    }
+
+    .conflict-btn.active {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #fca5a5;
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.55);
+      animation: pulseRed 1.5s infinite;
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+    }
+
+    /* ================= 主体两栏布局 ================= */
+    .main-container {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px 20px 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 65%) minmax(320px, 35%);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    /* ================= 左侧 SVG 电路图面板 ================= */
+    .diagram-header {
+      padding: 10px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .legend-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-line-data {
+      width: 18px;
+      height: 3px;
+      background: #0284c7;
+      border-radius: 2px;
+    }
+
+    .legend-line-ctrl {
+      width: 18px;
+      height: 0;
+      border-top: 2px dashed #d97706;
+    }
+
+    .legend-box-read {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: #e0f2fe;
+      border: 1.5px solid #0284c7;
+    }
+
+    .legend-box-write {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: #d1fae5;
+      border: 1.5px solid #059669;
+    }
+
+    .bus-badge {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      transition: all 0.2s;
+    }
+
+    .bus-badge.active {
+      background: #e0f2fe;
+      color: #0369a1;
+      border-color: #38bdf8;
+    }
+
+    .bus-badge.conflict {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #f87171;
+    }
+
+    .svg-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      padding: 10px;
+      background: #ffffff;
+    }
+
+    #cpuSvg {
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      user-select: none;
+    }
+
+    /* SVG 交互与动态状态样式 */
+    .hw-node {
+      cursor: pointer;
+      transition: filter 0.18s ease;
+    }
+    .hw-node:hover > rect:first-of-type,
+    .hw-node:hover > polygon:first-of-type {
+      filter: drop-shadow(0 2px 6px rgba(2, 132, 199, 0.28));
+    }
+
+    .wire-base {
+      fill: none;
+      stroke: #94a3b8;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.2s, stroke-width 0.2s;
+    }
+
+    .wire-data-active {
+      stroke: #0284c7 !important;
+      stroke-width: 3.2 !important;
+      filter: drop-shadow(0 0 4px rgba(2, 132, 199, 0.45));
+    }
+
+    .wire-data-conflict {
+      stroke: #dc2626 !important;
+      stroke-width: 3.5 !important;
+      filter: drop-shadow(0 0 5px rgba(220, 38, 38, 0.6));
+    }
+
+    .ctrl-wire {
+      fill: none;
+      stroke: #cbd5e1;
+      stroke-width: 1.6;
+      stroke-dasharray: 5 4;
+      transition: stroke 0.2s, stroke-width 0.2s, opacity 0.2s;
+    }
+
+    .ctrl-wire.active {
+      stroke: #d97706 !important;
+      stroke-width: 2.6 !important;
+      stroke-dasharray: 6 4;
+      animation: dashMove 0.8s linear infinite;
+    }
+
+    @keyframes dashMove {
+      from { stroke-dashoffset: 20; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .bus-channel {
+      fill: #f1f5f9;
+      stroke: #64748b;
+      stroke-width: 1.8;
+      transition: all 0.25s ease;
+    }
+
+    .bus-channel.active {
+      fill: #e0f2fe;
+      stroke: #0284c7;
+      stroke-width: 2.4;
+      filter: drop-shadow(0 0 6px rgba(2, 132, 199, 0.35));
+    }
+
+    .bus-channel.conflict {
+      fill: #fee2e2;
+      stroke: #dc2626;
+      stroke-width: 2.8;
+      filter: drop-shadow(0 0 10px rgba(220, 38, 38, 0.55));
+    }
+
+    .reg-box {
+      fill: #ffffff;
+      stroke: #475569;
+      stroke-width: 1.8;
+      transition: all 0.22s ease;
+    }
+
+    .reg-box.read-active {
+      fill: #e0f2fe;
+      stroke: #0284c7;
+      stroke-width: 2.5;
+    }
+
+    .reg-box.write-active {
+      fill: #d1fae5;
+      stroke: #059669;
+      stroke-width: 2.5;
+    }
+
+    .reg-box.unit-active {
+      fill: #fef3c7;
+      stroke: #d97706;
+      stroke-width: 2.5;
+    }
+
+    .reg-box.conflict-active {
+      fill: #fee2e2;
+      stroke: #dc2626;
+      stroke-width: 2.6;
+    }
+
+    .reg-box.selected-node {
+      stroke: #7c3aed;
+      stroke-width: 2.8;
+    }
+
+    .reg-val-flash {
+      animation: valFlash 0.65s ease;
+    }
+
+    @keyframes valFlash {
+      0% { fill: #059669; font-weight: 800; }
+      50% { fill: #047857; font-weight: 800; }
+      100% { fill: #0f172a; }
+    }
+
+    .mem-row-bg {
+      fill: #f8fafc;
+      stroke: #e2e8f0;
+      stroke-width: 1;
+      transition: all 0.2s;
+    }
+
+    .mem-row-bg.active {
+      fill: #fef3c7;
+      stroke: #f59e0b;
+      stroke-width: 1.8;
+    }
+
+    /* ================= 右侧控制与讲解面板 ================= */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-section {
+      padding: 14px 16px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 播放控制按钮 */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .ctrl-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary-dark);
+      min-width: 104px;
+    }
+
+    .ctrl-btn.primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .speed-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-left: auto;
+    }
+
+    .speed-btn {
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: none;
+      background: #ffffff;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-right: 1px solid var(--border-light);
+    }
+
+    .speed-btn:last-child {
+      border-right: none;
+    }
+
+    .speed-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    /* 节拍进度条 */
+    .timeline {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .step-pill {
+      flex: 1;
+      min-width: 56px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+
+    .step-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .step-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary-dark);
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3);
+    }
+
+    .step-pill.done {
+      background: var(--accent-green-soft);
+      color: var(--accent-green);
+      border-color: #6ee7b7;
+    }
+
+    /* 微操作与填空区 */
+    .scenario-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-family: var(--mono);
+    }
+
+    .signals-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .sig-chip {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sig-chip.blank-chip {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1.5px solid #f59e0b;
+      box-shadow: 0 1px 4px rgba(245, 158, 11, 0.22);
+    }
+
+    .blank-badge {
+      background: #f59e0b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 0 5px;
+      border-radius: 4px;
+    }
+
+    .explain-box {
+      background: #f0f9ff;
+      border-left: 3.5px solid #0284c7;
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #0c4a6e;
+      line-height: 1.6;
+    }
+
+    .explain-box.conflict-box {
+      background: #fef2f2;
+      border-left-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    /* 辅助开关 */
+    .toggles-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-main);
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+    }
+
+    .toggle-row:hover {
+      background: #f1f5f9;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* 硬件部件详情卡 */
+    .inspector-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .inspector-title {
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .inspector-tag {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-family: var(--mono);
+    }
+
+    .inspector-desc {
+      color: var(--text-muted);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* ================= 底部 ①~⑧ 答案速查条 ================= */
+    .cheat-sheet {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cheat-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+
+    .cheat-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s;
+    }
+
+    .cheat-item.highlight {
+      background: #fffbeb;
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+    }
+
+    .cheat-num {
+      font-weight: 800;
+      color: #b45309;
+      margin-right: 4px;
+    }
+
+    .cheat-ans {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: #0f172a;
+      background: #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .cheat-item.highlight .cheat-ans {
+      background: #f59e0b;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 顶部栏 ================= -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">408</div>
+        <div class="brand-title">
+          <h1>单总线 CPU 数据通路与指令执行交互动画（408 第43/44题）</h1>
+          <p>16位定长指令 · 按字节编址 · 单总线数据流与控制信号同步演示</p>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="tab-btn active" data-scenario="fetch">
+          取指阶段 (Fetch) <span class="tab-tag">①②</span>
+        </button>
+        <button class="tab-btn" data-scenario="shl">
+          执行 shl R2, R1 <span class="tab-tag">③④</span>
+        </button>
+        <button class="tab-btn" data-scenario="sub">
+          执行 sub R0, R2, (R1) <span class="tab-tag">⑤⑥⑦⑧</span>
+        </button>
+        <button class="conflict-btn" id="btnConflict">
+          ⚡ 故障演示：去掉三态门冲突
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= 主工作区 ================= -->
+  <main class="main-container">
+    <div class="workspace">
+
+      <!-- 左侧：大型高清 SVG 单总线 CPU 电路图 -->
+      <section class="card">
+        <div class="diagram-header">
+          <div class="legend-group">
+            <span class="legend-item"><span class="legend-line-data"></span>数据通路（实线）</span>
+            <span class="legend-item"><span class="legend-line-ctrl"></span>控制信号（虚线）</span>
+            <span class="legend-item"><span class="legend-box-read"></span>输出源 (Out)</span>
+            <span class="legend-item"><span class="legend-box-write"></span>写入目标 (In)</span>
+          </div>
+          <div class="bus-badge" id="busStatusBadge">CPU 内总线：空闲</div>
+        </div>
+
+        <div class="svg-wrapper">
+          <svg id="cpuSvg" viewBox="0 0 860 540" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- 箭头标记 -->
+              <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+              </marker>
+              <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7" />
+              </marker>
+              <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+              </marker>
+              <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#dc2626" />
+              </marker>
+              <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed" />
+              </marker>
+              <!-- 工程淡网格 -->
+              <pattern id="bgGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f1f5f9" stroke-width="1" />
+              </pattern>
+            </defs>
+
+            <!-- 背景 -->
+            <rect x="0" y="0" width="860" height="540" fill="url(#bgGrid)" rx="8" />
+
+            <!-- ================= 1. 最左侧大虚线阴影框（运算部件区） ================= -->
+            <rect x="18" y="18" width="278" height="498" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4" />
+            <text x="30" y="38" font-size="11.5" font-weight="700" fill="#64748b">运算部件区（题43左侧虚线框）</text>
+
+            <!-- ================= 2. 静态数据连线（实线） ================= -->
+            <!-- SR -> 三态门 -->
+            <path id="wire-sr-gate" class="wire-base" d="M 118 140 L 118 104" marker-end="url(#arr-gray)" />
+            <!-- 三态门 -> CPU内总线顶部 -->
+            <path id="wire-gate-bus" class="wire-base" d="M 118 66 L 118 46 L 432 46" marker-end="url(#arr-gray)" />
+            <!-- ALU -> SR -->
+            <path id="wire-alu-sr" class="wire-base" d="M 118 256 L 118 202" marker-end="url(#arr-gray)" />
+            <!-- T -> ALU A端 -->
+            <path id="wire-t-alu" class="wire-base" d="M 88 370 L 88 318" marker-end="url(#arr-gray)" />
+            <!-- MUX 输出 ⑦ -> ALU B端 ④ -->
+            <path id="wire-mux-alu" class="wire-base" d="M 220 370 L 220 342 L 148 342 L 148 318" marker-end="url(#arr-gray)" />
+            <!-- 常数 2 -> MUX 0号口 -->
+            <path id="wire-const2-mux" class="wire-base" d="M 200 458 L 200 426" marker-end="url(#arr-gray)" />
+            <text x="195" y="476" font-size="14" font-weight="800" fill="#0f172a" font-family="var(--mono)">2</text>
+
+            <!-- CPU 内总线底部回流线 -> T 输入端 -->
+            <path id="wire-bus-t" class="wire-base" d="M 436 492 L 88 492 L 88 430" marker-end="url(#arr-gray)" />
+            <!-- 内总线底部回流线分支 ⑥ -> MUX 1号口 ⑨ -->
+            <path id="wire-bus-mux" class="wire-base" d="M 240 492 L 240 426" marker-end="url(#arr-gray)" />
+            <!-- 分支点圆点 ⑥ -->
+            <circle cx="240" cy="492" r="3.5" fill="#475569" />
+
+            <!-- 通用寄存器 R0~R3 <-> CPU 内总线 (双向) -->
+            <path id="wire-r0-bus" class="wire-base" d="M 402 125 L 434 125" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)" />
+            <path id="wire-r1-bus" class="wire-base" d="M 402 195 L 434 195" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)" />
+            <path id="wire-r2-bus" class="wire-base" d="M 402 265 L 434 265" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)" />
+            <path id="wire-r3-bus" class="wire-base" d="M 402 335 L 434 335" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)" />
+
+            <!-- CPU 内总线 -> MAR (单向进) -->
+            <path id="wire-bus-mar" class="wire-base" d="M 464 100 L 502 100" marker-end="url(#arr-gray)" />
+            <!-- CPU 内总线 <-> MDR (双向) -->
+            <path id="wire-bus-mdr" class="wire-base" d="M 464 175 L 502 175" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)" />
+            <!-- CPU 内总线 <-> PC (双向) -->
+            <path id="wire-bus-pc" class="wire-base" d="M 464 250 L 502 250" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)" />
+            <!-- CPU 内总线 -> IR (单向进) -->
+            <path id="wire-bus-ir" class="wire-base" d="M 464 325 L 502 325" marker-end="url(#arr-gray)" />
+            <!-- IR -> CU (单向) -->
+            <path id="wire-ir-cu" class="wire-base" d="M 556 356 L 556 388" marker-end="url(#arr-gray)" />
+
+            <!-- MAR -> 主存总线 (单向出) -->
+            <path id="wire-mar-mbus" class="wire-base" d="M 608 100 L 652 100" marker-end="url(#arr-gray)" />
+            <!-- MDR <-> 主存总线 (双向) -->
+            <path id="wire-mdr-mbus" class="wire-base" d="M 608 175 L 652 175" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)" />
+            <!-- CU <-> 主存总线 (双向) -->
+            <path id="wire-cu-mbus" class="wire-base" d="M 608 424 L 652 424" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)" />
+            <!-- 主存总线 <-> 主存 (双向) -->
+            <path id="wire-mbus-mem" class="wire-base" d="M 684 235 L 714 235" marker-start="url(#arr-gray)" marker-end="url(#arr-gray)" />
+
+            <!-- ================= 3. 控制信号虚线（①②③⑤⑧） ================= -->
+            <g id="ctrlWiresGroup">
+              <!-- ① SRout -->
+              <path id="ctrl-srout" class="ctrl-wire" d="M 244 85 L 182 85" marker-end="url(#arr-amber)" />
+              <text x="192" y="79" font-size="11" font-weight="700" fill="#b45309" font-family="var(--mono)">SRout ①</text>
+
+              <!-- ② SRop -->
+              <path id="ctrl-srop" class="ctrl-wire" d="M 244 170 L 182 170" marker-end="url(#arr-amber)" />
+              <text x="192" y="164" font-size="11" font-weight="700" fill="#b45309" font-family="var(--mono)">SRop ②</text>
+
+              <!-- ③ ALUop -->
+              <path id="ctrl-aluop" class="ctrl-wire" d="M 244 286 L 178 286" marker-end="url(#arr-amber)" />
+              <text x="188" y="280" font-size="11" font-weight="700" fill="#b45309" font-family="var(--mono)">ALUop ③</text>
+
+              <!-- ⑤ Tin -->
+              <path id="ctrl-tin" class="ctrl-wire" d="M 164 400 L 128 400" marker-end="url(#arr-amber)" />
+              <text x="134" y="394" font-size="11" font-weight="700" fill="#b45309" font-family="var(--mono)">Tin ⑤</text>
+
+              <!-- ⑧ MUXop -->
+              <path id="ctrl-muxop" class="ctrl-wire" d="M 140 416 L 178 416" marker-end="url(#arr-amber)" />
+              <text x="130" y="432" font-size="11" font-weight="700" fill="#b45309" font-family="var(--mono)">MUXop ⑧</text>
+
+              <!-- 示意：CU 底部发出的控制总线虚线 -->
+              <path class="ctrl-wire" d="M 526 462 L 526 492" marker-end="url(#arr-amber)" />
+              <path class="ctrl-wire" d="M 556 462 L 556 492" marker-end="url(#arr-amber)" />
+              <path class="ctrl-wire" d="M 586 462 L 586 492" marker-end="url(#arr-amber)" />
+              <text x="515" y="508" font-size="10.5" fill="#92400e" font-weight="600">发往各部件控制信号</text>
+            </g>
+
+            <!-- ================= 4. 题43断口连线高亮标注层 (⑥→⑨, ⑦→④) ================= -->
+            <g id="gapOverlay" style="display: none;">
+              <!-- ⑥→⑨ 高亮 -->
+              <path d="M 240 492 L 240 428" fill="none" stroke="#7c3aed" stroke-width="4" stroke-dasharray="6 3" marker-end="url(#arr-purple)" />
+              <circle cx="240" cy="492" r="9" fill="#7c3aed" />
+              <text x="240" y="496" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">⑥</text>
+              <circle cx="240" cy="436" r="9" fill="#7c3aed" />
+              <text x="240" y="440" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">⑨</text>
+              <rect x="252" y="454" width="42" height="18" rx="4" fill="#ede9fe" stroke="#7c3aed" stroke-width="1" />
+              <text x="273" y="467" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">⑥→⑨</text>
+
+              <!-- ⑦→④ 高亮 -->
+              <path d="M 220 370 L 220 342 L 148 342 L 148 320" fill="none" stroke="#7c3aed" stroke-width="4" stroke-dasharray="6 3" marker-end="url(#arr-purple)" />
+              <circle cx="220" cy="364" r="9" fill="#7c3aed" />
+              <text x="220" y="368" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">⑦</text>
+              <circle cx="148" cy="328" r="9" fill="#7c3aed" />
+              <text x="148" y="332" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">④</text>
+              <rect x="166" y="328" width="42" height="18" rx="4" fill="#ede9fe" stroke="#7c3aed" stroke-width="1" />
+              <text x="187" y="341" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">⑦→④</text>
+            </g>
+
+            <!-- ================= 5. 硬件部件方框 ================= -->
+
+            <!-- 三态门 (Tri-state Gate) -->
+            <g class="hw-node" data-hw="GATE" id="node-GATE">
+              <rect id="box-GATE" x="58" y="66" width="120" height="36" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 3" />
+              <text id="gate-title" x="118" y="81" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">三态门 (Tri-state)</text>
+              <text id="gate-status" x="118" y="96" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b" font-family="var(--mono)">高阻态 Hi-Z (断开)</text>
+            </g>
+
+            <!-- 移位寄存器 SR -->
+            <g class="hw-node" data-hw="SR" id="node-SR">
+              <rect id="box-SR" class="reg-box" x="58" y="140" width="120" height="58" rx="7" />
+              <text x="118" y="159" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">移位寄存器 SR</text>
+              <text id="val-SR" x="118" y="179" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a" font-family="var(--mono)">0000H</text>
+              <text id="op-SR" x="118" y="193" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309" font-family="var(--mono)"></text>
+            </g>
+
+            <!-- ALU (经典凹槽梯形) -->
+            <g class="hw-node" data-hw="ALU" id="node-ALU">
+              <polygon id="box-ALU" class="reg-box" points="62,316 102,316 118,298 134,316 174,316 154,256 82,256" />
+              <text x="118" y="279" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">ALU</text>
+              <text id="op-ALU" x="118" y="294" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309" font-family="var(--mono)"></text>
+              <text x="82" y="311" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">A</text>
+              <text x="154" y="311" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">B</text>
+            </g>
+
+            <!-- 暂存器 T -->
+            <g class="hw-node" data-hw="T" id="node-T">
+              <rect id="box-T" class="reg-box" x="48" y="372" width="80" height="54" rx="7" />
+              <text x="88" y="392" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">暂存器 T</text>
+              <text id="val-T" x="88" y="414" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a" font-family="var(--mono)">0000H</text>
+            </g>
+
+            <!-- 二路选择器 MUX -->
+            <g class="hw-node" data-hw="MUX" id="node-MUX">
+              <polygon id="box-MUX" class="reg-box" points="180,424 260,424 246,372 194,372" />
+              <text x="220" y="396" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">MUX</text>
+              <text x="200" y="418" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">0</text>
+              <text x="240" y="418" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">1</text>
+              <text id="op-MUX" x="220" y="408" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b45309" font-family="var(--mono)"></text>
+            </g>
+
+            <!-- 通用寄存器组 R0 ~ R3 -->
+            <g class="hw-node" data-hw="R0" id="node-R0">
+              <rect id="box-R0" class="reg-box" x="318" y="98" width="82" height="54" rx="7" />
+              <text x="359" y="118" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">R0</text>
+              <text id="val-R0" x="359" y="140" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a" font-family="var(--mono)">0000H</text>
+            </g>
+            <g class="hw-node" data-hw="R1" id="node-R1">
+              <rect id="box-R1" class="reg-box" x="318" y="168" width="82" height="54" rx="7" />
+              <text x="359" y="188" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">R1</text>
+              <text id="val-R1" x="359" y="210" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a" font-family="var(--mono)">0000H</text>
+            </g>
+            <g class="hw-node" data-hw="R2" id="node-R2">
+              <rect id="box-R2" class="reg-box" x="318" y="238" width="82" height="54" rx="7" />
+              <text x="359" y="258" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">R2</text>
+              <text id="val-R2" x="359" y="280" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a" font-family="var(--mono)">0000H</text>
+            </g>
+            <g class="hw-node" data-hw="R3" id="node-R3">
+              <rect id="box-R3" class="reg-box" x="318" y="308" width="82" height="54" rx="7" />
+              <text x="359" y="328" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">R3</text>
+              <text id="val-R3" x="359" y="350" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a" font-family="var(--mono)">0000H</text>
+            </g>
+
+            <!-- 中央竖直粗通道：CPU 内总线 (16位) -->
+            <g class="hw-node" data-hw="BUS" id="node-BUS">
+              <rect id="box-BUS" class="bus-channel" x="436" y="32" width="28" height="472" rx="6" />
+              <text x="450" y="252" text-anchor="middle" font-size="12" font-weight="800" fill="#334155" writing-mode="tb" glyph-orientation-vertical="0">CPU 内总线 (16位)</text>
+            </g>
+
+            <!-- 专用寄存器：MAR, MDR, PC, IR, CU -->
+            <g class="hw-node" data-hw="MAR" id="node-MAR">
+              <rect id="box-MAR" class="reg-box" x="504" y="72" width="104" height="56" rx="7" />
+              <text x="556" y="92" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">MAR (地址)</text>
+              <text id="val-MAR" x="556" y="114" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a" font-family="var(--mono)">0000H</text>
+            </g>
+
+            <g class="hw-node" data-hw="MDR" id="node-MDR">
+              <rect id="box-MDR" class="reg-box" x="504" y="147" width="104" height="56" rx="7" />
+              <text x="556" y="167" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">MDR (数据)</text>
+              <text id="val-MDR" x="556" y="189" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a" font-family="var(--mono)">0000H</text>
+            </g>
+
+            <g class="hw-node" data-hw="PC" id="node-PC">
+              <rect id="box-PC" class="reg-box" x="504" y="222" width="104" height="56" rx="7" />
+              <text x="556" y="242" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">PC (程序计数)</text>
+              <text id="val-PC" x="556" y="264" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a" font-family="var(--mono)">0100H</text>
+            </g>
+
+            <g class="hw-node" data-hw="IR" id="node-IR">
+              <rect id="box-IR" class="reg-box" x="504" y="297" width="104" height="56" rx="7" />
+              <text x="556" y="317" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">IR (指令)</text>
+              <text id="val-IR" x="556" y="339" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a" font-family="var(--mono)">0000H</text>
+            </g>
+
+            <g class="hw-node" data-hw="CU" id="node-CU">
+              <rect id="box-CU" class="reg-box" x="504" y="390" width="104" height="72" rx="8" />
+              <text x="556" y="414" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">控制部件 CU</text>
+              <text id="val-CU" x="556" y="435" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" font-family="var(--mono)">MEMop: idle</text>
+              <text x="556" y="452" text-anchor="middle" font-size="10" fill="#64748b">译码与微命令</text>
+            </g>
+
+            <!-- 主存总线 -->
+            <g class="hw-node" data-hw="MBUS" id="node-MBUS">
+              <rect id="box-MBUS" class="bus-channel" x="656" y="64" width="26" height="400" rx="6" />
+              <text x="669" y="264" text-anchor="middle" font-size="12" font-weight="700" fill="#334155" writing-mode="tb" glyph-orientation-vertical="0">主存总线</text>
+            </g>
+
+            <!-- 主存 (Main Memory) -->
+            <g class="hw-node" data-hw="MEM" id="node-MEM">
+              <rect id="box-MEM" class="reg-box" x="716" y="130" width="130" height="215" rx="8" />
+              <text x="781" y="152" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">主存 (Memory)</text>
+              <text x="781" y="168" text-anchor="middle" font-size="10" fill="#64748b">按字节编址 · 16位存取</text>
+
+              <!-- 内存行 1: 0100H -->
+              <rect id="mem-row-0100" class="mem-row-bg" x="724" y="180" width="114" height="58" rx="5" />
+              <text x="731" y="197" font-size="11" font-weight="700" fill="#0369a1" font-family="var(--mono)">0100H:</text>
+              <text x="731" y="214" font-size="12" font-weight="800" fill="#0f172a" font-family="var(--mono)">0488H</text>
+              <text x="731" y="230" font-size="10" fill="#475569">(shl R2, R1)</text>
+
+              <!-- 内存行 2: 0200H -->
+              <rect id="mem-row-0200" class="mem-row-bg" x="724" y="248" width="114" height="58" rx="5" />
+              <text x="731" y="265" font-size="11" font-weight="700" fill="#0369a1" font-family="var(--mono)">0200H:</text>
+              <text x="731" y="282" font-size="12" font-weight="800" fill="#0f172a" font-family="var(--mono)">0007H</text>
+              <text x="731" y="298" font-size="10" fill="#475569">(操作数 = 7)</text>
+
+              <text x="781" y="330" text-anchor="middle" font-size="10.5" fill="#94a3b8">... 其他存储单元 ...</text>
+            </g>
+
+            <!-- 冲突警告中心浮标 (默认隐藏) -->
+            <g id="conflictBanner" style="display: none;">
+              <rect x="366" y="166" width="168" height="46" rx="8" fill="#dc2626" stroke="#ffffff" stroke-width="2.5" />
+              <text x="450" y="186" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">⚡ 总线电平冲突!</text>
+              <text x="450" y="203" text-anchor="middle" font-size="10.5" font-weight="600" fill="#fee2e2">SR 与 PC 同时输出</text>
+            </g>
+
+            <!-- 动态数据包动画层（JS 渲染） -->
+            <g id="packetLayer"></g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 右侧：控制面板、微操作说明、辅助开关与部件详情 -->
+      <aside class="side-panel">
+
+        <!-- 1. 播放控制与节拍进度 -->
+        <div class="card panel-section">
+          <div class="section-title">
+            <span>节拍控制与进度</span>
+            <span id="stepCounterText" style="font-family: var(--mono); color: var(--primary); font-size: 12px;">T1 / T4</span>
+          </div>
+
+          <div class="controls-row">
+            <button class="ctrl-btn" id="btnPrev">◀ 上一拍</button>
+            <button class="ctrl-btn primary" id="btnPlay">▶ 自动播放</button>
+            <button class="ctrl-btn" id="btnNext">下一拍 ▶</button>
+            <button class="ctrl-btn" id="btnReset">↺ 重置</button>
+            <div class="speed-group" title="动画速度">
+              <button class="speed-btn" data-speed="0.6">慢</button>
+              <button class="speed-btn active" data-speed="1">正常</button>
+              <button class="speed-btn" data-speed="1.6">快</button>
+            </div>
+          </div>
+
+          <div class="timeline" id="stepTimeline"></div>
+        </div>
+
+        <!-- 2. 当前节拍微操作与填空面板 -->
+        <div class="card panel-section">
+          <div class="section-title">
+            <span id="microOpTitle">当前节拍有效控制信号</span>
+          </div>
+
+          <div class="scenario-meta" id="scenarioMeta"></div>
+
+          <div class="signals-list" id="signalsList"></div>
+
+          <div class="explain-box" id="explainBox"></div>
+        </div>
+
+        <!-- 3. 辅助教学开关 -->
+        <div class="card panel-section">
+          <div class="section-title">辅助标注开关</div>
+          <div class="toggles-list">
+            <label class="toggle-row">
+              <span>显示题43断口连线标注 (⑥→⑨, ⑦→④)</span>
+              <input type="checkbox" id="toggleGaps" />
+            </label>
+            <label class="toggle-row">
+              <span>显示控制信号虚线连接 (①~③, ⑤, ⑧)</span>
+              <input type="checkbox" id="toggleCtrl" checked />
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. 硬件部件速查/点击详情 -->
+        <div class="card panel-section">
+          <div class="section-title">硬件部件速查（点击左侧电路图部件）</div>
+          <div class="inspector-card" id="inspectorCard">
+            <div class="inspector-title">
+              <span>点击任意部件查看考点</span>
+              <span class="inspector-tag">交互提示</span>
+            </div>
+            <div class="inspector-desc">
+              点击左侧 SVG 图中的 <b>三态门、SR、ALU、T、MUX、R0~R3、MAR、MDR、PC、IR、CU 或 主存</b>，可在此查看该部件在单总线 CPU 中的作用与 408 高频考点。
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+
+    <!-- ================= 底部：①~⑧ 填空答案速查条 ================= -->
+    <section class="cheat-sheet">
+      <div class="cheat-header">
+        <span>题 44 第(3)问：控制信号 ①~⑧ 填空答案速查条</span>
+        <span style="font-size: 12px; font-weight: 500; color: var(--text-light);">当前节拍涉及的填空会自动金色高亮</span>
+      </div>
+      <div class="cheat-grid" id="cheatGrid">
+        <div class="cheat-item" data-blank="1"><span><span class="cheat-num">①</span> MUXop</span><span class="cheat-ans">0</span></div>
+        <div class="cheat-item" data-blank="2"><span><span class="cheat-num">②</span> SRop</span><span class="cheat-ans">mov</span></div>
+        <div class="cheat-item" data-blank="3"><span><span class="cheat-num">③</span> ALUop</span><span class="cheat-ans">mova</span></div>
+        <div class="cheat-item" data-blank="4"><span><span class="cheat-num">④</span> SRop</span><span class="cheat-ans">left</span></div>
+        <div class="cheat-item" data-blank="5"><span><span class="cheat-num">⑤</span> MEMop</span><span class="cheat-ans">read</span></div>
+        <div class="cheat-item" data-blank="6"><span><span class="cheat-num">⑥</span> ALUop</span><span class="cheat-ans">sub</span></div>
+        <div class="cheat-item" data-blank="7"><span><span class="cheat-num">⑦</span> SRop</span><span class="cheat-ans">mov</span></div>
+        <div class="cheat-item" data-blank="8"><span><span class="cheat-num">⑧</span> 输出控制</span><span class="cheat-ans">SRout</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 硬件部件详情知识库 ================= */
+      const HW_INFO = {
+        GATE: {
+          name: '三态门 (Tri-state Gate)',
+          tag: '受 SRout ① 控制',
+          desc: '单总线出口的隔离开关。当 SRout=1 时导通，将 SR 的结果送上内总线；当 SRout=0 时呈“高阻态(Hi-Z)”，等效于物理断开，防止与 PC、R0~R3 等其他输出源在总线上发生电平冲突。'
+        },
+        SR: {
+          name: '移位寄存器 SR',
+          tag: '受 SRop ② 控制 (2位)',
+          desc: '身兼两职：① 作为 ALU 的输出暂存器（锁存组合逻辑结果，防止直接回总线引发自激）；② 执行直送(mov)、左移一位(left)和右移一位(right)操作。'
+        },
+        ALU: {
+          name: '算术逻辑单元 ALU',
+          tag: '受 ALUop ③ 控制 (3位)',
+          desc: '纯组合逻辑运算核心（无存储能力）。支持 mova、add、sub、and、or、not、inc 共 7 种操作。注意：单目操作 mova/not/inc 均只针对 A 端（即暂存器 T）。'
+        },
+        T: {
+          name: '暂存器 T',
+          tag: '受 Tin ⑤ 控制',
+          desc: '单总线一拍只能传一个数，双目运算（如 A+B、A-B）必须先把第一个操作数锁存在 T 中送往 ALU 的 A 端，下一拍再把第二个数通过总线送往 B 端。程序员不可见。'
+        },
+        MUX: {
+          name: '二路选择器 MUX',
+          tag: '受 MUXop ⑧ 控制 (1位)',
+          desc: '在 0 号口（固定常数 2）和 1 号口（内总线直通数据 ⑥→⑨）之间二选一，输出 ⑦→④ 接 ALU 的 B 端。接常数 2 是因为主存按字节编址且指令定长 16 位（2 字节），用于计算 PC+2。'
+        },
+        R0: { name: '通用寄存器 R0', tag: '程序员可见 · 16位', desc: '编号 00，双向连接 CPU 内总线，存放操作数、运算结果或地址。' },
+        R1: { name: '通用寄存器 R1', tag: '程序员可见 · 16位', desc: '编号 01，双向连接 CPU 内总线。在 sub R0, R2, (R1) 中用于存放主存有效地址（寄存器间接寻址）。' },
+        R2: { name: '通用寄存器 R2', tag: '程序员可见 · 16位', desc: '编号 10，双向连接 CPU 内总线，存放操作数或移位结果。' },
+        R3: { name: '通用寄存器 R3', tag: '程序员可见 · 16位', desc: '编号 11，双向连接 CPU 内总线，存放操作数或中间结果。' },
+        BUS: {
+          name: 'CPU 内总线 (16位)',
+          tag: '单总线核心铁律',
+          desc: 'CPU 内部唯一的公共数据通路。同一时钟周期内只允许一个数据源输出（防止冲突），但允许“一发多收”广播（如取指 T1 同时写入 MAR 和 T）。'
+        },
+        MAR: {
+          name: '主存地址寄存器 MAR',
+          tag: '程序员不可见',
+          desc: '存放当前要访问的主存单元地址。对内总线只进不出，输出单向连往主存地址线。'
+        },
+        MDR: {
+          name: '主存数据寄存器 MDR',
+          tag: '程序员不可见',
+          desc: '暂存从主存读出或准备写入主存的数据/指令，双向连接 CPU 内总线与主存总线。'
+        },
+        PC: {
+          name: '程序计数器 PC',
+          tag: '程序员可见 · 16位',
+          desc: '存放下一条要执行指令的主存地址。取指时通过 T + MUX(2) + ALU(add) 完成 PC+2 更新。'
+        },
+        IR: {
+          name: '指令寄存器 IR',
+          tag: '程序员不可见',
+          desc: '存放当前正在执行的 16 位指令字，从 MDR 经内总线接收指令，输出直接送往控制部件译码。'
+        },
+        CU: {
+          name: '控制部件 (CU)',
+          tag: 'CPU 大脑',
+          desc: '根据 IR 中的操作码和节拍时序，产生所有控制信号（①②③⑤⑧、各寄存器 in/out 以及主存读写命令 MEMop）。'
+        },
+        MBUS: {
+          name: '主存总线',
+          tag: '系统总线',
+          desc: '连接 CPU（MAR、MDR、CU）与主存的公共通道，负责传送地址、数据以及读写控制信号。'
+        },
+        MEM: {
+          name: '主存 (Main Memory)',
+          tag: '按字节编址 · 16位存取',
+          desc: '存放程序指令与数据。收到 MAR 地址与 CU 的 MEMop=read 后，将对应 16 位字送入 MDR。'
+        }
+      };
+
+      /* ================= 坐标路径辅助 ================= */
+      // 常用关键点坐标，保证折线严格贴合 SVG 实线
+      const P = {
+        R0: [400, 125], R1: [400, 195], R2: [400, 265], R3: [400, 335],
+        BUS_TOP: [450, 46],
+        BUS_MAR: [450, 100], BUS_R0: [450, 125], BUS_MDR: [450, 175],
+        BUS_R1: [450, 195], BUS_PC: [450, 250], BUS_R2: [450, 265],
+        BUS_IR: [450, 325], BUS_BOT: [450, 492],
+        MAR_L: [504, 100], MAR_R: [608, 100],
+        MDR_L: [504, 175], MDR_R: [608, 175],
+        PC_L: [504, 250],
+        IR_L: [504, 325], IR_B: [556, 354], CU_T: [556, 390],
+        CU_R: [608, 424],
+        MBUS_MAR: [669, 100], MBUS_MDR: [669, 175], MBUS_MEM: [669, 235], MBUS_CU: [669, 424],
+        MEM_L: [716, 235],
+        GATE_TOP: [118, 46], GATE_MID: [118, 84],
+        SR_TOP: [118, 140], SR_BOT: [118, 198],
+        ALU_TOP: [118, 256], ALU_A: [88, 316], ALU_B: [148, 316],
+        T_TOP: [88, 372], T_BOT: [88, 426], T_CORNER: [88, 492],
+        MUX_BRANCH: [240, 492], MUX_IN1: [240, 424], MUX_IN0: [200, 424],
+        CONST2: [200, 462], MUX_TOP: [220, 372], MUX_TURN1: [220, 342], MUX_TURN2: [148, 342]
+      };
+
+      /* ================= 三大场景精确剧本 ================= */
+      const SCENARIOS = {
+        fetch: {
+          title: '取指阶段 (Fetch)',
+          meta: '目标：从 M[PC] 取出指令送入 IR，并计算 PC + 2 → PC',
+          initialRegs: {
+            PC: '0100H', MAR: '0000H', MDR: '0000H', IR: '0000H',
+            T: '0000H', SR: '0000H', R0: '0000H', R1: '0005H', R2: '0000H', R3: '0000H'
+          },
+          steps: [
+            {
+              id: 'T1',
+              busText: 'CPU 内总线：PC (0100H) 广播 → MAR, T',
+              signals: [
+                { text: 'PCout = 1' }, { text: 'MARin = 1' }, { text: 'Tin = 1' }, { text: 'MEMop = read' }
+              ],
+              blanks: [],
+              explain: '单总线允许“一发多收”：PC(0100H) 放上内总线后，同一拍同时打入 MAR（送往主存查地址）和 T（准备下一步算 PC+2），同时 CU 发出主存读命令 MEMop=read，节省时钟周期。',
+              readNodes: ['PC'],
+              writeNodes: ['MAR', 'T'],
+              unitNodes: ['CU'],
+              ctrlWires: ['ctrl-tin'],
+              dataWires: ['wire-bus-pc', 'wire-bus-mar', 'wire-bus-t', 'wire-mar-mbus', 'wire-cu-mbus', 'wire-mbus-mem'],
+              busActive: true,
+              mbusActive: true,
+              memRow: '0100',
+              cuText: 'MEMop: read',
+              gateOpen: false,
+              packets: [
+                { label: '0100H', path: [P.PC_L, P.BUS_PC, P.BUS_MAR, P.MAR_L], delay: 0, dur: 0.55 },
+                { label: '0100H', path: [P.PC_L, P.BUS_PC, P.BUS_BOT, P.T_CORNER, P.T_BOT], delay: 0, dur: 0.72 },
+                { label: 'Addr:0100H', path: [P.MAR_R, P.MBUS_MAR, P.MBUS_MEM, P.MEM_L], delay: 0.45, dur: 0.55 },
+                { label: 'read', path: [P.CU_R, P.MBUS_CU, P.MBUS_MEM, P.MEM_L], delay: 0.45, dur: 0.55, color: '#d97706' }
+              ],
+              endRegs: { MAR: '0100H', T: '0100H' }
+            },
+            {
+              id: 'T2',
+              busText: 'CPU 内总线：空闲（三态门高阻态断开）',
+              signals: [
+                { text: 'MUXop = 0', blank: 1 }, { text: 'ALUop = add' }, { text: 'SRop = mov', blank: 2 }
+              ],
+              blanks: [1, 2],
+              explain: '按字节编址且指令定长 16 位（2 字节），因此 MUX 选 0 号口（常数 2）经 ⑦→④ 进入 ALU B 端，与 A 端的 T(0100H) 相加得 0102H，经 SR 直送锁存 (mov)。同时主存将 M[0100H]=0488H 读入 MDR。填空：① = 0，② = mov。',
+              readNodes: ['T', 'MEM'],
+              writeNodes: ['SR', 'MDR'],
+              unitNodes: ['MUX', 'ALU'],
+              ctrlWires: ['ctrl-muxop', 'ctrl-aluop', 'ctrl-srop'],
+              dataWires: ['wire-t-alu', 'wire-const2-mux', 'wire-mux-alu', 'wire-alu-sr', 'wire-mbus-mem', 'wire-mdr-mbus'],
+              busActive: false,
+              mbusActive: true,
+              memRow: '0100',
+              aluOp: 'add',
+              srOp: 'mov',
+              muxOp: '选 0 (2)',
+              cuText: 'MEMop: read',
+              gateOpen: false,
+              packets: [
+                { label: '0100H', path: [P.T_TOP, P.ALU_A], delay: 0, dur: 0.4 },
+                { label: '2', path: [P.CONST2, P.MUX_IN0, P.MUX_TOP, P.MUX_TURN1, P.MUX_TURN2, P.ALU_B], delay: 0, dur: 0.45, color: '#7c3aed' },
+                { label: '0102H', path: [P.ALU_TOP, P.SR_BOT], delay: 0.45, dur: 0.45, color: '#059669' },
+                { label: '0488H', path: [P.MEM_L, P.MBUS_MEM, P.MBUS_MDR, P.MDR_R], delay: 0.1, dur: 0.75, color: '#0284c7' }
+              ],
+              endRegs: { SR: '0102H', MDR: '0488H' }
+            },
+            {
+              id: 'T3',
+              busText: 'CPU 内总线：SR (0102H) → PC',
+              signals: [
+                { text: 'SRout = 1' }, { text: 'PCin = 1' }
+              ],
+              blanks: [],
+              explain: '控制部件发出 SRout=1，左上角三态门变为“导通 ON”，将暂存在 SR 中的新指令地址 0102H 经内总线写回 PC，完成 PC+2 更新。',
+              readNodes: ['SR'],
+              writeNodes: ['PC'],
+              unitNodes: [],
+              ctrlWires: ['ctrl-srout'],
+              dataWires: ['wire-sr-gate', 'wire-gate-bus', 'wire-bus-pc'],
+              busActive: true,
+              mbusActive: false,
+              cuText: 'MEMop: idle',
+              gateOpen: true,
+              packets: [
+                { label: '0102H', path: [P.SR_TOP, P.GATE_TOP, P.BUS_TOP, P.BUS_PC, P.PC_L], delay: 0, dur: 0.9, color: '#059669' }
+              ],
+              endRegs: { PC: '0102H' }
+            },
+            {
+              id: 'T4',
+              busText: 'CPU 内总线：MDR (0488H) → IR → CU',
+              signals: [
+                { text: 'MDRout = 1' }, { text: 'IRin = 1' }
+              ],
+              blanks: [],
+              explain: '将主存读出并暂存在 MDR 中的指令字 0488H（即 shl R2, R1）送上内总线写入 IR，随后 IR 将指令送入下方控制部件 CU 译码，取指阶段结束！',
+              readNodes: ['MDR'],
+              writeNodes: ['IR'],
+              unitNodes: ['CU'],
+              ctrlWires: [],
+              dataWires: ['wire-bus-mdr', 'wire-bus-ir', 'wire-ir-cu'],
+              busActive: true,
+              mbusActive: false,
+              cuText: '译码: shl R2,R1',
+              gateOpen: false,
+              packets: [
+                { label: '0488H', path: [P.MDR_L, P.BUS_MDR, P.BUS_IR, P.IR_L], delay: 0, dur: 0.55 },
+                { label: '译码', path: [P.IR_B, P.CU_T], delay: 0.58, dur: 0.35, color: '#d97706' }
+              ],
+              endRegs: { IR: '0488H' }
+            }
+          ]
+        },
+
+        shl: {
+          title: '执行 shl R2, R1',
+          meta: '指令功能：(R1) << 1 → R2  |  示例：0005H (0101B) 左移1位 → 000AH (1010B)',
+          initialRegs: {
+            PC: '0102H', MAR: '0100H', MDR: '0488H', IR: '0488H',
+            T: '0000H', SR: '0000H', R0: '0000H', R1: '0005H', R2: '0000H', R3: '0000H'
+          },
+          steps: [
+            {
+              id: 'T1',
+              busText: 'CPU 内总线：R1 (0005H) → T → ALU(mova) → SR(left)',
+              signals: [
+                { text: 'R1out = 1' }, { text: 'Tin = 1' }, { text: 'ALUop = mova', blank: 3 }, { text: 'SRop = left', blank: 4 }
+              ],
+              blanks: [3, 4],
+              explain: '移位功能位于 SR 中，且 ALU 仅支持对 A 端直送 (mova)。因此 R1(0005H) 经内总线进入 T，到达 ALU A 端后原样透传 (mova) 给 SR，再由 SR 执行左移 1 位 (left) 得到 000AH。填空：③ = mova，④ = left。',
+              readNodes: ['R1'],
+              writeNodes: ['T', 'SR'],
+              unitNodes: ['ALU'],
+              ctrlWires: ['ctrl-tin', 'ctrl-aluop', 'ctrl-srop'],
+              dataWires: ['wire-r1-bus', 'wire-bus-t', 'wire-t-alu', 'wire-alu-sr'],
+              busActive: true,
+              mbusActive: false,
+              aluOp: 'mova',
+              srOp: 'left',
+              cuText: '执行: shl',
+              gateOpen: false,
+              packets: [
+                { label: '0005H', path: [P.R1, P.BUS_R1, P.BUS_BOT, P.T_CORNER, P.T_BOT], delay: 0, dur: 0.45 },
+                { label: '0005H', path: [P.T_TOP, P.ALU_A], delay: 0.46, dur: 0.22 },
+                { label: '000AH', path: [P.ALU_TOP, P.SR_BOT], delay: 0.70, dur: 0.28, color: '#059669' }
+              ],
+              endRegs: { T: '0005H', SR: '000AH' }
+            },
+            {
+              id: 'T2',
+              busText: 'CPU 内总线：SR (000AH) → R2',
+              signals: [
+                { text: 'SRout = 1' }, { text: 'R2in = 1' }
+              ],
+              blanks: [],
+              explain: '打开三态门 (SRout=1)，将 SR 中左移完成的结果 000AH 经内总线写回目的寄存器 R2，shl 指令执行完毕。',
+              readNodes: ['SR'],
+              writeNodes: ['R2'],
+              unitNodes: [],
+              ctrlWires: ['ctrl-srout'],
+              dataWires: ['wire-sr-gate', 'wire-gate-bus', 'wire-r2-bus'],
+              busActive: true,
+              mbusActive: false,
+              cuText: '执行完成',
+              gateOpen: true,
+              packets: [
+                { label: '000AH', path: [P.SR_TOP, P.GATE_TOP, P.BUS_TOP, P.BUS_R2, P.R2], delay: 0, dur: 0.9, color: '#059669' }
+              ],
+              endRegs: { R2: '000AH' }
+            }
+          ]
+        },
+
+        sub: {
+          title: '执行 sub R0, R2, (R1)',
+          meta: '指令功能：(R2) - M[(R1)] → R0  |  示例：0015H (21) - 0007H (7) = 000EH (14)',
+          initialRegs: {
+            PC: '0104H', MAR: '0000H', MDR: '0000H', IR: '06EAH',
+            T: '0000H', SR: '0000H', R0: '0000H', R1: '0200H', R2: '0015H', R3: '0000H'
+          },
+          steps: [
+            {
+              id: 'T1',
+              busText: 'CPU 内总线：R1 (0200H) → MAR，启动主存读',
+              signals: [
+                { text: 'R1out = 1' }, { text: 'MARin = 1' }, { text: 'MEMop = read', blank: 5 }
+              ],
+              blanks: [5],
+              explain: '(R1) 是寄存器间接寻址，R1 里存放的是操作数地址 0200H。本拍先将 R1 送入 MAR，并由控制部件发出读命令 MEMop=read 访问主存。填空：⑤ = read。',
+              readNodes: ['R1'],
+              writeNodes: ['MAR'],
+              unitNodes: ['CU'],
+              ctrlWires: [],
+              dataWires: ['wire-r1-bus', 'wire-bus-mar', 'wire-mar-mbus', 'wire-cu-mbus', 'wire-mbus-mem'],
+              busActive: true,
+              mbusActive: true,
+              memRow: '0200',
+              cuText: 'MEMop: read',
+              gateOpen: false,
+              packets: [
+                { label: '0200H', path: [P.R1, P.BUS_R1, P.BUS_MAR, P.MAR_L], delay: 0, dur: 0.48 },
+                { label: 'Addr:0200H', path: [P.MAR_R, P.MBUS_MAR, P.MBUS_MEM, P.MEM_L], delay: 0.45, dur: 0.5 },
+                { label: 'read', path: [P.CU_R, P.MBUS_CU, P.MBUS_MEM, P.MEM_L], delay: 0.45, dur: 0.5, color: '#d97706' }
+              ],
+              endRegs: { MAR: '0200H' }
+            },
+            {
+              id: 'T2',
+              busText: 'CPU 内总线：R2 (0015H) → T（主存同步读出 0007H → MDR）',
+              signals: [
+                { text: 'R2out = 1' }, { text: 'Tin = 1' }
+              ],
+              blanks: [],
+              explain: 'ALU 的减法定义为 A - B（A 端固定接 T），且单总线一拍只能传一个数。利用主存读数据的间隙，先把被减数 R2(0015H) 送入暂存器 T；同时主存将 M[0200H]=0007H 送达 MDR。',
+              readNodes: ['R2', 'MEM'],
+              writeNodes: ['T', 'MDR'],
+              unitNodes: [],
+              ctrlWires: ['ctrl-tin'],
+              dataWires: ['wire-r2-bus', 'wire-bus-t', 'wire-mbus-mem', 'wire-mdr-mbus'],
+              busActive: true,
+              mbusActive: true,
+              memRow: '0200',
+              cuText: 'MEMop: read',
+              gateOpen: false,
+              packets: [
+                { label: '0015H', path: [P.R2, P.BUS_R2, P.BUS_BOT, P.T_CORNER, P.T_BOT], delay: 0, dur: 0.85 },
+                { label: '0007H', path: [P.MEM_L, P.MBUS_MEM, P.MBUS_MDR, P.MDR_R], delay: 0.1, dur: 0.75, color: '#0284c7' }
+              ],
+              endRegs: { T: '0015H', MDR: '0007H' }
+            },
+            {
+              id: 'T3',
+              busText: 'CPU 内总线：MDR (0007H) → ⑥→⑨ MUX(1) → ⑦→④ ALU B端',
+              signals: [
+                { text: 'MDRout = 1' }, { text: 'MUXop = 1' }, { text: 'ALUop = sub', blank: 6 }, { text: 'SRop = mov', blank: 7 }
+              ],
+              blanks: [6, 7],
+              explain: '减数 MDR(0007H) 走内总线经 ⑥→⑨ 进入 MUX 1号口，MUX 选 1 经 ⑦→④ 送入 ALU B 端；同时 T(0015H) 送入 A 端。ALU 执行 sub 计算 0015H - 0007H = 000EH，SR 直送 (mov) 锁存。填空：⑥ = sub，⑦ = mov。',
+              readNodes: ['MDR', 'T'],
+              writeNodes: ['SR'],
+              unitNodes: ['MUX', 'ALU'],
+              ctrlWires: ['ctrl-muxop', 'ctrl-aluop', 'ctrl-srop'],
+              dataWires: ['wire-bus-mdr', 'wire-bus-t', 'wire-bus-mux', 'wire-mux-alu', 'wire-t-alu', 'wire-alu-sr'],
+              busActive: true,
+              mbusActive: false,
+              aluOp: 'sub',
+              srOp: 'mov',
+              muxOp: '选 1 (总线)',
+              cuText: '执行: sub',
+              gateOpen: false,
+              packets: [
+                { label: '0007H', path: [P.MDR_L, P.BUS_MDR, P.BUS_BOT, P.MUX_BRANCH, P.MUX_IN1, P.MUX_TOP, P.MUX_TURN1, P.MUX_TURN2, P.ALU_B], delay: 0, dur: 0.65 },
+                { label: '0015H', path: [P.T_TOP, P.ALU_A], delay: 0.15, dur: 0.45 },
+                { label: '000EH', path: [P.ALU_TOP, P.SR_BOT], delay: 0.66, dur: 0.32, color: '#059669' }
+              ],
+              endRegs: { SR: '000EH' }
+            },
+            {
+              id: 'T4',
+              busText: 'CPU 内总线：SR (000EH) → R0',
+              signals: [
+                { text: 'SRout = 1', blank: 8 }, { text: 'R0in = 1' }
+              ],
+              blanks: [8],
+              explain: '发出 SRout=1 打开三态门，将暂存在 SR 中的差值 000EH 经内总线写入目的寄存器 R0，指令执行完成。填空：⑧ = SRout。',
+              readNodes: ['SR'],
+              writeNodes: ['R0'],
+              unitNodes: [],
+              ctrlWires: ['ctrl-srout'],
+              dataWires: ['wire-sr-gate', 'wire-gate-bus', 'wire-r0-bus'],
+              busActive: true,
+              mbusActive: false,
+              cuText: '执行完成',
+              gateOpen: true,
+              packets: [
+                { label: '000EH', path: [P.SR_TOP, P.GATE_TOP, P.BUS_TOP, P.BUS_R0, P.R0], delay: 0, dur: 0.9, color: '#059669' }
+              ],
+              endRegs: { R0: '000EH' }
+            }
+          ]
+        }
+      };
+
+      /* ================= 全局状态 ================= */
+      let currentScenarioKey = 'fetch';
+      let currentStepIdx = 0;
+      let isPlaying = false;
+      let isConflictMode = false;
+      let speedMultiplier = 1;
+      let rafId = null;
+      let autoPlayTimer = null;
+
+      /* ================= DOM 引用 ================= */
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const btnConflict = document.getElementById('btnConflict');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnPlay = document.getElementById('btnPlay');
+      const btnNext = document.getElementById('btnNext');
+      const btnReset = document.getElementById('btnReset');
+      const speedBtns = document.querySelectorAll('.speed-btn');
+      const stepTimeline = document.getElementById('stepTimeline');
+      const stepCounterText = document.getElementById('stepCounterText');
+      const scenarioMeta = document.getElementById('scenarioMeta');
+      const signalsList = document.getElementById('signalsList');
+      const explainBox = document.getElementById('explainBox');
+      const microOpTitle = document.getElementById('microOpTitle');
+      const busStatusBadge = document.getElementById('busStatusBadge');
+      const toggleGaps = document.getElementById('toggleGaps');
+      const toggleCtrl = document.getElementById('toggleCtrl');
+      const gapOverlay = document.getElementById('gapOverlay');
+      const ctrlWiresGroup = document.getElementById('ctrlWiresGroup');
+      const packetLayer = document.getElementById('packetLayer');
+      const conflictBanner = document.getElementById('conflictBanner');
+      const inspectorCard = document.getElementById('inspectorCard');
+      const cheatItems = document.querySelectorAll('.cheat-item');
+
+      /* ================= 工具函数 ================= */
+      function stopAllAnimations() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (autoPlayTimer !== null) {
+          clearTimeout(autoPlayTimer);
+          autoPlayTimer = null;
+        }
+        packetLayer.innerHTML = '';
+      }
+
+      function setPlaying(val) {
+        isPlaying = val;
+        btnPlay.textContent = isPlaying ? '⏸ 暂停' : '▶ 自动播放';
+      }
+
+      // 计算截至某一步之前的寄存器状态
+      function computeRegsBeforeStep(scenarioKey, stepIdx) {
+        const sc = SCENARIOS[scenarioKey];
+        const regs = Object.assign({}, sc.initialRegs);
+        for (let i = 0; i < stepIdx; i++) {
+          Object.assign(regs, sc.steps[i].endRegs || {});
+        }
+        return regs;
+      }
+
+      function renderRegisters(regs, flashKeys) {
+        const keys = ['PC', 'MAR', 'MDR', 'IR', 'T', 'SR', 'R0', 'R1', 'R2', 'R3'];
+        keys.forEach((k) => {
+          const el = document.getElementById('val-' + k);
+          if (!el) return;
+          el.textContent = regs[k] || '0000H';
+          el.classList.remove('reg-val-flash');
+          if (flashKeys && flashKeys.includes(k)) {
+            void el.offsetWidth; // 强制重绘触发闪烁
+            el.classList.add('reg-val-flash');
+          }
+        });
+      }
+
+      function clearVisualHighlights() {
+        document.querySelectorAll('.reg-box').forEach((el) => {
+          el.classList.remove('read-active', 'write-active', 'unit-active', 'conflict-active');
+        });
+        document.querySelectorAll('.wire-base').forEach((el) => {
+          el.classList.remove('wire-data-active', 'wire-data-conflict');
+        });
+        document.querySelectorAll('.ctrl-wire').forEach((el) => {
+          el.classList.remove('active');
+        });
+        document.getElementById('box-BUS').classList.remove('active', 'conflict');
+        document.getElementById('box-MBUS').classList.remove('active', 'conflict');
+        document.getElementById('mem-row-0100').classList.remove('active');
+        document.getElementById('mem-row-0200').classList.remove('active');
+        document.getElementById('op-ALU').textContent = '';
+        document.getElementById('op-SR').textContent = '';
+        document.getElementById('op-MUX').textContent = '';
+        conflictBanner.style.display = 'none';
+        cheatItems.forEach((el) => el.classList.remove('highlight'));
+      }
+
+      function setGateVisual(mode) {
+        const box = document.getElementById('box-GATE');
+        const title = document.getElementById('gate-title');
+        const status = document.getElementById('gate-status');
+        if (mode === 'open') {
+          box.setAttribute('fill', '#d1fae5');
+          box.setAttribute('stroke', '#059669');
+          box.setAttribute('stroke-dasharray', 'none');
+          title.textContent = '三态门 (Tri-state)';
+          title.setAttribute('fill', '#065f46');
+          status.textContent = '导通 ON (输出)';
+          status.setAttribute('fill', '#059669');
+        } else if (mode === 'conflict') {
+          box.setAttribute('fill', '#fee2e2');
+          box.setAttribute('stroke', '#dc2626');
+          box.setAttribute('stroke-dasharray', 'none');
+          title.textContent = '直连导线 (已移除)';
+          title.setAttribute('fill', '#991b1b');
+          status.textContent = '无隔离！持续输出';
+          status.setAttribute('fill', '#dc2626');
+        } else {
+          box.setAttribute('fill', '#f1f5f9');
+          box.setAttribute('stroke', '#64748b');
+          box.setAttribute('stroke-dasharray', '5 3');
+          title.textContent = '三态门 (Tri-state)';
+          title.setAttribute('fill', '#334155');
+          status.textContent = '高阻态 Hi-Z (断开)';
+          status.setAttribute('fill', '#64748b');
+        }
+      }
+
+      /* ================= 折线插值数据包动画引擎 ================= */
+      function calcPolylineMetrics(pts) {
+        const segs = [];
+        let total = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const dx = pts[i + 1][0] - pts[i][0];
+          const dy = pts[i + 1][1] - pts[i][1];
+          const len = Math.hypot(dx, dy);
+          segs.push({ x1: pts[i][0], y1: pts[i][1], dx, dy, len, start: total });
+          total += len;
+        }
+        return { segs, total };
+      }
+
+      function pointAtProgress(metrics, t) {
+        const dist = Math.max(0, Math.min(1, t)) * metrics.total;
+        for (let i = 0; i < metrics.segs.length; i++) {
+          const s = metrics.segs[i];
+          if (dist <= s.start + s.len || i === metrics.segs.length - 1) {
+            const localT = s.len > 0 ? (dist - s.start) / s.len : 1;
+            return [s.x1 + s.dx * localT, s.y1 + s.dy * localT];
+          }
+        }
+        return [0, 0];
+      }
+
+      function createPacketSvgElement(label, color) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const g = document.createElementNS(ns, 'g');
+        const pillW = Math.max(44, label.length * 7.2 + 12);
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', -pillW / 2);
+        rect.setAttribute('y', -11);
+        rect.setAttribute('width', pillW);
+        rect.setAttribute('height', 22);
+        rect.setAttribute('rx', 11);
+        rect.setAttribute('fill', color || '#0284c7');
+        rect.setAttribute('stroke', '#ffffff');
+        rect.setAttribute('stroke-width', '1.8');
+
+        const text = document.createElementNS(ns, 'text');
+        text.setAttribute('x', 0);
+        text.setAttribute('y', 4);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('font-size', '10.5');
+        text.setAttribute('font-weight', '700');
+        text.setAttribute('fill', '#ffffff');
+        text.setAttribute('font-family', 'ui-monospace, Menlo, Consolas, monospace');
+        text.textContent = label;
+
+        g.appendChild(rect);
+        g.appendChild(text);
+        g.style.opacity = '0';
+        return g;
+      }
+
+      function runPacketAnimations(packets, onComplete) {
+        packetLayer.innerHTML = '';
+        if (!packets || packets.length === 0) {
+          if (onComplete) onComplete();
+          return;
+        }
+
+        const baseDurationMs = 1250 / speedMultiplier;
+        const items = packets.map((p) => {
+          const el = createPacketSvgElement(p.label, p.color);
+          packetLayer.appendChild(el);
+          return {
+            el,
+            metrics: calcPolylineMetrics(p.path),
+            startMs: (p.delay || 0) * baseDurationMs,
+            durMs: (p.dur || 0.8) * baseDurationMs
+          };
+        });
+
+        const totalMs = Math.max(...items.map((it) => it.startMs + it.durMs));
+        const startTime = performance.now();
+
+        function frame(now) {
+          const elapsed = now - startTime;
+          items.forEach((it) => {
+            if (elapsed < it.startMs) {
+              it.el.style.opacity = '0';
+            } else if (elapsed <= it.startMs + it.durMs) {
+              const rawT = (elapsed - it.startMs) / it.durMs;
+              // 缓动 easeInOutQuad
+              const easedT = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+              const [x, y] = pointAtProgress(it.metrics, easedT);
+              it.el.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+              it.el.style.opacity = '1';
+            } else {
+              it.el.style.opacity = '0';
+            }
+          });
+
+          if (elapsed < totalMs + 60) {
+            rafId = requestAnimationFrame(frame);
+          } else {
+            rafId = null;
+            packetLayer.innerHTML = '';
+            if (onComplete) onComplete();
+          }
+        }
+
+        rafId = requestAnimationFrame(frame);
+      }
+
+      /* ================= 渲染当前场景与节拍 ================= */
+      function renderTimeline() {
+        const sc = SCENARIOS[currentScenarioKey];
+        stepTimeline.innerHTML = '';
+        sc.steps.forEach((st, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'step-pill';
+          if (idx === currentStepIdx && !isConflictMode) btn.classList.add('active');
+          else if (idx < currentStepIdx && !isConflictMode) btn.classList.add('done');
+          btn.textContent = st.id;
+          btn.addEventListener('click', () => {
+            exitConflictIfActive();
+            setPlaying(false);
+            currentStepIdx = idx;
+            executeCurrentStep();
+          });
+          stepTimeline.appendChild(btn);
+        });
+      }
+
+      function executeCurrentStep() {
+        stopAllAnimations();
+        clearVisualHighlights();
+
+        const sc = SCENARIOS[currentScenarioKey];
+        const step = sc.steps[currentStepIdx];
+
+        // 更新顶部与右侧文字
+        stepCounterText.textContent = `${step.id} / T${sc.steps.length}`;
+        scenarioMeta.textContent = sc.meta;
+        microOpTitle.textContent = `当前节拍 (${step.id}) 有效控制信号`;
+        explainBox.className = 'explain-box';
+        explainBox.textContent = step.explain;
+
+        // 更新按钮禁用状态
+        btnPrev.disabled = currentStepIdx === 0;
+        btnNext.disabled = currentStepIdx === sc.steps.length - 1;
+        renderTimeline();
+
+        // 渲染有效信号徽章
+        signalsList.innerHTML = '';
+        step.signals.forEach((sig) => {
+          const span = document.createElement('span');
+          span.className = 'sig-chip' + (sig.blank ? ' blank-chip' : '');
+          if (sig.blank) {
+            const circled = ['', '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'][sig.blank];
+            span.innerHTML = `${sig.text} <span class="blank-badge">${circled}</span>`;
+          } else {
+            span.textContent = sig.text;
+          }
+          signalsList.appendChild(span);
+        });
+
+        // 高亮底部速查条
+        (step.blanks || []).forEach((b) => {
+          const el = document.querySelector(`.cheat-item[data-blank="${b}"]`);
+          if (el) el.classList.add('highlight');
+        });
+
+        // 总线状态徽章
+        busStatusBadge.textContent = step.busText;
+        busStatusBadge.className = 'bus-badge' + (step.busActive ? ' active' : '');
+
+        // 节点与连线高亮
+        (step.readNodes || []).forEach((n) => {
+          const box = document.getElementById('box-' + n);
+          if (box) box.classList.add('read-active');
+        });
+        (step.writeNodes || []).forEach((n) => {
+          const box = document.getElementById('box-' + n);
+          if (box) box.classList.add('write-active');
+        });
+        (step.unitNodes || []).forEach((n) => {
+          const box = document.getElementById('box-' + n);
+          if (box) box.classList.add('unit-active');
+        });
+        (step.ctrlWires || []).forEach((id) => {
+          const w = document.getElementById(id);
+          if (w) w.classList.add('active');
+        });
+        (step.dataWires || []).forEach((id) => {
+          const w = document.getElementById(id);
+          if (w) w.classList.add('wire-data-active');
+        });
+
+        if (step.busActive) document.getElementById('box-BUS').classList.add('active');
+        if (step.mbusActive) document.getElementById('box-MBUS').classList.add('active');
+        if (step.memRow) {
+          const row = document.getElementById('mem-row-' + step.memRow);
+          if (row) row.classList.add('active');
+        }
+
+        document.getElementById('op-ALU').textContent = step.aluOp || '';
+        document.getElementById('op-SR').textContent = step.srOp || '';
+        document.getElementById('op-MUX').textContent = step.muxOp || '';
+        document.getElementById('val-CU').textContent = step.cuText || 'MEMop: idle';
+        setGateVisual(step.gateOpen ? 'open' : 'closed');
+
+        // 先显示本拍开始前的寄存器值
+        const beforeRegs = computeRegsBeforeStep(currentScenarioKey, currentStepIdx);
+        renderRegisters(beforeRegs, []);
+
+        // 播放数据包移动动画，到达后更新目标寄存器数值
+        runPacketAnimations(step.packets, () => {
+          const afterRegs = Object.assign({}, beforeRegs, step.endRegs || {});
+          const changedKeys = Object.keys(step.endRegs || {});
+          renderRegisters(afterRegs, changedKeys);
+
+          // 若处于自动播放模式，停顿片刻后进入下一拍
+          if (isPlaying && !isConflictMode) {
+            if (currentStepIdx < sc.steps.length - 1) {
+              autoPlayTimer = setTimeout(() => {
+                currentStepIdx++;
+                executeCurrentStep();
+              }, 900 / speedMultiplier);
+            } else {
+              setPlaying(false);
+            }
+          }
+        });
+      }
+
+      /* ================= 故障演示：去掉三态门冲突 ================= */
+      function enterConflictMode() {
+        stopAllAnimations();
+        setPlaying(false);
+        isConflictMode = true;
+        btnConflict.classList.add('active');
+        clearVisualHighlights();
+
+        setGateVisual('conflict');
+        renderRegisters({
+          PC: '0100H', MAR: '0000H', MDR: '0000H', IR: '0000H',
+          T: '0000H', SR: '0102H', R0: '0000H', R1: '0005H', R2: '0000H', R3: '0000H'
+        }, []);
+
+        document.getElementById('box-SR').classList.add('conflict-active');
+        document.getElementById('box-PC').classList.add('conflict-active');
+        document.getElementById('box-BUS').classList.add('conflict');
+        document.getElementById('wire-sr-gate').classList.add('wire-data-conflict');
+        document.getElementById('wire-gate-bus').classList.add('wire-data-conflict');
+        document.getElementById('wire-bus-pc').classList.add('wire-data-conflict');
+
+        busStatusBadge.textContent = '⚡ 严重故障：SR(0102H) 与 PC(0100H) 电平冲突！';
+        busStatusBadge.className = 'bus-badge conflict';
+
+        stepCounterText.textContent = '故障演示';
+        microOpTitle.textContent = '⚡ 故障分析：为什么单总线出口必须加三态门？';
+        scenarioMeta.textContent = '假设移除 SR 输出端的三态门，直接用导线焊死在 CPU 内总线上：';
+        signalsList.innerHTML = '<span class="sig-chip" style="background:#fee2e2;color:#991b1b;border-color:#f87171;">PCout = 1 (输出 0100H)</span>' +
+          '<span class="sig-chip" style="background:#fee2e2;color:#991b1b;border-color:#f87171;">SR 直连 (持续输出 0102H)</span>';
+        explainBox.className = 'explain-box conflict-box';
+        explainBox.innerHTML = '<b>总线抢道短路！</b>如果去掉三态门，哪怕当前不需要 SR 输出，它的引脚也会持续输出 <code>0102H</code>。当 PC 同时向总线输出 <code>0100H</code> 时，两路高低电平在公共总线上直接冲突，导致数据毁坏甚至烧毁电路。加上三态门后，平时令 <code>SRout=0</code> 使其进入<b>高阻态 (Hi-Z)</b>，等效于把导线剪断，总线即可安全共享。';
+
+        btnPrev.disabled = true;
+        btnNext.disabled = true;
+        renderTimeline();
+
+        // 循环播放双路碰撞动画
+        function loopConflictPackets() {
+          if (!isConflictMode) return;
+          conflictBanner.style.display = 'none';
+          runPacketAnimations([
+            { label: 'SR:0102H', path: [P.SR_TOP, P.GATE_TOP, P.BUS_TOP, [450, 185]], delay: 0, dur: 0.72, color: '#dc2626' },
+            { label: 'PC:0100H', path: [P.PC_L, P.BUS_PC, [450, 195]], delay: 0, dur: 0.72, color: '#dc2626' }
+          ], () => {
+            if (!isConflictMode) return;
+            conflictBanner.style.display = 'block';
+            autoPlayTimer = setTimeout(loopConflictPackets, 1300);
+          });
+        }
+        loopConflictPackets();
+      }
+
+      function exitConflictIfActive() {
+        if (!isConflictMode) return;
+        isConflictMode = false;
+        btnConflict.classList.remove('active');
+        stopAllAnimations();
+      }
+
+      /* ================= 事件绑定 ================= */
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          exitConflictIfActive();
+          setPlaying(false);
+          tabBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentScenarioKey = btn.dataset.scenario;
+          currentStepIdx = 0;
+          executeCurrentStep();
+        });
+      });
+
+      btnConflict.addEventListener('click', () => {
+        if (isConflictMode) {
+          exitConflictIfActive();
+          executeCurrentStep();
+        } else {
+          enterConflictMode();
+        }
+      });
+
+      btnPrev.addEventListener('click', () => {
+        exitConflictIfActive();
+        setPlaying(false);
+        if (currentStepIdx > 0) {
+          currentStepIdx--;
+          executeCurrentStep();
+        }
+      });
+
+      btnNext.addEventListener('click', () => {
+        exitConflictIfActive();
+        setPlaying(false);
+        const maxIdx = SCENARIOS[currentScenarioKey].steps.length - 1;
+        if (currentStepIdx < maxIdx) {
+          currentStepIdx++;
+          executeCurrentStep();
+        }
+      });
+
+      btnReset.addEventListener('click', () => {
+        exitConflictIfActive();
+        setPlaying(false);
+        currentStepIdx = 0;
+        executeCurrentStep();
+      });
+
+      btnPlay.addEventListener('click', () => {
+        exitConflictIfActive();
+        if (isPlaying) {
+          setPlaying(false);
+          if (autoPlayTimer) {
+            clearTimeout(autoPlayTimer);
+            autoPlayTimer = null;
+          }
+        } else {
+          const maxIdx = SCENARIOS[currentScenarioKey].steps.length - 1;
+          if (currentStepIdx >= maxIdx) {
+            currentStepIdx = 0;
+          }
+          setPlaying(true);
+          executeCurrentStep();
+        }
+      });
+
+      speedBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          speedBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          speedMultiplier = parseFloat(btn.dataset.speed) || 1;
+        });
+      });
+
+      toggleGaps.addEventListener('change', () => {
+        gapOverlay.style.display = toggleGaps.checked ? 'block' : 'none';
+      });
+
+      toggleCtrl.addEventListener('change', () => {
+        ctrlWiresGroup.style.display = toggleCtrl.checked ? 'block' : 'none';
+      });
+
+      // 点击 SVG 硬件部件查看详情
+      document.querySelectorAll('.hw-node').forEach((node) => {
+        node.addEventListener('click', () => {
+          const key = node.dataset.hw;
+          const info = HW_INFO[key];
+          if (!info) return;
+          document.querySelectorAll('.reg-box').forEach((b) => b.classList.remove('selected-node'));
+          const box = document.getElementById('box-' + key);
+          if (box && box.classList.contains('reg-box')) {
+            box.classList.add('selected-node');
+          }
+          inspectorCard.innerHTML = `
+            <div class="inspector-title">
+              <span>${info.name}</span>
+              <span class="inspector-tag">${info.tag}</span>
+            </div>
+            <div class="inspector-desc">${info.desc}</div>
+          `;
+        });
+      });
+
+      /* ================= 初始化启动 ================= */
+      executeCurrentStep();
+    })();
+  </script>
+</body>
+</html>

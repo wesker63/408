@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三种数据交换方式动画演示：电路交换、报文交换、分组交换</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .svg-text {
+      user-select: none;
+      pointer-events: none;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(124, 58, 237, 0.5)); }
+      50% { filter: drop-shadow(0 0 12px rgba(124, 58, 237, 0.9)); }
+    }
+    .circuit-active-line {
+      animation: pulseGlow 1.5s infinite ease-in-out;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    .bit-stream {
+      stroke-dasharray: 8 4;
+      animation: dashFlow 0.5s linear infinite;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部导航与标题栏 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">三种数据交换方式交互式动画演示</h1>
+            <p class="text-xs text-slate-500">计算机网络核心考点 · 过程原理可视化 · 故障与并发实验 · 时空图对比</p>
+          </div>
+        </div>
+
+        <!-- 四个视图切换标签页 -->
+        <nav class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl" id="main-tabs">
+          <button data-tab="circuit" class="tab-btn px-3 py-1.5 rounded-lg text-sm font-semibold bg-violet-600 text-white shadow-sm">
+            ① 电路交换
+          </button>
+          <button data-tab="message" class="tab-btn px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white/60">
+            ② 报文交换
+          </button>
+          <button data-tab="packet" class="tab-btn px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white/60">
+            ③ 分组交换
+          </button>
+          <button data-tab="compare" class="tab-btn px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white/60">
+            ④ 三者同屏竞速 & 时空图
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
+
+    <!-- ==================== 单模式精讲视图 (电路 / 报文 / 分组) ==================== -->
+    <section id="single-mode-view" class="space-y-5">
+
+      <!-- 1. 顶部实时原理字幕条 + 阶段进度指示器 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <!-- 阶段指示器 -->
+          <div class="flex flex-wrap items-center gap-2" id="stage-pills">
+            <!-- JS 动态渲染 -->
+          </div>
+          <!-- 生活类比徽章 -->
+          <div id="analogy-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200">
+            <!-- JS 动态渲染 -->
+          </div>
+        </div>
+        <!-- 实时解说字幕 -->
+        <div class="mt-3 flex items-start gap-3">
+          <span id="subtitle-icon" class="mt-0.5 text-lg shrink-0">💡</span>
+          <p id="live-subtitle" class="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">
+            点击下方“播放动画”按钮，观察数据传输的完整物理过程。
+          </p>
+        </div>
+      </div>
+
+      <!-- 2. 核心交互动画画布 + 控制栏 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- 画布顶部状态栏 -->
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-3">
+            <span class="font-semibold text-slate-700" id="canvas-title">网络拓扑动画演示区</span>
+            <span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono" id="sim-timer">耗时: 0.00 s</span>
+          </div>
+          <div class="flex items-center gap-3 text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span>空闲链路</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>故障断开</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span>主机C并发流</span>
+          </div>
+        </div>
+
+        <!-- SVG 拓扑画布 -->
+        <div class="relative w-full bg-gradient-to-b from-slate-50/50 to-white p-2 sm:p-4">
+          <svg id="topo-svg" viewBox="0 0 920 380" class="w-full h-auto max-h-[430px] block mx-auto">
+            <defs>
+              <!-- 箭头标记 -->
+              <marker id="arrow-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+              </marker>
+              <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+              </marker>
+            </defs>
+
+            <!-- 底层物理链路 -->
+            <g id="links-layer">
+              <!-- A - S1 -->
+              <line id="link-A-S1" x1="110" y1="160" x2="310" y2="160" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round" />
+              <!-- C - S1 -->
+              <line id="link-C-S1" x1="180" y1="55" x2="310" y2="160" stroke="#cbd5e1" stroke-width="5" stroke-dasharray="6 4" stroke-linecap="round" />
+              <!-- S1 - S2 (主路径) -->
+              <line id="link-S1-S2" x1="310" y1="160" x2="610" y2="160" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round" />
+              <!-- S2 - B -->
+              <line id="link-S2-B" x1="610" y1="160" x2="810" y2="160" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round" />
+              <!-- S1 - S4 (备用路径1) -->
+              <line id="link-S1-S4" x1="310" y1="160" x2="460" y2="285" stroke="#cbd5e1" stroke-width="5" stroke-dasharray="6 4" stroke-linecap="round" />
+              <!-- S4 - B (备用路径2) -->
+              <line id="link-S4-B" x1="460" y1="285" x2="810" y2="160" stroke="#cbd5e1" stroke-width="5" stroke-dasharray="6 4" stroke-linecap="round" />
+
+              <!-- 路径标注 -->
+              <text x="460" y="146" text-anchor="middle" class="svg-text text-[11px] fill-slate-400 font-medium">主干物理链路 (S1 — S2)</text>
+              <text x="365" y="242" text-anchor="middle" class="svg-text text-[11px] fill-slate-400">备用路径</text>
+              <text x="655" y="242" text-anchor="middle" class="svg-text text-[11px] fill-slate-400">备用路径</text>
+            </g>
+
+            <!-- 电路交换专属：发光专用通道层 -->
+            <g id="circuit-channel-layer"></g>
+
+            <!-- 故障标记层 -->
+            <g id="fault-layer" style="display:none;">
+              <circle cx="460" cy="160" r="18" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5" />
+              <path d="M452 152 L468 168 M468 152 L452 168" stroke="#dc2626" stroke-width="3" stroke-linecap="round" />
+              <rect x="405" y="114" width="110" height="22" rx="6" fill="#dc2626" />
+              <text x="460" y="129" text-anchor="middle" class="svg-text text-[11px] fill-white font-bold">⚡ 链路故障断开!</text>
+            </g>
+
+            <!-- 动态数据包/信号/水流层 -->
+            <g id="packets-layer"></g>
+
+            <!-- 主机与交换结点层 -->
+            <g id="nodes-layer">
+              <!-- 发送主机 A -->
+              <g transform="translate(110, 160)">
+                <rect x="-42" y="-34" width="84" height="68" rx="14" fill="#ffffff" stroke="#4f46e5" stroke-width="2.5" />
+                <text x="0" y="-6" text-anchor="middle" class="svg-text text-sm font-bold fill-indigo-700">主机 A</text>
+                <text x="0" y="14" text-anchor="middle" class="svg-text text-[11px] fill-slate-500">发送端 (源)</text>
+              </g>
+
+              <!-- 旁观主机 C -->
+              <g transform="translate(180, 55)">
+                <rect x="-46" y="-24" width="92" height="48" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2" />
+                <text x="0" y="-2" text-anchor="middle" class="svg-text text-xs font-bold fill-sky-700">旁观主机 C</text>
+                <text x="0" y="13" text-anchor="middle" class="svg-text text-[10px] fill-sky-600">请求复用链路</text>
+              </g>
+
+              <!-- 接收主机 B -->
+              <g transform="translate(810, 160)">
+                <rect x="-42" y="-34" width="84" height="68" rx="14" fill="#ffffff" stroke="#4f46e5" stroke-width="2.5" />
+                <text x="0" y="-6" text-anchor="middle" class="svg-text text-sm font-bold fill-indigo-700">主机 B</text>
+                <text x="0" y="14" text-anchor="middle" class="svg-text text-[11px] fill-slate-500">接收端 (目的)</text>
+              </g>
+
+              <!-- 接收主机 B 专属：分组重排缓冲区 (仅分组交换失序演示/接收时显示) -->
+              <g id="hostB-buffer-group" transform="translate(810, 232)" style="display:none;">
+                <rect x="-68" y="-14" width="136" height="50" rx="8" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5" />
+                <text id="hostB-buffer-title" x="0" y="0" text-anchor="middle" class="svg-text text-[10px] font-bold fill-emerald-700">接收重排缓冲区</text>
+                <g id="hostB-buffer-slots" transform="translate(0, 18)"></g>
+              </g>
+
+              <!-- 交换结点 S1 -->
+              <g transform="translate(310, 160)">
+                <circle r="28" fill="#ffffff" stroke="#334155" stroke-width="2.5" />
+                <text x="0" y="-2" text-anchor="middle" class="svg-text text-sm font-bold fill-slate-800">S1</text>
+                <text x="0" y="13" text-anchor="middle" class="svg-text text-[10px] fill-slate-500">交换结点</text>
+                <!-- S1 缓存状态条 -->
+                <g transform="translate(-52, 36)">
+                  <rect x="0" y="0" width="104" height="34" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+                  <text id="buf-label-S1" x="52" y="13" text-anchor="middle" class="svg-text text-[10px] font-semibold fill-slate-600">直通无缓存</text>
+                  <rect x="8" y="19" width="88" height="8" rx="4" fill="#e2e8f0" />
+                  <rect id="buf-fill-S1" x="8" y="19" width="0" height="8" rx="4" fill="#7c3aed" />
+                </g>
+              </g>
+
+              <!-- 交换结点 S2 -->
+              <g transform="translate(610, 160)">
+                <circle r="28" fill="#ffffff" stroke="#334155" stroke-width="2.5" />
+                <text x="0" y="-2" text-anchor="middle" class="svg-text text-sm font-bold fill-slate-800">S2</text>
+                <text x="0" y="13" text-anchor="middle" class="svg-text text-[10px] fill-slate-500">交换结点</text>
+                <!-- S2 缓存状态条 -->
+                <g transform="translate(-52, 36)">
+                  <rect x="0" y="0" width="104" height="34" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+                  <text id="buf-label-S2" x="52" y="13" text-anchor="middle" class="svg-text text-[10px] font-semibold fill-slate-600">直通无缓存</text>
+                  <rect x="8" y="19" width="88" height="8" rx="4" fill="#e2e8f0" />
+                  <rect id="buf-fill-S2" x="8" y="19" width="0" height="8" rx="4" fill="#7c3aed" />
+                </g>
+              </g>
+
+              <!-- 备用交换结点 S4 -->
+              <g transform="translate(460, 285)">
+                <circle r="24" fill="#ffffff" stroke="#64748b" stroke-width="2" stroke-dasharray="4 2" />
+                <text x="0" y="-1" text-anchor="middle" class="svg-text text-xs font-bold fill-slate-700">S4</text>
+                <text x="0" y="12" text-anchor="middle" class="svg-text text-[9px] fill-slate-500">备用结点</text>
+                <!-- S4 缓存状态条 -->
+                <g transform="translate(-48, 30)">
+                  <rect x="0" y="0" width="96" height="30" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+                  <text id="buf-label-S4" x="48" y="11" text-anchor="middle" class="svg-text text-[9px] font-semibold fill-slate-500">备用空闲</text>
+                  <rect x="8" y="16" width="80" height="7" rx="3.5" fill="#e2e8f0" />
+                  <rect id="buf-fill-S4" x="8" y="16" width="0" height="7" rx="3.5" fill="#10b981" />
+                </g>
+              </g>
+            </g>
+
+            <!-- 浮动提示气泡层 (如主机C被拦截提示、多目标提示等) -->
+            <g id="toast-layer"></g>
+          </svg>
+        </div>
+
+        <!-- 底部动画控制栏 + 特色交互实验按钮 -->
+        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <!-- 播放控制 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-play-pause" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm flex items-center gap-1.5 transition">
+              <span id="play-icon">▶</span> <span id="play-text">播放动画</span>
+            </button>
+            <button id="btn-restart" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-sm font-medium transition">
+              ↺ 重新开始
+            </button>
+            <div class="flex items-center bg-white border border-slate-300 rounded-xl p-0.5 text-xs font-medium">
+              <button data-speed="0.5" class="speed-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">0.5x</button>
+              <button data-speed="1" class="speed-btn px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-700 font-bold">1x</button>
+              <button data-speed="2" class="speed-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100">2x</button>
+            </div>
+          </div>
+
+          <!-- 特色交互实验按钮 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-fault" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              ⚡ 模拟中途链路故障
+            </button>
+            <button id="btn-hostC" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              👥 主机C请求发送
+            </button>
+            <button id="btn-outoforder" class="hidden px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              🔀 演示失序与重排
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 优缺点与核心考点对照卡片 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4" id="knowledge-cards">
+        <!-- 核心原理卡 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2.5 h-6 rounded-full bg-indigo-500"></span>
+            <h3 class="text-base font-bold text-slate-900">核心工作原理</h3>
+          </div>
+          <div id="card-principle" class="text-sm text-slate-700 space-y-2.5 leading-relaxed"></div>
+        </div>
+
+        <!-- 优点卡 -->
+        <div class="bg-white rounded-2xl border border-emerald-200/80 shadow-sm p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2.5 h-6 rounded-full bg-emerald-500"></span>
+            <h3 class="text-base font-bold text-emerald-900">主要优点</h3>
+          </div>
+          <ul id="card-pros" class="text-sm text-slate-700 space-y-2"></ul>
+        </div>
+
+        <!-- 缺点卡 -->
+        <div class="bg-white rounded-2xl border border-rose-200/80 shadow-sm p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2.5 h-6 rounded-full bg-rose-500"></span>
+            <h3 class="text-base font-bold text-rose-900">主要缺点</h3>
+          </div>
+          <ul id="card-cons" class="text-sm text-slate-700 space-y-2"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第四标签页：三者同屏竞速对比 + 时空图 ==================== -->
+    <section id="compare-mode-view" class="hidden space-y-5">
+
+      <!-- 竞速控制栏与三条并行轨道 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">三者同屏竞速：传输相同 3MB 数据 (经由 A → S1 → S2 → B)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">假设单跳传播时延极小，3MB数据单跳发送耗时 3.0s；分组交换拆分为 3 个 1MB 分组（每组单跳 1.0s）；电路交换建立连接耗时 2.2s。</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-race-start" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+              ▶ 开始同步竞速
+            </button>
+            <button id="btn-race-reset" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-sm font-medium transition">
+              ↺ 重置
+            </button>
+          </div>
+        </div>
+
+        <!-- 三条并行竞速轨道 -->
+        <div class="mt-4 space-y-4">
+          <!-- 轨道1: 电路交换 -->
+          <div class="p-3 rounded-xl bg-violet-50/50 border border-violet-200/80">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-violet-600 text-white text-xs font-bold">电路交换</span>
+                <span id="race-status-circuit" class="text-xs text-violet-700 font-medium">准备就绪</span>
+              </div>
+              <span id="race-time-circuit" class="font-mono text-sm font-bold text-violet-800">0.00 s</span>
+            </div>
+            <svg viewBox="0 0 800 44" class="w-full h-11 block">
+              <line x1="60" y1="22" x2="740" y2="22" stroke="#ddd6fe" stroke-width="6" stroke-linecap="round" />
+              <g id="race-track-circuit"></g>
+              <circle cx="60" cy="22" r="14" fill="#fff" stroke="#7c3aed" stroke-width="2" /><text x="60" y="26" text-anchor="middle" class="svg-text text-[11px] font-bold fill-violet-700">A</text>
+              <circle cx="286" cy="22" r="12" fill="#fff" stroke="#7c3aed" stroke-width="2" /><text x="286" y="26" text-anchor="middle" class="svg-text text-[10px] font-bold fill-violet-700">S1</text>
+              <circle cx="513" cy="22" r="12" fill="#fff" stroke="#7c3aed" stroke-width="2" /><text x="513" y="26" text-anchor="middle" class="svg-text text-[10px] font-bold fill-violet-700">S2</text>
+              <circle cx="740" cy="22" r="14" fill="#fff" stroke="#7c3aed" stroke-width="2" /><text x="740" y="26" text-anchor="middle" class="svg-text text-[11px] font-bold fill-violet-700">B</text>
+            </svg>
+          </div>
+
+          <!-- 轨道2: 报文交换 -->
+          <div class="p-3 rounded-xl bg-amber-50/50 border border-amber-200/80">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-amber-600 text-white text-xs font-bold">报文交换</span>
+                <span id="race-status-message" class="text-xs text-amber-700 font-medium">准备就绪</span>
+              </div>
+              <span id="race-time-message" class="font-mono text-sm font-bold text-amber-800">0.00 s</span>
+            </div>
+            <svg viewBox="0 0 800 44" class="w-full h-11 block">
+              <line x1="60" y1="22" x2="740" y2="22" stroke="#fde68a" stroke-width="6" stroke-linecap="round" />
+              <g id="race-track-message"></g>
+              <circle cx="60" cy="22" r="14" fill="#fff" stroke="#d97706" stroke-width="2" /><text x="60" y="26" text-anchor="middle" class="svg-text text-[11px] font-bold fill-amber-700">A</text>
+              <circle cx="286" cy="22" r="12" fill="#fff" stroke="#d97706" stroke-width="2" /><text x="286" y="26" text-anchor="middle" class="svg-text text-[10px] font-bold fill-amber-700">S1</text>
+              <circle cx="513" cy="22" r="12" fill="#fff" stroke="#d97706" stroke-width="2" /><text x="513" y="26" text-anchor="middle" class="svg-text text-[10px] font-bold fill-amber-700">S2</text>
+              <circle cx="740" cy="22" r="14" fill="#fff" stroke="#d97706" stroke-width="2" /><text x="740" y="26" text-anchor="middle" class="svg-text text-[11px] font-bold fill-amber-700">B</text>
+            </svg>
+          </div>
+
+          <!-- 轨道3: 分组交换 -->
+          <div class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-xs font-bold">分组交换</span>
+                <span id="race-status-packet" class="text-xs text-emerald-700 font-medium">准备就绪</span>
+              </div>
+              <span id="race-time-packet" class="font-mono text-sm font-bold text-emerald-800">0.00 s</span>
+            </div>
+            <svg viewBox="0 0 800 44" class="w-full h-11 block">
+              <line x1="60" y1="22" x2="740" y2="22" stroke="#a7f3d0" stroke-width="6" stroke-linecap="round" />
+              <g id="race-track-packet"></g>
+              <circle cx="60" cy="22" r="14" fill="#fff" stroke="#059669" stroke-width="2" /><text x="60" y="26" text-anchor="middle" class="svg-text text-[11px] font-bold fill-emerald-700">A</text>
+              <circle cx="286" cy="22" r="12" fill="#fff" stroke="#059669" stroke-width="2" /><text x="286" y="26" text-anchor="middle" class="svg-text text-[10px] font-bold fill-emerald-700">S1</text>
+              <circle cx="513" cy="22" r="12" fill="#fff" stroke="#059669" stroke-width="2" /><text x="513" y="26" text-anchor="middle" class="svg-text text-[10px] font-bold fill-emerald-700">S2</text>
+              <circle cx="740" cy="22" r="14" fill="#fff" stroke="#059669" stroke-width="2" /><text x="740" y="26" text-anchor="middle" class="svg-text text-[11px] font-bold fill-emerald-700">B</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 实时同步绘制的经典“时空传输图 (Timing Diagram)” -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">经典时空传输图 (Space-Time Diagram)</h3>
+            <p class="text-xs text-slate-500">纵轴向下表示时间流逝 t；斜向色块直观对比“建立连接等待”、“大报文阶梯滞后”与“分组流水线并行加速”</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- 时空图 1: 电路交换 -->
+          <div class="border border-violet-200 rounded-xl p-3 bg-violet-50/20">
+            <div class="text-center text-xs font-bold text-violet-700 mb-2">电路交换时空图</div>
+            <svg id="timing-circuit" viewBox="0 0 260 280" class="w-full h-auto block"></svg>
+          </div>
+          <!-- 时空图 2: 报文交换 -->
+          <div class="border border-amber-200 rounded-xl p-3 bg-amber-50/20">
+            <div class="text-center text-xs font-bold text-amber-700 mb-2">报文交换时空图</div>
+            <svg id="timing-message" viewBox="0 0 260 280" class="w-full h-auto block"></svg>
+          </div>
+          <!-- 时空图 3: 分组交换 -->
+          <div class="border border-emerald-200 rounded-xl p-3 bg-emerald-50/20">
+            <div class="text-center text-xs font-bold text-emerald-700 mb-2">分组交换时空图</div>
+            <svg id="timing-packet" viewBox="0 0 260 280" class="w-full h-auto block"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 核心特征对比总结表 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+          <h3 class="text-base font-bold text-slate-900">三大交换方式核心考点对比表</h3>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-700 border-b border-slate-200">
+                <th class="py-3 px-4 font-bold w-36">对比维度</th>
+                <th class="py-3 px-4 font-bold text-violet-700">电路交换 (Circuit)</th>
+                <th class="py-3 px-4 font-bold text-amber-700">报文交换 (Message)</th>
+                <th class="py-3 px-4 font-bold text-emerald-700">分组交换 (Packet)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-slate-700">
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-4 font-semibold bg-slate-50/50">交换单位</td>
+                <td class="py-2.5 px-4">连续比特流 / 模拟信号</td>
+                <td class="py-2.5 px-4">整个报文（长度无限制）</td>
+                <td class="py-2.5 px-4">定长小分组（大块切分+首部）</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-4 font-semibold bg-slate-50/50">传输方式</td>
+                <td class="py-2.5 px-4">建立专用通路，<strong>直通传输</strong></td>
+                <td class="py-2.5 px-4"><strong>存储-转发</strong>（整存整转）</td>
+                <td class="py-2.5 px-4"><strong>存储-转发</strong>（流水线并行）</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-4 font-semibold bg-slate-50/50">连接建立</td>
+                <td class="py-2.5 px-4 text-rose-600 font-medium">需要（耗时较长）</td>
+                <td class="py-2.5 px-4 text-emerald-600 font-medium">不需要</td>
+                <td class="py-2.5 px-4 text-emerald-600 font-medium">不需要（数据报方式）</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-4 font-semibold bg-slate-50/50">线路利用率</td>
+                <td class="py-2.5 px-4 text-rose-600">低（物理链路双方独占）</td>
+                <td class="py-2.5 px-4 text-emerald-600">高（分时分段动态占用）</td>
+                <td class="py-2.5 px-4 text-emerald-600 font-semibold">极高（动态统计复用）</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-4 font-semibold bg-slate-50/50">节点缓存要求</td>
+                <td class="py-2.5 px-4">无（无数据存储能力）</td>
+                <td class="py-2.5 px-4 text-rose-600">极大（报文大小无限制）</td>
+                <td class="py-2.5 px-4 text-emerald-600">小且固定（简化存储管理）</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-4 font-semibold bg-slate-50/50">传输时延特点</td>
+                <td class="py-2.5 px-4">建链慢，建链后<strong>传输时延极小</strong></td>
+                <td class="py-2.5 px-4 text-rose-600">转发时延很大（需等整包收完）</td>
+                <td class="py-2.5 px-4">有转发时延，但<strong>流水线大幅加速</strong></td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-4 font-semibold bg-slate-50/50">可靠性与灵活性</td>
+                <td class="py-2.5 px-4 text-rose-600">差（链路一断必须重连）</td>
+                <td class="py-2.5 px-4 text-emerald-600">高（故障可动态改道，支持多目标）</td>
+                <td class="py-2.5 px-4 text-emerald-600">极高（动态改道，出错仅重发小分组）</td>
+              </tr>
+              <tr class="hover:bg-slate-50/60">
+                <td class="py-2.5 px-4 font-semibold bg-slate-50/50">顺序与开销</td>
+                <td class="py-2.5 px-4">严格有序，无额外首部开销</td>
+                <td class="py-2.5 px-4">含源/目的地址，现已极少使用</td>
+                <td class="py-2.5 px-4">每组需加首部开销；数据报可能失序需重排</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-400">
+    计算机网络交互式教学演示 · 电路交换 / 报文交换 / 分组交换
+  </footer>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 静态知识点数据配置 (严格覆盖图片与大纲中的所有考点)
+ * ============================================================================
+ */
+const MODE_DATA = {
+  circuit: {
+    name: '电路交换',
+    color: '#7c3aed',
+    badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+    analogy: '📞 生活类比：打传统座机电话 / 为车队修建一条独占专用车道',
+    stages: ['① 连接建立', '② 数据传输 (直通)', '③ 连接释放'],
+    principle: `
+      <p><strong>核心机制：</strong>数据传输前，必须先建立起一条<strong>专用（双方独占）的物理通信路径</strong>，采用<strong>直通方式</strong>传输数据。</p>
+      <p><strong>三个阶段：</strong>① 连接建立 → ② 数据传输 → ③ 连接释放。</p>
+      <p>中间交换结点（S1、S2）仅负责物理通路的接通与维持，<strong>不存储数据</strong>，数据像水流一样直接穿过。</p>
+    `,
+    pros: [
+      '<strong>通信时延小：</strong>通信线路双方专用，一旦连通，传输时延非常小。',
+      '<strong>有序传输：</strong>按发送顺序沿同一通道传输，不存在失序问题。',
+      '<strong>没有冲突：</strong>不同的通信双方拥有不同的物理信道，互不干扰。',
+      '<strong>适用范围广：</strong>既可以传输模拟信号，也可以传输数字信号。',
+      '<strong>实时性强：</strong>物理通路一旦建立，双方即可随时实时通信。',
+      '<strong>控制简单：</strong>交换设备（交换机等）及控制逻辑均较为简单。'
+    ],
+    cons: [
+      '<strong>建立连接时间长：</strong>平均连接建立时间对计算机突发通信而言较长。',
+      '<strong>线路独占，利用率低：</strong>线路只能供通信双方使用，空闲时也无法让他人复用。',
+      '<strong>灵活性差：</strong>只要通信路径上任意一点出现故障，就必须拆除并重新建立连接。',
+      '<strong>难以规格化：</strong>不同类型、不同规格、不同速率的终端很难互通，也难以在通信过程中进行差错控制。',
+      '<strong>无数据存储能力：</strong>难以平滑通信量。'
+    ]
+  },
+  message: {
+    name: '报文交换',
+    color: '#d97706',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+    analogy: '📦 生活类比：邮局整箱托运超大包裹（每到一站全卸下检查再发往下一站）',
+    stages: ['① 无需建链直接发', '② S1完整存储与转发', '③ S2完整存储与转发', '④ 到达主机B'],
+    principle: `
+      <p><strong>核心机制：</strong>数据交换的单位是整个<strong>报文</strong>，报文头部携带有<strong>目的地址、源地址</strong>等控制信息。</p>
+      <p><strong>存储转发方式：</strong>无需预先建立连接。发送方将整个报文发给交换结点，结点必须<strong>完全接收并存储整个报文</strong>，经检验、排队和选路后，再完整转发给下一结点。</p>
+      <p class="text-amber-700 bg-amber-50 p-2 rounded-lg text-xs">💡 提示：报文交换现已很少使用，多被分组交换方式替代。</p>
+    `,
+    pros: [
+      '<strong>无须建立连接：</strong>不需要建立专用线路，随时可以发送报文，无建链时延。',
+      '<strong>动态分配线路：</strong>交换设备先存储整个报文，再选择一条合适的空闲线路发送出去。',
+      '<strong>提高线路可靠性：</strong>如果某条传输路径发生故障，可重新选择另一条备用路径传输。',
+      '<strong>提高线路利用率：</strong>通信双方不是固定占有一条线路，而是分时、分段地占用物理通道。',
+      '<strong>提供多目标服务：</strong>一个报文可以同时发送给多个目的地址。'
+    ],
+    cons: [
+      '<strong>存在转发时延：</strong>数据进入交换结点后要经过完整的存储、检验正确性、排队和发送过程，时延较大。',
+      '<strong>需较大缓存空间：</strong>报文交换对报文的大小没有限制，因此要求网络结点具备非常大的缓存空间。',
+      '<strong>已被替代：</strong>由于大报文传输效率低、缓存压力大，现已很少使用，多用分组交换代替。'
+    ]
+  },
+  packet: {
+    name: '分组交换',
+    color: '#059669',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    analogy: '🚚 生活类比：将大件货物拆成带编号的小快递，分批走高速流水线并行送达',
+    stages: ['① 切分数据加首部', '② 流水线并行转发', '③ 到达B并重排拼装'],
+    principle: `
+      <p><strong>核心机制：</strong>采用<strong>存储转发</strong>方式，限制了每次传送数据块的上限。把大数据块划分为合理的小数据块，加上必要的控制信息（<strong>源地址、目的地址、分组编号</strong>）构成<strong>分组</strong>。</p>
+      <p><strong>流水线并行：</strong>结点根据控制信息将分组逐跳排队转发。后一分组的存储与前一分组的转发可<strong>并行进行</strong>，大幅缩短总传输时间。</p>
+    `,
+    pros: [
+      '<strong>没有建立时延：</strong>无需预先建立专用线路，用户可随时发送分组。',
+      '<strong>线路利用率高：</strong>分时分段动态占用物理通道，支持多用户高效复用。',
+      '<strong>简化了存储管理：</strong>（相对于报文交换）分组长度固定，缓冲区大小也固定，管理更容易。',
+      '<strong>加速传输（流水线）：</strong>后一分组存储与前一分组转发并行；且所需缓冲区小，因缓存不足等待的概率和时间少。',
+      '<strong>减少出错概率和重发量：</strong>分组较短，出错概率小，出错只需重发该小分组，提高可靠性。'
+    ],
+    cons: [
+      '<strong>存在传输时延：</strong>每个分组在经过交换结点时仍存在存储转发与排队时延。',
+      '<strong>需要额外的信息量：</strong>每个小数据块都要加上源地址、目的地址和分组编号等首部控制开销。',
+      '<strong>可能失序/丢失/重复：</strong>采用数据报服务时，不同分组可能走不同路径，到达目的地后需重新排序。'
+    ]
+  }
+};
+
+/**
+ * ============================================================================
+ * 2. 拓扑坐标与全局状态管理
+ * ============================================================================
+ */
+const NODES = {
+  A:  { x: 110, y: 160 },
+  C:  { x: 180, y: 55 },
+  S1: { x: 310, y: 160 },
+  S2: { x: 610, y: 160 },
+  S4: { x: 460, y: 285 },
+  B:  { x: 810, y: 160 }
+};
+
+let currentTab = 'circuit'; // 'circuit' | 'message' | 'packet' | 'compare'
+let isPlaying = false;
+let speed = 1;
+let simTime = 0; // 单模式仿真时间 (秒)
+let lastFrameTs = 0;
+
+// 交互实验状态
+let faultTriggered = false;
+let faultTime = -1;
+let hostCActive = false;
+let hostCTime = 0;
+let outOfOrderMode = false;
+
+// DOM 引用
+const svgEl = document.getElementById('topo-svg');
+const circuitLayer = document.getElementById('circuit-channel-layer');
+const packetsLayer = document.getElementById('packets-layer');
+const toastLayer = document.getElementById('toast-layer');
+const faultLayer = document.getElementById('fault-layer');
+const hostBBufferGroup = document.getElementById('hostB-buffer-group');
+const hostBBufferSlots = document.getElementById('hostB-buffer-slots');
+const hostBBufferTitle = document.getElementById('hostB-buffer-title');
+
+/**
+ * ============================================================================
+ * 3. 工具函数：SVG 元素创建与线性插值
+ * ============================================================================
+ */
+function createSVG(tag, attrs = {}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, v);
+  }
+  return el;
+}
+
+function lerp(a, b, t) {
+  const clamped = Math.max(0, Math.min(1, t));
+  return a + (b - a) * clamped;
+}
+
+function lerpPoint(p1, p2, t) {
+  return { x: lerp(p1.x, p2.x, t), y: lerp(p1.y, p2.y, t) };
+}
+
+function setBufferUI(nodeId, label, pct, color) {
+  const lbl = document.getElementById(`buf-label-${nodeId}`);
+  const fill = document.getElementById(`buf-fill-${nodeId}`);
+  if (!lbl || !fill) return;
+  lbl.textContent = label;
+  const maxW = nodeId === 'S4' ? 80 : 88;
+  fill.setAttribute('width', (Math.max(0, Math.min(1, pct)) * maxW).toFixed(1));
+  fill.setAttribute('fill', color);
+}
+
+function showToast(x, y, text, bgColor = '#dc2626') {
+  toastLayer.innerHTML = '';
+  const w = Math.max(140, text.length * 12 + 24);
+  const g = createSVG('g', { transform: `translate(${x}, ${y})` });
+  g.appendChild(createSVG('rect', {
+    x: -w / 2, y: -15, width: w, height: 28, rx: 8,
+    fill: bgColor, opacity: '0.95'
+  }));
+  const txt = createSVG('text', {
+    x: 0, y: 3, 'text-anchor': 'middle',
+    class: 'svg-text text-[11px] font-bold fill-white'
+  });
+  txt.textContent = text;
+  g.appendChild(txt);
+  toastLayer.appendChild(g);
+}
+
+/**
+ * ============================================================================
+ * 4. 切换视图与渲染静态 UI
+ * ============================================================================
+ */
+function renderModeUI(mode) {
+  const data = MODE_DATA[mode];
+  // 更新阶段指示器
+  const pillsEl = document.getElementById('stage-pills');
+  pillsEl.innerHTML = data.stages.map((st, idx) => `
+    <span id="stage-pill-${idx}" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition-all">
+      ${st}
+    </span>
+  `).join('<span class="text-slate-300 text-xs">→</span>');
+
+  // 更新类比徽章
+  const badge = document.getElementById('analogy-badge');
+  badge.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border ${data.badgeClass}`;
+  badge.textContent = data.analogy;
+
+  // 更新知识点卡片
+  document.getElementById('card-principle').innerHTML = data.principle;
+  document.getElementById('card-pros').innerHTML = data.pros.map(p => `<li class="flex items-start gap-2"><span class="text-emerald-500 font-bold mt-0.5">✓</span><span>${p}</span></li>`).join('');
+  document.getElementById('card-cons').innerHTML = data.cons.map(c => `<li class="flex items-start gap-2"><span class="text-rose-500 font-bold mt-0.5">✕</span><span>${c}</span></li>`).join('');
+
+  // 分组交换专属按钮显示控制
+  const btnOOO = document.getElementById('btn-outoforder');
+  if (mode === 'packet') {
+    btnOOO.classList.remove('hidden');
+  } else {
+    btnOOO.classList.add('hidden');
+    outOfOrderMode = false;
+  }
+  updateOOOButtonStyle();
+}
+
+function highlightStage(activeIdx) {
+  const data = MODE_DATA[currentTab];
+  if (!data) return;
+  data.stages.forEach((_, idx) => {
+    const el = document.getElementById(`stage-pill-${idx}`);
+    if (!el) return;
+    if (idx === activeIdx) {
+      el.className = 'px-3 py-1 rounded-full text-xs font-bold text-white shadow-sm transition-all';
+      el.style.backgroundColor = data.color;
+    } else if (idx < activeIdx) {
+      el.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700 transition-all';
+      el.style.backgroundColor = '';
+    } else {
+      el.className = 'px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-400 border border-slate-200 transition-all';
+      el.style.backgroundColor = '';
+    }
+  });
+}
+
+function setSubtitle(text, icon = '💡') {
+  document.getElementById('live-subtitle').textContent = text;
+  document.getElementById('subtitle-icon').textContent = icon;
+}
+
+function resetSingleSim() {
+  simTime = 0;
+  isPlaying = false;
+  faultTriggered = false;
+  faultTime = -1;
+  hostCActive = false;
+  hostCTime = 0;
+  updatePlayButton();
+  faultLayer.style.display = 'none';
+  document.getElementById('link-S1-S2').setAttribute('stroke', '#cbd5e1');
+  document.getElementById('link-S1-S2').removeAttribute('stroke-dasharray');
+  circuitLayer.innerHTML = '';
+  packetsLayer.innerHTML = '';
+  toastLayer.innerHTML = '';
+  hostBBufferGroup.style.display = 'none';
+  document.getElementById('sim-timer').textContent = '耗时: 0.00 s';
+  highlightStage(-1);
+
+  if (currentTab === 'circuit') {
+    setBufferUI('S1', '直通无缓存', 0, '#7c3aed');
+    setBufferUI('S2', '直通无缓存', 0, '#7c3aed');
+    setBufferUI('S4', '备用空闲', 0, '#94a3b8');
+    setSubtitle('点击“播放动画”，观察电路交换的【连接建立 → 直通数据传输 → 连接释放】三阶段。', '📞');
+  } else if (currentTab === 'message') {
+    setBufferUI('S1', '超大缓存: 0%', 0, '#d97706');
+    setBufferUI('S2', '超大缓存: 0%', 0, '#d97706');
+    setBufferUI('S4', '备用缓存: 0%', 0, '#d97706');
+    setSubtitle('点击“播放动画”，观察报文交换如何将整个大报文逐跳【完整存储 → 检验排队 → 转发】。', '📦');
+  } else if (currentTab === 'packet') {
+    setBufferUI('S1', '定长小缓存: 空', 0, '#059669');
+    setBufferUI('S2', '定长小缓存: 空', 0, '#059669');
+    setBufferUI('S4', '备用小缓存: 空', 0, '#059669');
+    setSubtitle('点击“播放动画”，观察分组交换如何将大数据【切分加首部】并通过【流水线并行】加速传输。', '🚚');
+  }
+}
+
+function updatePlayButton() {
+  document.getElementById('play-icon').textContent = isPlaying ? '⏸' : '▶';
+  document.getElementById('play-text').textContent = isPlaying ? '暂停' : '播放动画';
+}
+
+function updateOOOButtonStyle() {
+  const btn = document.getElementById('btn-outoforder');
+  if (outOfOrderMode) {
+    btn.className = 'px-3 py-2 rounded-xl bg-emerald-600 text-white border border-emerald-700 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5';
+    btn.textContent = '🔀 失序重排模式：已开启';
+  } else {
+    btn.className = 'px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5';
+    btn.textContent = '🔀 演示失序与重排';
+  }
+}
+
+/**
+ * ============================================================================
+ * 5. 三种单模式核心渲染引擎 (每帧根据 simTime 精确绘制)
+ * ============================================================================
+ */
+
+// --- A. 电路交换渲染 ---
+function renderCircuit(t) {
+  circuitLayer.innerHTML = '';
+  packetsLayer.innerHTML = '';
+  setBufferUI('S1', '直通无缓存', 0, '#7c3aed');
+  setBufferUI('S2', '直通无缓存', 0, '#7c3aed');
+  setBufferUI('S4', '备用空闲', 0, '#94a3b8');
+
+  // 若在传输期间触发了故障
+  if (faultTriggered) {
+    faultLayer.style.display = 'block';
+    document.getElementById('link-S1-S2').setAttribute('stroke', '#fca5a5');
+    document.getElementById('link-S1-S2').setAttribute('stroke-dasharray', '6 6');
+    const elapsedSinceFault = t - faultTime;
+    if (elapsedSinceFault < 2.8) {
+      highlightStage(1);
+      setSubtitle('⚡ 严重故障！S1—S2 物理链路中断，电路交换无法动态改道，当前通信瞬间彻底中断！必须拆除连接并重新建立。', '🚨');
+      showToast(460, 210, '电路交换灵活性差：故障导致连接彻底中断，需重新建链！', '#dc2626');
+      return;
+    } else {
+      // 自动重置并提示
+      resetSingleSim();
+      setSubtitle('已拆除故障连接。在电路交换中，任何一点故障都必须从头重新建立连接。', '🔄');
+      return;
+    }
+  }
+
+  // 正常三阶段时间轴:
+  // 0.0 - 2.6s: 连接建立 (呼叫探测 A->S1->S2->B, 应答 B->S2->S1->A)
+  // 2.6 - 7.0s: 数据传输 (直通比特流 A->B)
+  // 7.0 - 8.8s: 连接释放 (拆除信号 A->B)
+  const TOTAL = 9.0;
+  if (t >= TOTAL) {
+    isPlaying = false;
+    updatePlayButton();
+    highlightStage(2);
+    setSubtitle('✅ 连接已释放！物理信道归还给网络，本次电路交换通信圆满结束。', '✅');
+    return;
+  }
+
+  if (t < 2.6) {
+    highlightStage(0);
+    if (t < 1.5) {
+      // 呼叫请求 A -> S1 -> S2 -> B
+      const p = t / 1.5;
+      let pos;
+      if (p < 0.33) pos = lerpPoint(NODES.A, NODES.S1, p / 0.33);
+      else if (p < 0.66) pos = lerpPoint(NODES.S1, NODES.S2, (p - 0.33) / 0.33);
+      else pos = lerpPoint(NODES.S2, NODES.B, (p - 0.66) / 0.34);
+
+      // 绘制已探测路径
+      const pathLine = createSVG('line', {
+        x1: NODES.A.x, y1: 160, x2: pos.x, y2: 160,
+        stroke: '#a78bfa', 'stroke-width': 6, 'stroke-linecap': 'round'
+      });
+      circuitLayer.appendChild(pathLine);
+
+      // 呼叫探测包
+      const g = createSVG('g', { transform: `translate(${pos.x}, 160)` });
+      g.appendChild(createSVG('rect', { x: -34, y: -14, width: 68, height: 28, rx: 14, fill: '#7c3aed' }));
+      const txt = createSVG('text', { x: 0, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[11px] font-bold fill-white' });
+      txt.textContent = '呼叫请求';
+      g.appendChild(txt);
+      packetsLayer.appendChild(g);
+
+      setSubtitle('【阶段① 连接建立】主机A发出呼叫请求，沿 A→S1→S2→B 逐跳申请预留物理信道（建链耗时较长）...', '📞');
+    } else {
+      // 呼叫应答 B -> A，点亮专用通道
+      const p = (t - 1.5) / 1.1;
+      const pos = lerpPoint(NODES.B, NODES.A, p);
+
+      circuitLayer.appendChild(createSVG('line', {
+        x1: NODES.A.x, y1: 160, x2: NODES.B.x, y2: 160,
+        stroke: '#c4b5fd', 'stroke-width': 8, 'stroke-linecap': 'round'
+      }));
+      circuitLayer.appendChild(createSVG('line', {
+        x1: NODES.B.x, y1: 160, x2: pos.x, y2: 160,
+        stroke: '#7c3aed', 'stroke-width': 10, 'stroke-linecap': 'round', class: 'circuit-active-line'
+      }));
+
+      const g = createSVG('g', { transform: `translate(${pos.x}, 160)` });
+      g.appendChild(createSVG('rect', { x: -34, y: -14, width: 68, height: 28, rx: 14, fill: '#10b981' }));
+      const txt = createSVG('text', { x: 0, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[11px] font-bold fill-white' });
+      txt.textContent = '连接确认';
+      g.appendChild(txt);
+      packetsLayer.appendChild(g);
+
+      setSubtitle('【阶段① 连接建立】主机B返回应答，A—S1—S2—B 专用物理通道正式锁定！此通路归 A、B 独占。', '🔗');
+    }
+  } else if (t < 7.0) {
+    highlightStage(1);
+    // 发光专用物理通道
+    circuitLayer.appendChild(createSVG('line', {
+      x1: NODES.A.x, y1: 160, x2: NODES.B.x, y2: 160,
+      stroke: '#ede9fe', 'stroke-width': 16, 'stroke-linecap': 'round'
+    }));
+    circuitLayer.appendChild(createSVG('line', {
+      x1: NODES.A.x, y1: 160, x2: NODES.B.x, y2: 160,
+      stroke: '#7c3aed', 'stroke-width': 10, 'stroke-linecap': 'round', class: 'circuit-active-line'
+    }));
+    // 连续流动的比特流
+    circuitLayer.appendChild(createSVG('line', {
+      x1: NODES.A.x + 42, y1: 160, x2: NODES.B.x - 42, y2: 160,
+      stroke: '#ffffff', 'stroke-width': 4, class: 'bit-stream'
+    }));
+
+    // 标示“专用物理通道”
+    const lbl = createSVG('text', { x: 460, y: 140, 'text-anchor': 'middle', class: 'svg-text text-xs font-bold fill-violet-700' });
+    lbl.textContent = '⚡ 专用物理通道已建立 · 连续比特流直通传输 (无存储/有序/时延极小)';
+    packetsLayer.appendChild(lbl);
+
+    setSubtitle('【阶段② 数据传输】数据像连续水流一样沿专用通道直通到达主机B，在 S1/S2 不存储不停顿，实时性强、严格有序！', '🌊');
+  } else {
+    highlightStage(2);
+    const p = (t - 7.0) / 1.8;
+    const pos = lerpPoint(NODES.A, NODES.B, p);
+    // 剩余未拆除的通道
+    circuitLayer.appendChild(createSVG('line', {
+      x1: pos.x, y1: 160, x2: NODES.B.x, y2: 160,
+      stroke: '#a78bfa', 'stroke-width': 8, 'stroke-linecap': 'round', opacity: 1 - p * 0.5
+    }));
+    const g = createSVG('g', { transform: `translate(${pos.x}, 160)` });
+    g.appendChild(createSVG('rect', { x: -34, y: -14, width: 68, height: 28, rx: 14, fill: '#64748b' }));
+    const txt = createSVG('text', { x: 0, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[11px] font-bold fill-white' });
+    txt.textContent = '释放连接';
+    g.appendChild(txt);
+    packetsLayer.appendChild(g);
+
+    setSubtitle('【阶段③ 连接释放】数据传输完毕，发出拆除信号释放专用物理链路，恢复给其他用户使用。', '✂️');
+  }
+
+  // 处理主机 C 并发请求演示
+  if (hostCActive) {
+    const ct = t - hostCTime;
+    if (ct < 2.2) {
+      const p = Math.min(1, ct / 0.7);
+      const pos = lerpPoint(NODES.C, NODES.S1, p * 0.85);
+      const g = createSVG('g', { transform: `translate(${pos.x}, ${pos.y})` });
+      g.appendChild(createSVG('rect', { x: -24, y: -11, width: 48, height: 22, rx: 6, fill: '#0284c7' }));
+      const txt = createSVG('text', { x: 0, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[10px] font-bold fill-white' });
+      txt.textContent = 'C数据';
+      g.appendChild(txt);
+      packetsLayer.appendChild(g);
+
+      if (p >= 0.95) {
+        // 红叉拦截
+        const xMark = createSVG('g', { transform: `translate(${pos.x + 14}, ${pos.y + 8})` });
+        xMark.appendChild(createSVG('circle', { r: 10, fill: '#dc2626' }));
+        xMark.appendChild(createSVG('path', { d: 'M-4 -4 L4 4 M4 -4 L-4 4', stroke: '#fff', 'stroke-width': 2.5 }));
+        packetsLayer.appendChild(xMark);
+        showToast(240, 108, '被拦截！线路已被 A-B 独占 (利用率低、无冲突)', '#dc2626');
+      }
+    } else {
+      hostCActive = false;
+      toastLayer.innerHTML = '';
+    }
+  }
+}
+
+// --- B. 报文交换渲染 ---
+function renderMessage(t) {
+  circuitLayer.innerHTML = '';
+  packetsLayer.innerHTML = '';
+
+  if (faultTriggered) {
+    faultLayer.style.display = 'block';
+    document.getElementById('link-S1-S2').setAttribute('stroke', '#fca5a5');
+    document.getElementById('link-S1-S2').setAttribute('stroke-dasharray', '6 6');
+  }
+
+  // 时间轴 (总计 10.5s):
+  // 0.0 - 2.6s: 大报文从 A 发送并逐步填满 S1 缓存
+  // 2.6 - 3.8s: S1 存储完毕，检验/选路/排队
+  // 3.8 - 6.4s: S1 -> S2 (若故障则 S1 -> S4) 逐步填满下一跳缓存
+  // 6.4 - 7.6s: S2 (或 S4) 检验/选路/排队
+  // 7.6 - 10.2s: S2 (或 S4) -> B
+  const TOTAL = 10.4;
+  if (t >= TOTAL) {
+    isPlaying = false;
+    updatePlayButton();
+    highlightStage(3);
+    setBufferUI('S1', '超大缓存: 0%', 0, '#d97706');
+    setBufferUI('S2', '超大缓存: 0%', 0, '#d97706');
+    setBufferUI('S4', '备用缓存: 0%', 0, '#d97706');
+    setSubtitle('✅ 整个大报文已完整送达主机B！可见报文交换无需建链，但每跳存储转发耗时很长且需极大缓存。', '✅');
+    return;
+  }
+
+  const nextNodeKey = faultTriggered ? 'S4' : 'S2';
+  const nextNode = NODES[nextNodeKey];
+
+  // 辅助函数：绘制大报文方块
+  function drawBigMessage(x, y, label = '源A|目B · 完整大报文') {
+    const g = createSVG('g', { transform: `translate(${x}, ${y})` });
+    g.appendChild(createSVG('rect', { x: -64, y: -17, width: 128, height: 34, rx: 8, fill: '#f59e0b', stroke: '#b45309', 'stroke-width': 2 }));
+    // 首部高亮区
+    g.appendChild(createSVG('rect', { x: -64, y: -17, width: 42, height: 34, rx: 8, fill: '#b45309' }));
+    const hTxt = createSVG('text', { x: -43, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[9px] font-bold fill-amber-100' });
+    hTxt.textContent = 'A→B';
+    g.appendChild(hTxt);
+    const bTxt = createSVG('text', { x: 20, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[10px] font-bold fill-white' });
+    bTxt.textContent = '超大报文';
+    g.appendChild(bTxt);
+    packetsLayer.appendChild(g);
+  }
+
+  if (t < 2.6) {
+    highlightStage(0);
+    const p = t / 2.6;
+    const pos = lerpPoint(NODES.A, NODES.S1, p);
+    drawBigMessage(pos.x, pos.y);
+    setBufferUI('S1', `接收存储: ${Math.round(p * 100)}%`, p, '#d97706');
+    setBufferUI('S2', '超大缓存: 0%', 0, '#d97706');
+    setBufferUI('S4', '备用缓存: 0%', 0, '#d97706');
+    setSubtitle('【阶段① 无需建链】主机A直接将整个大报文（附带源/目的地址）发往 S1，S1 必须开辟超大缓存空间逐字节接收...', '📦');
+  } else if (t < 3.8) {
+    highlightStage(1);
+    setBufferUI('S1', '100% 检验/选路', 1, '#b45309');
+    drawBigMessage(NODES.S1.x, NODES.S1.y - 36);
+    if (faultTriggered) {
+      showToast(310, 102, 'S1检测到主链路故障！动态改道经 S4 转发', '#059669');
+      setSubtitle('【动态改道】S1 完整存储报文并检验无误，发现 S1—S2 故障，自动选择备用路径 S1→S4！体现高可靠性。', '🔀');
+    } else {
+      setSubtitle('【阶段② S1存储转发】整个大报文已 100% 存入 S1！正在进行差错检验、路由选择与排队（产生明显转发时延）...', '⏳');
+    }
+  } else if (t < 6.4) {
+    highlightStage(1);
+    const p = (t - 3.8) / 2.6;
+    const pos = lerpPoint(NODES.S1, nextNode, p);
+    drawBigMessage(pos.x, pos.y);
+    setBufferUI('S1', `转发清空: ${Math.round((1 - p) * 100)}%`, 1 - p, '#d97706');
+    setBufferUI(nextNodeKey, `接收存储: ${Math.round(p * 100)}%`, p, '#d97706');
+    setSubtitle(`【阶段② 转发中】S1 将完整大报文发往 ${nextNodeKey}；此时 A—S1 链路已空闲，其他主机可复用该链路！`, '🚚');
+  } else if (t < 7.6) {
+    highlightStage(2);
+    setBufferUI('S1', '超大缓存: 0%', 0, '#d97706');
+    setBufferUI(nextNodeKey, '100% 检验/排队', 1, '#b45309');
+    drawBigMessage(nextNode.x, nextNode.y - 36);
+    setSubtitle(`【阶段③ ${nextNodeKey}存储转发】${nextNodeKey} 完整收下大报文，再次经历检验与排队等待转发。`, '⏳');
+  } else {
+    highlightStage(3);
+    const p = (t - 7.6) / 2.6;
+    const pos = lerpPoint(nextNode, NODES.B, p);
+    drawBigMessage(pos.x, pos.y);
+    setBufferUI(nextNodeKey, `转发清空: ${Math.round((1 - p) * 100)}%`, 1 - p, '#d97706');
+    setSubtitle('【阶段④ 送达主机B】大报文正从最后一跳发往主机B（报文交换还支持将一个报文同时发给多个目的地址）。', '📬');
+  }
+
+  // 主机 C 并发复用演示 (报文交换允许分时复用)
+  if (hostCActive) {
+    const ct = t - hostCTime;
+    if (ct < 2.6) {
+      let pos;
+      if (ct < 1.0) pos = lerpPoint(NODES.C, NODES.S1, ct / 1.0);
+      else pos = lerpPoint(NODES.S1, NODES.S2, (ct - 1.0) / 1.6);
+      const g = createSVG('g', { transform: `translate(${pos.x}, ${pos.y - 16})` });
+      g.appendChild(createSVG('rect', { x: -26, y: -10, width: 52, height: 20, rx: 6, fill: '#0284c7' }));
+      const txt = createSVG('text', { x: 0, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[10px] font-bold fill-white' });
+      txt.textContent = 'C报文';
+      g.appendChild(txt);
+      packetsLayer.appendChild(g);
+      showToast(240, 96, '✓ 允许发送！物理链路分时分段复用，提高利用率', '#0284c7');
+    } else {
+      hostCActive = false;
+      toastLayer.innerHTML = '';
+    }
+  }
+}
+
+// --- C. 分组交换渲染 ---
+function renderPacket(t) {
+  circuitLayer.innerHTML = '';
+  packetsLayer.innerHTML = '';
+
+  if (faultTriggered) {
+    faultLayer.style.display = 'block';
+    document.getElementById('link-S1-S2').setAttribute('stroke', '#fca5a5');
+    document.getElementById('link-S1-S2').setAttribute('stroke-dasharray', '6 6');
+  }
+
+  // 3个分组 P1, P2, P3
+  // 0.0 - 1.4s: 切分与加首部演示
+  // 1.4s 以后: 流水线发出 P1(1.4s), P2(2.3s), P3(3.2s)
+  const TOTAL = outOfOrderMode ? 8.2 : 6.8;
+  if (t >= TOTAL) {
+    isPlaying = false;
+    updatePlayButton();
+    highlightStage(2);
+    setBufferUI('S1', '定长小缓存: 空', 0, '#059669');
+    setBufferUI('S2', '定长小缓存: 空', 0, '#059669');
+    setBufferUI('S4', '备用小缓存: 空', 0, '#059669');
+    setSubtitle('✅ 所有分组已高效送达主机B并拼装还原！流水线并行大幅缩短了总耗时。', '✅');
+    return;
+  }
+
+  // 辅助绘制小分组
+  function drawPacket(x, y, id, color = '#10b981') {
+    const g = createSVG('g', { transform: `translate(${x}, ${y})` });
+    g.appendChild(createSVG('rect', { x: -30, y: -13, width: 60, height: 26, rx: 6, fill: color, stroke: '#065f46', 'stroke-width': 1.5 }));
+    // 首部小标签
+    g.appendChild(createSVG('rect', { x: -30, y: -13, width: 20, height: 26, rx: 6, fill: '#065f46' }));
+    const hTxt = createSVG('text', { x: -20, y: 3, 'text-anchor': 'middle', class: 'svg-text text-[8px] font-bold fill-emerald-100' });
+    hTxt.textContent = '头';
+    g.appendChild(hTxt);
+    const bTxt = createSVG('text', { x: 10, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[11px] font-bold fill-white' });
+    bTxt.textContent = `P${id}`;
+    g.appendChild(bTxt);
+    packetsLayer.appendChild(g);
+  }
+
+  if (t < 1.4) {
+    highlightStage(0);
+    const p = t / 1.4;
+    // 在主机A旁展示数据块被切分为 P1, P2, P3 并贴上首部
+    const spread = p * 26;
+    drawPacket(NODES.A.x, NODES.A.y - 54 - spread * 0.4, 1, '#10b981');
+    drawPacket(NODES.A.x, NODES.A.y - 54, 2, '#059669');
+    drawPacket(NODES.A.x, NODES.A.y - 54 + spread * 0.4, 3, '#047857');
+    setSubtitle('【阶段① 切分与加首部】大数据块被切分为等长小分组 P1、P2、P3，每个分组贴上【源/目地址+编号】首部（额外开销）。', '✂️');
+    return;
+  }
+
+  // 流水线传输阶段
+  highlightStage(1);
+  let s1Load = 0, s2Load = 0, s4Load = 0;
+  const arrivedList = [];
+
+  // 定义每个分组的发送时刻与路径
+  const packets = [
+    { id: 1, start: 1.4, hopDur: outOfOrderMode ? 1.45 : 1.0, route: faultTriggered ? ['A','S1','S4','B'] : ['A','S1','S2','B'], color: '#10b981' },
+    { id: 2, start: 2.3, hopDur: outOfOrderMode ? 0.75 : 1.0, route: (faultTriggered || outOfOrderMode) ? ['A','S1','S4','B'] : ['A','S1','S2','B'], color: '#059669' },
+    { id: 3, start: 3.2, hopDur: 1.0, route: faultTriggered ? ['A','S1','S4','B'] : ['A','S1','S2','B'], color: '#047857' }
+  ];
+
+  packets.forEach(pkt => {
+    const dt = t - pkt.start;
+    if (dt < 0) return;
+    const totalDur = pkt.hopDur * 3;
+    if (dt >= totalDur) {
+      arrivedList.push({ id: pkt.id, arrivalTime: pkt.start + totalDur });
+      return;
+    }
+    const hopIdx = Math.floor(dt / pkt.hopDur); // 0, 1, 2
+    const hopP = (dt - hopIdx * pkt.hopDur) / pkt.hopDur;
+    const fromNode = NODES[pkt.route[hopIdx]];
+    const toNode = NODES[pkt.route[hopIdx + 1]];
+    const pos = lerpPoint(fromNode, toNode, hopP);
+    drawPacket(pos.x, pos.y, pkt.id, pkt.color);
+
+    // 更新中间结点小缓存占用指示
+    if (hopIdx === 0 && hopP > 0.7) s1Load += 0.35;
+    if (hopIdx === 1 && hopP < 0.3) s1Load += 0.35;
+    if (hopIdx === 1 && hopP > 0.7) {
+      if (pkt.route[2] === 'S2') s2Load += 0.35; else s4Load += 0.35;
+    }
+    if (hopIdx === 2 && hopP < 0.3) {
+      if (pkt.route[2] === 'S2') s2Load += 0.35; else s4Load += 0.35;
+    }
+  });
+
+  setBufferUI('S1', s1Load > 0 ? '定长缓存: 转发中' : '定长小缓存: 空', s1Load, '#059669');
+  setBufferUI('S2', s2Load > 0 ? '定长缓存: 转发中' : '定长小缓存: 空', s2Load, '#059669');
+  setBufferUI('S4', s4Load > 0 ? '备用缓存: 转发中' : '备用小缓存: 空', s4Load, '#059669');
+
+  // 接收端 B 缓冲区展示 (尤其在失序重排模式)
+  if (arrivedList.length > 0) {
+    hostBBufferGroup.style.display = 'block';
+    hostBBufferSlots.innerHTML = '';
+    // 按到达顺序排序
+    arrivedList.sort((a, b) => a.arrivalTime - b.arrivalTime);
+    const allArrived = arrivedList.length === 3;
+    const sortedAfter = allArrived && outOfOrderMode && t > 6.6;
+    const displayOrder = sortedAfter ? [1, 2, 3] : arrivedList.map(x => x.id);
+
+    hostBBufferTitle.textContent = sortedAfter
+      ? '✓ 已按编号重排为 [P1,P2,P3]'
+      : (outOfOrderMode ? '失序到达! 等待重排...' : '接收缓存 (按序拼装)');
+
+    displayOrder.forEach((pid, idx) => {
+      const xOff = -40 + idx * 40;
+      hostBBufferSlots.appendChild(createSVG('rect', {
+        x: xOff - 15, y: -10, width: 30, height: 20, rx: 4,
+        fill: sortedAfter ? '#059669' : '#10b981'
+      }));
+      const txt = createSVG('text', { x: xOff, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[10px] font-bold fill-white' });
+      txt.textContent = `P${pid}`;
+      hostBBufferSlots.appendChild(txt);
+    });
+
+    if (allArrived) {
+      highlightStage(2);
+      if (outOfOrderMode && !sortedAfter) {
+        setSubtitle('【失序到达】P2 走备用路径比 P1 先到达主机B！接收缓冲区收到 [P2, P1, P3]，正在根据首部编号重新排序...', '🔀');
+      } else if (sortedAfter) {
+        setSubtitle('【阶段③ 重排拼装完成】主机B根据分组首部编号将失序分组重新排列为 [P1, P2, P3]，还原完整数据！', '✅');
+      }
+    }
+  } else {
+    hostBBufferGroup.style.display = 'none';
+    if (faultTriggered) {
+      setSubtitle('【动态改道+流水线】主链路故障，S1 自动将分组经由备用结点 S4 流水线转发，可靠性极高！', '🔀');
+    } else if (outOfOrderMode) {
+      setSubtitle('【数据报多路径】P1走主链路(较慢)，P2走备用链路 S4(更快)，即将演示“先发后至”的失序现象！', '🔀');
+    } else {
+      setSubtitle('【阶段② 流水线并行】当 P1 在 S2→B 传输时，P2 正在 S1→S2，P3 正在 A→S1！多条链路同时工作，大幅加速传输！', '⚡');
+    }
+  }
+
+  // 主机 C 并发复用演示
+  if (hostCActive) {
+    const ct = t - hostCTime;
+    if (ct < 2.2) {
+      let pos;
+      if (ct < 0.8) pos = lerpPoint(NODES.C, NODES.S1, ct / 0.8);
+      else pos = lerpPoint(NODES.S1, NODES.S2, (ct - 0.8) / 1.4);
+      const g = createSVG('g', { transform: `translate(${pos.x}, ${pos.y - 16})` });
+      g.appendChild(createSVG('rect', { x: -24, y: -10, width: 48, height: 20, rx: 6, fill: '#0284c7' }));
+      const txt = createSVG('text', { x: 0, y: 4, 'text-anchor': 'middle', class: 'svg-text text-[10px] font-bold fill-white' });
+      txt.textContent = 'C分组';
+      g.appendChild(txt);
+      packetsLayer.appendChild(g);
+      showToast(240, 96, '✓ 统计复用！主机C的分组见缝插针共享主干链路', '#0284c7');
+    } else {
+      hostCActive = false;
+      toastLayer.innerHTML = '';
+    }
+  }
+}
+
+/**
+ * ============================================================================
+ * 6. 第四标签页：三者同屏竞速对比 + 经典时空传输图引擎
+ * ============================================================================
+ */
+let racePlaying = false;
+let raceTime = 0;
+
+// 竞速参数 (单位: 秒)
+// 总数据量 3MB；每跳传播时延 d = 0.2s
+// 1. 电路交换: 建链来回 = 2.2s, 数据发送 = 3.0s, 传播 3跳 = 0.6s => 总计 5.8s
+// 2. 报文交换: 每跳发送 3.0s + 传播 0.2s => 3跳共 3 * 3.2 = 9.6s
+// 3. 分组交换: 3个1MB分组, 每跳发送 1.0s + 传播 0.2s => 流水线总计 (3 + 2) * 1.0 + 3 * 0.2 = 5.6s
+const RACE_MAX_T = 9.8;
+
+function initTimingDiagramBases() {
+  const configs = [
+    { id: 'timing-circuit', color: '#7c3aed' },
+    { id: 'timing-message', color: '#d97706' },
+    { id: 'timing-packet',  color: '#059669' }
+  ];
+  const xs = [35, 100, 165, 230];
+  const labels = ['A', 'S1', 'S2', 'B'];
+
+  configs.forEach(cfg => {
+    const svg = document.getElementById(cfg.id);
+    svg.innerHTML = '';
+    // 顶部节点名与垂直虚线
+    xs.forEach((x, i) => {
+      const txt = createSVG('text', { x, y: 16, 'text-anchor': 'middle', class: 'svg-text text-xs font-bold fill-slate-700' });
+      txt.textContent = labels[i];
+      svg.appendChild(txt);
+      svg.appendChild(createSVG('line', {
+        x1: x, y1: 24, x2: x, y2: 268,
+        stroke: '#cbd5e1', 'stroke-width': 1.5, 'stroke-dasharray': '4 3'
+      }));
+    });
+    // 时间轴箭头
+    svg.appendChild(createSVG('text', { x: 10, y: 264, class: 'svg-text text-[10px] fill-slate-400 font-bold' })).textContent = 't↓';
+    // 动态绘制图层
+    svg.appendChild(createSVG('g', { id: `${cfg.id}-dyn` }));
+  });
+}
+
+function tToY(t) {
+  return 28 + (t / RACE_MAX_T) * 232;
+}
+
+function drawSlantedBlock(container, x1, x2, tStart, dur, prop, currentT, fillColor, opacity = 0.85) {
+  if (currentT <= tStart) return;
+  const elapsed = Math.min(dur, currentT - tStart);
+  const y1Top = tToY(tStart);
+  const y1Bot = tToY(tStart + elapsed);
+
+  // 到达 x2 的部分
+  const tArriveStart = tStart + prop;
+  const xEnd = currentT < tArriveStart ? lerp(x1, x2, (currentT - tStart) / prop) : x2;
+  const y2Top = currentT < tArriveStart ? tToY(currentT) : tToY(tArriveStart);
+
+  let y2Bot;
+  if (currentT < tStart + dur + prop) {
+    // 底部斜边正在推进
+    const botProgress = Math.max(0, Math.min(1, (currentT - (tStart + elapsed)) / prop));
+    y2Bot = y2Top + (y1Bot - y1Top);
+    if (currentT < tArriveStart) y2Bot = y2Top;
+  } else {
+    y2Bot = tToY(tStart + dur + prop);
+  }
+
+  const pts = `${x1},${y1Top} ${xEnd},${y2Top} ${xEnd},${y2Bot} ${x1},${y1Bot}`;
+  container.appendChild(createSVG('polygon', { points: pts, fill: fillColor, opacity }));
+}
+
+function renderRace(t) {
+  const xs = [35, 100, 165, 230];
+  const trackXs = [60, 286, 513, 740];
+
+  // --- 1. 电路交换 ---
+  const cTrack = document.getElementById('race-track-circuit');
+  const cDyn = document.getElementById('timing-circuit-dyn');
+  cTrack.innerHTML = ''; cDyn.innerHTML = '';
+  const cDoneT = 5.8;
+  document.getElementById('race-time-circuit').textContent = `${Math.min(t, cDoneT).toFixed(2)} s`;
+
+  if (t < 1.1) {
+    document.getElementById('race-status-circuit').textContent = '正在建立连接 (呼叫请求)...';
+    const px = lerp(60, 740, t / 1.1);
+    cTrack.appendChild(createSVG('circle', { cx: px, cy: 22, r: 7, fill: '#7c3aed' }));
+  } else if (t < 2.2) {
+    document.getElementById('race-status-circuit').textContent = '正在建立连接 (返回应答)...';
+    const px = lerp(740, 60, (t - 1.1) / 1.1);
+    cTrack.appendChild(createSVG('circle', { cx: px, cy: 22, r: 7, fill: '#10b981' }));
+  } else if (t < cDoneT) {
+    document.getElementById('race-status-circuit').textContent = '专用通道直通传输中...';
+    cTrack.appendChild(createSVG('line', { x1: 60, y1: 22, x2: 740, y2: 22, stroke: '#7c3aed', 'stroke-width': 8 }));
+    cTrack.appendChild(createSVG('line', { x1: 74, y1: 22, x2: 726, y2: 22, stroke: '#fff', 'stroke-width': 3, class: 'bit-stream' }));
+  } else {
+    document.getElementById('race-status-circuit').textContent = '✅ 传输完成！(总耗时 5.80s)';
+    cTrack.appendChild(createSVG('line', { x1: 60, y1: 22, x2: 740, y2: 22, stroke: '#a78bfa', 'stroke-width': 6 }));
+  }
+  // 时空图：建链请求斜线
+  if (t > 0) {
+    const p1 = Math.min(1, t / 1.1);
+    cDyn.appendChild(createSVG('line', { x1: xs[0], y1: tToY(0), x2: lerp(xs[0], xs[3], p1), y2: tToY(p1 * 1.1), stroke: '#7c3aed', 'stroke-width': 2, 'stroke-dasharray': '3 2' }));
+  }
+  if (t > 1.1) {
+    const p2 = Math.min(1, (t - 1.1) / 1.1);
+    cDyn.appendChild(createSVG('line', { x1: xs[3], y1: tToY(1.1), x2: lerp(xs[3], xs[0], p2), y2: tToY(1.1 + p2 * 1.1), stroke: '#10b981', 'stroke-width': 2, 'stroke-dasharray': '3 2' }));
+  }
+  if (t > 2.2) {
+    drawSlantedBlock(cDyn, xs[0], xs[3], 2.2, 3.0, 0.6, t, '#7c3aed', 0.8);
+  }
+
+  // --- 2. 报文交换 ---
+  const mTrack = document.getElementById('race-track-message');
+  const mDyn = document.getElementById('timing-message-dyn');
+  mTrack.innerHTML = ''; mDyn.innerHTML = '';
+  const mDoneT = 9.6;
+  document.getElementById('race-time-message').textContent = `${Math.min(t, mDoneT).toFixed(2)} s`;
+
+  if (t < mDoneT) {
+    const hop = Math.floor(t / 3.2); // 0, 1, 2
+    const hp = (t - hop * 3.2) / 3.2;
+    const px = lerp(trackXs[hop], trackXs[hop + 1], hp);
+    mTrack.appendChild(createSVG('rect', { x: px - 28, y: 11, width: 56, height: 22, rx: 5, fill: '#f59e0b' }));
+    document.getElementById('race-status-message').textContent = `第 ${hop + 1} 跳完整存储转发中 (大报文耗时久)...`;
+  } else {
+    document.getElementById('race-status-message').textContent = '✅ 传输完成！(总耗时 9.60s，最慢)';
+  }
+  drawSlantedBlock(mDyn, xs[0], xs[1], 0.0, 3.0, 0.2, t, '#f59e0b', 0.85);
+  drawSlantedBlock(mDyn, xs[1], xs[2], 3.2, 3.0, 0.2, t, '#d97706', 0.85);
+  drawSlantedBlock(mDyn, xs[2], xs[3], 6.4, 3.0, 0.2, t, '#b45309', 0.85);
+
+  // --- 3. 分组交换 ---
+  const pTrack = document.getElementById('race-track-packet');
+  const pDyn = document.getElementById('timing-packet-dyn');
+  pTrack.innerHTML = ''; pDyn.innerHTML = '';
+  const pDoneT = 5.6;
+  document.getElementById('race-time-packet').textContent = `${Math.min(t, pDoneT).toFixed(2)} s`;
+
+  if (t < pDoneT) {
+    document.getElementById('race-status-packet').textContent = '3个小分组流水线并行转发中...';
+  } else {
+    document.getElementById('race-status-packet').textContent = '🏆 率先完成！(总耗时 5.60s，流水线优势显著)';
+  }
+  const pColors = ['#10b981', '#059669', '#047857'];
+  for (let i = 0; i < 3; i++) {
+    const start0 = i * 1.0;
+    const start1 = 1.2 + i * 1.0;
+    const start2 = 2.4 + i * 1.0;
+    drawSlantedBlock(pDyn, xs[0], xs[1], start0, 1.0, 0.2, t, pColors[i], 0.85);
+    drawSlantedBlock(pDyn, xs[1], xs[2], start1, 1.0, 0.2, t, pColors[i], 0.85);
+    drawSlantedBlock(pDyn, xs[2], xs[3], start2, 1.0, 0.2, t, pColors[i], 0.85);
+
+    // 轨道上的小方块
+    const hops = [
+      { s: start0, e: start0 + 1.2, x1: trackXs[0], x2: trackXs[1] },
+      { s: start1, e: start1 + 1.2, x1: trackXs[1], x2: trackXs[2] },
+      { s: start2, e: start2 + 1.2, x1: trackXs[2], x2: trackXs[3] }
+    ];
+    hops.forEach(h => {
+      if (t >= h.s && t < h.e) {
+        const px = lerp(h.x1, h.x2, (t - h.s) / 1.2);
+        pTrack.appendChild(createSVG('rect', { x: px - 12, y: 12, width: 24, height: 20, rx: 4, fill: pColors[i] }));
+      }
+    });
+  }
+
+  if (t >= RACE_MAX_T) {
+    racePlaying = false;
+    document.getElementById('btn-race-start').textContent = '▶ 重新竞速';
+  }
+}
+
+/**
+ * ============================================================================
+ * 7. 主动画循环 (requestAnimationFrame)
+ * ============================================================================
+ */
+function mainLoop(ts) {
+  if (!lastFrameTs) lastFrameTs = ts;
+  const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+  lastFrameTs = ts;
+
+  if (currentTab !== 'compare' && isPlaying) {
+    simTime += dt * speed;
+    document.getElementById('sim-timer').textContent = `耗时: ${simTime.toFixed(2)} s`;
+    if (currentTab === 'circuit') renderCircuit(simTime);
+    else if (currentTab === 'message') renderMessage(simTime);
+    else if (currentTab === 'packet') renderPacket(simTime);
+  }
+
+  if (currentTab === 'compare' && racePlaying) {
+    raceTime += dt * 1.15;
+    renderRace(raceTime);
+  }
+
+  requestAnimationFrame(mainLoop);
+}
+
+/**
+ * ============================================================================
+ * 8. 事件绑定与初始化
+ * ============================================================================
+ */
+document.querySelectorAll('#main-tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    if (tab === currentTab) return;
+    currentTab = tab;
+
+    // 更新 Tab 按钮样式
+    const activeColors = {
+      circuit: 'bg-violet-600 text-white shadow-sm',
+      message: 'bg-amber-600 text-white shadow-sm',
+      packet:  'bg-emerald-600 text-white shadow-sm',
+      compare: 'bg-indigo-600 text-white shadow-sm'
+    };
+    document.querySelectorAll('#main-tabs button').forEach(b => {
+      const tKey = b.dataset.tab;
+      b.className = tKey === tab
+        ? `tab-btn px-3 py-1.5 rounded-lg text-sm font-semibold ${activeColors[tKey]}`
+        : 'tab-btn px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white/60';
+    });
+
+    if (tab === 'compare') {
+      isPlaying = false;
+      document.getElementById('single-mode-view').classList.add('hidden');
+      document.getElementById('compare-mode-view').classList.remove('hidden');
+      racePlaying = false;
+      raceTime = 0;
+      initTimingDiagramBases();
+      renderRace(0);
+      document.getElementById('btn-race-start').textContent = '▶ 开始同步竞速';
+    } else {
+      racePlaying = false;
+      document.getElementById('compare-mode-view').classList.add('hidden');
+      document.getElementById('single-mode-view').classList.remove('hidden');
+      renderModeUI(tab);
+      resetSingleSim();
+    }
+  });
+});
+
+// 播放 / 暂停
+document.getElementById('btn-play-pause').addEventListener('click', () => {
+  if (!isPlaying && simTime > 6.5) resetSingleSim();
+  isPlaying = !isPlaying;
+  updatePlayButton();
+});
+
+// 重新开始
+document.getElementById('btn-restart').addEventListener('click', () => {
+  resetSingleSim();
+  isPlaying = true;
+  updatePlayButton();
+});
+
+// 倍速调节
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    speed = parseFloat(btn.dataset.speed);
+    document.querySelectorAll('.speed-btn').forEach(b => {
+      b.className = 'speed-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100';
+    });
+    btn.className = 'speed-btn px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-700 font-bold';
+  });
+});
+
+// 模拟中途链路故障
+document.getElementById('btn-fault').addEventListener('click', () => {
+  if (!isPlaying) {
+    isPlaying = true;
+    updatePlayButton();
+  }
+  faultTriggered = true;
+  faultTime = simTime;
+  if (currentTab === 'circuit' && simTime < 2.6) {
+    simTime = 3.0; // 直接跳到传输阶段展示中断效果
+    faultTime = simTime;
+  }
+});
+
+// 主机 C 请求发送
+document.getElementById('btn-hostC').addEventListener('click', () => {
+  if (!isPlaying) {
+    isPlaying = true;
+    updatePlayButton();
+  }
+  hostCActive = true;
+  hostCTime = simTime;
+});
+
+// 分组交换：失序与重排切换
+document.getElementById('btn-outoforder').addEventListener('click', () => {
+  outOfOrderMode = !outOfOrderMode;
+  updateOOOButtonStyle();
+  resetSingleSim();
+  isPlaying = true;
+  updatePlayButton();
+});
+
+// 竞速控制
+document.getElementById('btn-race-start').addEventListener('click', () => {
+  if (raceTime >= RACE_MAX_T) {
+    raceTime = 0;
+    initTimingDiagramBases();
+  }
+  racePlaying = !racePlaying;
+  document.getElementById('btn-race-start').textContent = racePlaying ? '⏸ 暂停竞速' : '▶ 继续竞速';
+});
+
+document.getElementById('btn-race-reset').addEventListener('click', () => {
+  racePlaying = false;
+  raceTime = 0;
+  initTimingDiagramBases();
+  renderRace(0);
+  document.getElementById('btn-race-start').textContent = '▶ 开始同步竞速';
+});
+
+// 启动初始化
+window.onload = () => {
+  renderModeUI('circuit');
+  resetSingleSim();
+  initTimingDiagramBases();
+  requestAnimationFrame(mainLoop);
+};
+</script>
+</body>
+</html>
