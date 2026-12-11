@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>广域网(PPP协议) 与 以太网交换机 核心结构图与高频考点速记</title>
+  <style>
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+
+      /* 双主题色与语义色 */
+      --wan: #2563EB;
+      --wan-dark: #1D4ED8;
+      --wan-bg: #EFF6FF;
+      --wan-bd: #BFDBFE;
+
+      --sw: #059669;
+      --sw-dark: #047857;
+      --sw-bg: #ECFDF5;
+      --sw-bd: #A7F3D0;
+
+      --pit-amber: #D97706;
+      --pit-amber-bg: #FFFBEB;
+      --pit-amber-bd: #FDE68A;
+
+      --pit-rose: #E11D48;
+      --pit-rose-bg: #FFF1F2;
+      --pit-rose-bd: #FECDD3;
+
+      --mnem: #7C3AED;
+      --mnem-bg: #F5F3FF;
+      --mnem-bd: #DDD6FE;
+
+      --radius-lg: 16px;
+      --radius-md: 11px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      background-image:
+        linear-gradient(to right, rgba(203, 213, 225, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 213, 225, 0.25) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.58;
+      padding-bottom: 56px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* ==================== 顶部吸顶导航栏 ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .header-row1 {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--wan), var(--sw));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+    }
+    .brand h1 { font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p { font-size: 11.5px; color: var(--text-muted); }
+
+    .tool-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .toggle-btn:hover { border-color: var(--wan); color: var(--text-main); }
+    .toggle-btn.active-cloze {
+      background: var(--mnem);
+      border-color: var(--mnem);
+      color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.28);
+    }
+    .toggle-btn.active-pitfall {
+      background: var(--pit-rose);
+      border-color: var(--pit-rose);
+      color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(225, 29, 72, 0.28);
+    }
+
+    .cloze-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--mnem-bg);
+      border: 1px solid var(--mnem-bd);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--mnem);
+    }
+    body.cloze-mode .cloze-bar { display: inline-flex; }
+    .cloze-track {
+      width: 68px;
+      height: 7px;
+      background: #E9D5FF;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .cloze-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--mnem);
+      transition: width 0.25s ease;
+    }
+    .mini-btn {
+      border: none;
+      background: var(--mnem);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .mini-btn.outline {
+      background: #fff;
+      color: var(--mnem);
+      border: 1px solid var(--mnem-bd);
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-soft);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.7); }
+    .tab-btn.active {
+      background: #FFFFFF;
+      color: var(--wan);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    /* ==================== 主容器与通用组件 ==================== */
+    main {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 18px 0;
+    }
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .badge-wan   { background: var(--wan-bg); color: var(--wan); border: 1px solid var(--wan-bd); }
+    .badge-sw    { background: var(--sw-bg); color: var(--sw); border: 1px solid var(--sw-bd); }
+    .badge-rose  { background: var(--pit-rose-bg); color: var(--pit-rose); border: 1px solid var(--pit-rose-bd); }
+    .badge-amber { background: var(--pit-amber-bg); color: var(--pit-amber); border: 1px solid var(--pit-amber-bd); }
+    .badge-mnem  { background: var(--mnem-bg); color: var(--mnem); border: 1px solid var(--mnem-bd); }
+
+    .pitfall-box {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--pit-rose-bg);
+      border: 1px solid var(--pit-rose-bd);
+      color: #881337;
+      font-size: 12.2px;
+      transition: all 0.25s ease;
+    }
+    .pitfall-box strong { color: var(--pit-rose); }
+
+    .mnemonic-box {
+      margin-top: 8px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: var(--mnem-bg);
+      border: 1px solid var(--mnem-bd);
+      color: #5B21B6;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    details.qa-fold {
+      margin-top: 8px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    details.qa-fold summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--wan);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.qa-fold summary::after { content: "▾"; font-size: 12px; color: var(--text-muted); }
+    details.qa-fold[open] summary::after { content: "▴"; }
+    details.qa-fold .qa-body {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-strong);
+      color: var(--text-sub);
+    }
+
+    /* 背诵遮罩 (Cloze) 全局生效 */
+    .cloze {
+      display: inline;
+      padding: 0 4px;
+      border-radius: 5px;
+      font-weight: 800;
+      transition: all 0.2s ease;
+    }
+    body.cloze-mode .cloze {
+      background: #E2E8F0;
+      color: transparent;
+      border: 1px dashed #94A3B8;
+      cursor: pointer;
+      user-select: none;
+      filter: blur(0.2px);
+    }
+    body.cloze-mode .cloze:hover {
+      background: #CBD5E1;
+      border-color: var(--mnem);
+    }
+    body.cloze-mode .cloze.revealed {
+      background: var(--mnem-bg);
+      color: #5B21B6;
+      border: 1px solid #A78BFA;
+    }
+
+    /* 只高亮必考坑点模式 */
+    body.pitfall-mode .normal-info {
+      opacity: 0.32;
+      transition: opacity 0.25s ease;
+    }
+    body.pitfall-mode .pitfall-box,
+    body.pitfall-mode .badge-rose,
+    body.pitfall-mode .pitfall-hl {
+      opacity: 1 !important;
+      box-shadow: 0 0 0 2.5px rgba(225, 29, 72, 0.28);
+      animation: pulsePit 1.6s infinite ease-in-out;
+    }
+    @keyframes pulsePit {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.30); }
+      50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0.10); }
+    }
+
+    /* ==================== Tab 1: 全景结构图 ==================== */
+    .tree-panel {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+    .tree-panel.wan-panel { border-top: 5px solid var(--wan); }
+    .tree-panel.sw-panel  { border-top: 5px solid var(--sw); }
+
+    .tree-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed var(--border-strong);
+    }
+    .tree-panel-head h2 {
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mindmap-stage {
+      position: relative;
+      width: 100%;
+    }
+    .mindmap-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+    .mindmap-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      gap: 28px;
+      align-items: center;
+    }
+    /* WAN 树：3 列（根 | 3分支 | PPP 6子分支） */
+    .wan-grid {
+      grid-template-columns: 200px 260px 1fr;
+    }
+    /* Switch 树：3 列（根 | 3分支 | 子细节） */
+    .sw-grid {
+      grid-template-columns: 200px 240px 1fr;
+    }
+    @media (max-width: 1100px) {
+      .wan-grid, .sw-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .mindmap-svg { display: none; }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .root-node {
+      border-radius: 16px;
+      padding: 18px 16px;
+      color: #FFFFFF;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+    .root-node.wan { background: linear-gradient(135deg, var(--wan), var(--wan-dark)); }
+    .root-node.sw  { background: linear-gradient(135deg, var(--sw), var(--sw-dark)); }
+    .root-node h3 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .root-node p { font-size: 11.8px; opacity: 0.92; line-height: 1.5; }
+
+    .branch-node {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      font-size: 12.5px;
+      color: var(--text-sub);
+    }
+    .branch-node.wan-b { border-left: 4px solid var(--wan); }
+    .branch-node.sw-b  { border-left: 4px solid var(--sw); }
+    .branch-node h4 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .wavy-emph {
+      text-decoration: underline wavy var(--pit-rose) 2px;
+      text-underline-offset: 4px;
+      color: var(--wan-dark);
+    }
+
+    /* PPP 6 子分支容器 */
+    .ppp-wrapper {
+      background: var(--wan-bg);
+      border: 1.5px solid var(--wan-bd);
+      border-radius: 15px;
+      padding: 14px;
+    }
+    .ppp-wrapper-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--wan-bd);
+    }
+    .ppp-wrapper-head h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--wan-dark);
+    }
+    .sub-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 780px) {
+      .sub-grid-2 { grid-template-columns: 1fr; }
+    }
+    .leaf-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 13px;
+      font-size: 12.3px;
+      color: var(--text-sub);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .leaf-card h5 {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* ==================== 通用实验室卡片 ==================== */
+    .lab-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+    .lab-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .lab-head h2 { font-size: 16px; font-weight: 800; color: var(--text-main); }
+    .lab-sub { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; }
+
+    /* ==================== Tab 2: PPP 帧与透明传输实验室 ==================== */
+    .ppp-frame-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 14px;
+    }
+    .f-seg {
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 72px;
+    }
+    .f-seg:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .f-seg.selected { outline: 3px solid var(--text-main); outline-offset: 1px; }
+    .f-seg .fn { font-size: 12px; font-weight: 800; }
+    .f-seg .fv { font-size: 11px; font-weight: 700; margin-top: 2px; opacity: 0.9; }
+    .seg-flag { background: #FEE2E2; border-color: #FCA5A5; color: #991B1B; }
+    .seg-fix  { background: #F1F5F9; border-color: #CBD5E1; color: #475569; }
+    .seg-pro  { background: #DBEAFE; border-color: #93C5FD; color: #1E40AF; }
+    .seg-info { background: #ECFDF5; border-color: #6EE7B7; color: #065F46; }
+    .seg-fcs  { background: #FEF3C7; border-color: #FCD34D; color: #92400E; }
+
+    .microscope {
+      background: #0F172A;
+      color: #F8FAFC;
+      border-radius: 13px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 640px) { .microscope { grid-template-columns: 1fr; } }
+    .micro-pill {
+      background: var(--wan);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .micro-body h4 { font-size: 14.5px; font-weight: 800; color: #93C5FD; margin-bottom: 4px; }
+    .micro-body p { font-size: 12.6px; color: #E2E8F0; line-height: 1.6; }
+    .micro-trap {
+      margin-top: 7px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(225, 29, 72, 0.22);
+      border: 1px solid rgba(251, 113, 133, 0.5);
+      color: #FECDD3;
+      font-size: 12px;
+    }
+
+    /* 透明传输编码器 */
+    .mode-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn-action {
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .btn-action:hover { border-color: var(--wan); color: var(--text-main); }
+    .btn-action.active {
+      background: var(--wan);
+      border-color: var(--wan);
+      color: #FFFFFF;
+    }
+    .btn-action.sw-act {
+      background: var(--sw);
+      border-color: var(--sw);
+      color: #FFFFFF;
+    }
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .code-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      outline: none;
+    }
+    .code-input:focus { border-color: var(--wan); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+    .encode-stage {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 860px) { .encode-stage { grid-template-columns: 1fr; } }
+    .enc-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+    }
+    .enc-box h4 { font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; }
+    .token-flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .tok {
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-main);
+    }
+    .tok.hit-7e { background: #FEE2E2; border-color: #F87171; color: #B91C1C; }
+    .tok.hit-7d { background: #FEF3C7; border-color: #FBBF24; color: #92400E; }
+    .tok.hit-ctrl { background: #E0E7FF; border-color: #818CF8; color: #3730A3; }
+    .tok.esc-pair { background: #F5F3FF; border-color: #A78BFA; color: #5B21B6; }
+    .tok.bit-five { background: #DBEAFE; border-color: #60A5FA; color: #1E40AF; }
+    .tok.bit-zero { background: #D1FAE5; border-color: #10B981; color: #065F46; }
+
+    /* PPP 6态状态机 */
+    .fsm-wrap {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    .fsm-detail {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      background: var(--wan-bg);
+      border: 1px solid var(--wan-bd);
+      border-radius: 11px;
+      padding: 12px 15px;
+    }
+    @media (max-width: 680px) { .fsm-detail { grid-template-columns: 1fr; } }
+
+    /* ==================== Tab 3: 交换机自学习沙盘 ==================== */
+    .sandbox-layout {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) { .sandbox-layout { grid-template-columns: 1fr; } }
+
+    .topo-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px;
+      position: relative;
+    }
+    .mac-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: #FFFFFF;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .mac-table th, .mac-table td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: center;
+    }
+    .mac-table th { background: var(--sw-bg); color: var(--sw-dark); font-weight: 800; }
+    .mac-row-new { animation: flashGreen 1.2s ease; }
+    @keyframes flashGreen {
+      0% { background: #A7F3D0; }
+      100% { background: #FFFFFF; }
+    }
+    .log-box {
+      margin-top: 12px;
+      background: #0F172A;
+      color: #E2E8F0;
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+    .log-box b { color: #34D399; }
+    .log-box .warn-txt { color: #FBBF24; font-weight: 700; }
+    .log-box .drop-txt { color: #FB7185; font-weight: 700; }
+
+    /* 流水线对比 */
+    .pipe-track-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .pipe-lane {
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .pipe-lane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pipe-bar-bg {
+      height: 28px;
+      background: #E2E8F0;
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+    }
+    .pipe-progress {
+      height: 100%;
+      width: 0%;
+      transition: width 0.08s linear;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+    .pipe-cut { background: linear-gradient(90deg, #2563EB, #3B82F6); }
+    .pipe-sf  { background: linear-gradient(90deg, #059669, #10B981); }
+    .pipe-err { background: linear-gradient(90deg, #DC2626, #E11D48) !important; }
+    .pipe-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-left: 2px dashed #0F172A;
+      font-size: 10px;
+      font-weight: 800;
+      padding-left: 4px;
+      color: #0F172A;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    /* ==================== Tab 4: 易混对比表 ==================== */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    table.cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: #FFFFFF;
+    }
+    table.cmp-table th, table.cmp-table td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.cmp-table th { background: var(--bg-soft); font-weight: 800; color: var(--text-main); }
+    table.cmp-table td:first-child { font-weight: 800; background: #F8FAFC; width: 15%; }
+
+    /* ==================== Tab 5: 速记口诀墙 ==================== */
+    .mnemonic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 960px) { .mnemonic-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .mnemonic-grid { grid-template-columns: 1fr; } }
+
+    .m-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--mnem-bd);
+      border-radius: 15px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .m-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .m-card.mastered {
+      border-color: var(--sw);
+      background: var(--sw-bg);
+    }
+    .m-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--mnem);
+    }
+    .m-card.mastered .m-head { color: var(--sw-dark); }
+    .m-quote {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+    .m-explain {
+      font-size: 12px;
+      color: var(--text-sub);
+      border-top: 1px dashed var(--border-strong);
+      padding-top: 7px;
+    }
+    .m-trap {
+      font-size: 11.5px;
+      color: var(--pit-rose);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部吸顶导航栏 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="header-row1">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/>
+              <path d="M10.5 7.5 6.5 16.5M13.5 7.5l4 9M8 19h8"/>
+            </svg>
+          </div>
+          <div>
+            <h1>广域网 (PPP协议) 与 以太网交换机 · 408核心结构图</h1>
+            <p>忠实还原手写笔记层级 · 动态透明传输实验室 · 带集线器自学习沙盘 · 考前秒刷</p>
+          </div>
+        </div>
+
+        <div class="tool-bar">
+          <div class="cloze-bar" id="clozeBar">
+            <span id="clozeText">已揭晓 0 / 0</span>
+            <div class="cloze-track"><div class="cloze-fill" id="clozeFill"></div></div>
+            <button class="mini-btn" id="btnRevealAll">全显</button>
+            <button class="mini-btn outline" id="btnHideAll">全隐</button>
+          </div>
+          <button class="toggle-btn" id="btnCloze">🧠 背诵遮罩模式</button>
+          <button class="toggle-btn" id="btnPitfall">🔥 只高亮必考坑点</button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="navTabs" aria-label="主视图切换">
+        <button class="tab-btn active" data-view="view-map">🗺️ 全景结构图</button>
+        <button class="tab-btn" data-view="view-ppp">🔬 PPP帧与透明传输实验室</button>
+        <button class="tab-btn" data-view="view-sw">🔀 交换机自学习沙盘</button>
+        <button class="tab-btn" data-view="view-cmp">⚖️ 408易混对比表</button>
+        <button class="tab-btn" data-view="view-mnem">💡 速记口诀墙</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- =================================================================== -->
+    <!-- Tab 1: 🗺️ 全景结构图 -->
+    <!-- =================================================================== -->
+    <section id="view-map" class="view-section active">
+
+      <!-- 结构树一：广域网 (WAN) 与 PPP 协议 -->
+      <div class="tree-panel wan-panel">
+        <div class="tree-panel-head">
+          <h2 style="color:var(--wan-dark);">🌐 结构树一：广域网（WAN）与 PPP 协议</h2>
+          <span class="badge badge-wan">物理层 + 数据链路层 + 网络层</span>
+        </div>
+
+        <div class="mindmap-stage" id="stageWan">
+          <svg class="mindmap-svg" id="svgWan"></svg>
+          <div class="mindmap-grid wan-grid">
+            <!-- 第 1 列：根节点 -->
+            <div class="root-node wan" id="wan-root">
+              <div style="font-size:11px;opacity:0.85;font-weight:700;">WIDE AREA NETWORK</div>
+              <h3>广域网 (WAN)</h3>
+              <p>覆盖几十~几千公里，跨越<span class="cloze">物理层、数据链路层、网络层</span>。<br>⚠️ 广域网 ≠ 互联网！</p>
+            </div>
+
+            <!-- 第 2 列：三大分支 -->
+            <div class="col-stack">
+              <div class="branch-node wan-b" id="wan-b1">
+                <h4><span>① 网状拓扑</span><span class="badge badge-wan">多路径</span></h4>
+                <div class="normal-info">多路径冗余、容错率高、覆盖广；对比局域网（总线/星形/环形）。</div>
+              </div>
+
+              <div class="branch-node wan-b" id="wan-b2">
+                <h4><span>② 点对点链路</span><span class="badge badge-rose">🔥 核心重点</span></h4>
+                <div><span class="wavy-emph"><b>点对点 (Point-to-Point)</b></span>：广域网最常用的数据链路，直接引出核心协议 <b>PPP</b> ⟶</div>
+              </div>
+
+              <div class="branch-node wan-b" id="wan-b3">
+                <h4><span>③ 结点交换机</span><span class="badge badge-rose">🔥 必考防混</span></h4>
+                <div class="pitfall-box" style="margin-top:4px;">
+                  <strong>防混淆警告：</strong>工作在<span class="cloze">网络层</span>，存储转发<span class="cloze">分组 (Packet)</span>；<strong>绝不是</strong>局域网数据链路层的“以太网交换机”！
+                </div>
+              </div>
+            </div>
+
+            <!-- 第 3 列：PPP 协议 6 大子分支 -->
+            <div class="ppp-wrapper" id="wan-ppp">
+              <div class="ppp-wrapper-head">
+                <h3>🔗 PPP 协议（Point-to-Point Protocol）核心六脉</h3>
+                <span class="badge badge-wan mono">RFC 1661 · 面向字节</span>
+              </div>
+
+              <div class="sub-grid-2">
+                <!-- 3.1 对等层传数据 -->
+                <div class="leaf-card">
+                  <h5><span>1. 对等层传数据（封装成帧）</span><span class="badge badge-wan">封装</span></h5>
+                  <div class="normal-info">将网络层 IP 数据报封装到串行链路（支持异步字节 &amp; 同步比特），最大传输单元 MTU = <span class="mono cloze">1500B</span>。</div>
+                </div>
+
+                <!-- 3.2 子协议 LCP & NCP -->
+                <div class="leaf-card">
+                  <h5><span>2. 子协议（双剑合璧）</span><span class="badge badge-rose">🔥 必考</span></h5>
+                  <div>
+                    • <b>LCP（链路控制协议）</b>：建立、配置、测试、拆除<span class="cloze">数据链路连接</span> + <span class="cloze">身份验证(PAP/CHAP)</span>。<br>
+                    • <b>NCP（网络控制协议）</b>：协议簇（IP对应 <span class="mono">IPCP</span>），为不同网络层协议建逻辑连接、<span class="cloze">动态分配 IP</span>。
+                  </div>
+                  <div class="mnemonic-box"><span>💡</span><span>L=Link 先铺路查户口；N=Network 再通车分车牌。</span></div>
+                </div>
+
+                <!-- 3.3 PPP 帧格式 -->
+                <div class="leaf-card">
+                  <h5><span>3. PPP 帧格式</span><span class="badge badge-wan mono">1-1-1-2-N-2-1</span></h5>
+                  <div>
+                    <span class="mono">7E | FF | 03 | 协议(2B) | 信息(≤1500B) | FCS(2B) | 7E</span><br>
+                    总开销 <span class="cloze">8B</span>（首5尾3），<b>面向字节</b>。<br>
+                    协议值：<span class="mono cloze">0x0021</span>(IP)、<span class="mono cloze">0xC021</span>(LCP)、<span class="mono cloze">0x8021</span>(NCP)。
+                  </div>
+                  <details class="qa-fold">
+                    <summary>🔍 考点追问：FF 和 03 看似无用为何保留？</summary>
+                    <div class="qa-body">点对点链路只有两端，无需寻址；固定保留 <span class="mono">FF</span>(地址) 和 <span class="mono">03</span>(控制) 是为了<b>兼容旧 HDLC 帧格式</b>。</div>
+                  </details>
+                </div>
+
+                <!-- 3.4 透明传输 -->
+                <div class="leaf-card">
+                  <h5><span>4. 透明传输（双方案）</span><span class="badge badge-rose">🔥 计算必考</span></h5>
+                  <div>
+                    • <b>异步链路 → <span class="cloze">字节填充</span></b>：<span class="mono">7E→7D 5E</span>，<span class="mono">7D→7D 5D</span>，&lt;0x20 控制字符→<span class="mono">7D + (原值⊕20H)</span>。<br>
+                    • <b>同步链路 → <span class="cloze">零比特填充</span></b>：硬件实现，<b>连续 <span class="cloze">5个1</span> 后插 <span class="cloze">1个0</span></b>。
+                  </div>
+                </div>
+
+                <!-- 3.5 工作原理 -->
+                <div class="leaf-card">
+                  <h5><span>5. 工作原理（6态转换）</span><span class="badge badge-amber">顺序必背</span></h5>
+                  <div class="mono" style="font-size:11.5px;color:var(--wan-dark);font-weight:700;">
+                    链路静止 → 链路建立(LCP) → 鉴别(PAP/CHAP) → 网络层协议(NCP) → 链路打开 → 链路终止 → 链路静止
+                  </div>
+                  <div class="pitfall-box"><strong>坑点：</strong>起止状态永远是<span class="cloze">链路静止</span>！必须 <b>LCP 在前，NCP 在后</b>！</div>
+                </div>
+
+                <!-- 3.6 核心特点 -->
+                <div class="leaf-card">
+                  <h5><span>6. 核心特点（高频判断坑）</span><span class="badge badge-rose">🔥 判断题</span></h5>
+                  <div class="pitfall-box" style="margin-top:0;">
+                    <strong>简单不可靠：</strong>只做 CRC 检错，错即丢；<strong><span class="cloze">不纠错、无序号、无确认、不重传、无流量控制</span></strong>！
+                  </div>
+                  <div class="normal-info" style="margin-top:5px;"><b>全双工</b>、面向字节、<b>只支持点对点</b>（不支持多点/广播），支持多种网络层协议。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结构树二：以太网交换机 -->
+      <div class="tree-panel sw-panel">
+        <div class="tree-panel-head">
+          <h2 style="color:var(--sw-dark);">🔀 结构树二：以太网交换机（Ethernet Switch）</h2>
+          <span class="badge badge-sw">数据链路层核心 · 本质是“多接口网桥”</span>
+        </div>
+
+        <div class="mindmap-stage" id="stageSw">
+          <svg class="mindmap-svg" id="svgSw"></svg>
+          <div class="mindmap-grid sw-grid">
+            <!-- 第 1 列：根节点 -->
+            <div class="root-node sw" id="sw-root">
+              <div style="font-size:11px;opacity:0.85;font-weight:700;">DATA LINK LAYER</div>
+              <h3>以太网交换机</h3>
+              <p>工作在<span class="cloze">数据链路层</span>，多接口网桥，靠专用硬件芯片高速转发以太网帧。</p>
+            </div>
+
+            <!-- 第 2 列：三大主分支 -->
+            <div class="col-stack">
+              <div class="branch-node sw-b" id="sw-b1">
+                <h4><span>① 核心特点</span><span class="badge badge-sw">两域+带宽</span></h4>
+                <div class="normal-info">隔离冲突域、不隔广播域、全双工独享带宽、即插即用。</div>
+              </div>
+              <div class="branch-node sw-b" id="sw-b2">
+                <h4><span>② 自学习</span><span class="badge badge-rose">🔥 大题必考</span></h4>
+                <div class="normal-info">动态维护 MAC 交换表，按“逆向学习 + 查表转发”传递数据。</div>
+              </div>
+              <div class="branch-node sw-b" id="sw-b3">
+                <h4><span>③ 两种交换方式</span><span class="badge badge-amber">性能对比</span></h4>
+                <div class="normal-info">直通交换（快但不检错） vs 存储转发（稳且支持变速）。</div>
+              </div>
+            </div>
+
+            <!-- 第 3 列：详细知识卡片 -->
+            <div class="col-stack">
+              <!-- 特点详解 -->
+              <div class="leaf-card" id="sw-d1">
+                <h5><span>特点详解：两域判定 &amp; 总容量计算</span><span class="badge badge-rose">🔥 高频</span></h5>
+                <div>
+                  • <b>两域判定</b>：<span class="cloze">隔离冲突域</span>（每口独立），<span class="cloze">不隔离广播域</span>（需 VLAN / 路由器隔离）。<br>
+                  • <b>带宽与容量</b>：N 口速率 B 的交换机，每口独享 B；全双工最大总容量 <span class="mono cloze">N × B</span>（若按半双工最多 N/2 对同时通信则为 <span class="mono cloze">N × B / 2</span>），对比集线器全员共享 B。
+                </div>
+                <div class="pitfall-box">
+                  <strong>⚠️ 408 经典坑：</strong>若交换机某端口下接<strong>集线器 (Hub)</strong>，则该端口退化为<span class="cloze">半双工</span>，且其下多台主机共享同一个冲突域！
+                </div>
+              </div>
+
+              <!-- 自学习详解 -->
+              <div class="leaf-card" id="sw-d2">
+                <h5><span>自学习：交换表 &amp; 数据传递四步铁律</span><span class="badge badge-rose">🔥 核心大题</span></h5>
+                <div class="sub-grid-2" style="margin-top:6px;">
+                  <div style="background:var(--sw-bg);padding:9px 10px;border-radius:9px;border:1px solid var(--sw-bd);">
+                    <b>📋 交换表（MAC地址表）</b><br>
+                    三元组：<span class="mono cloze">目的MAC | 接口 | 有效时间(TTL)</span>
+                    <details class="qa-fold" style="background:#fff;">
+                      <summary>🔍 为何必须设有效时间(TTL)？</summary>
+                      <div class="qa-body">主机可能拔网线换接口或更换网卡，超时老化删除旧表项可防止错误转发。</div>
+                    </details>
+                  </div>
+                  <div style="background:var(--bg-soft);padding:9px 10px;border-radius:9px;border:1px solid var(--border);">
+                    <b>🚀 数据传递四步铁律</b><br>
+                    ① 看<span class="cloze">源MAC</span>写表(逆向学习)；<br>
+                    ② 查<span class="cloze">目的MAC</span>；<br>
+                    ③ 查不到/广播 → <b>除入接口外全泛洪</b>；<br>
+                    ④ 查到：口≠入口→精准单播；<b>口==入口→<span class="cloze">直接丢弃</span></b>！<br>
+                    <span style="color:var(--pit-rose);font-weight:700;">环路广播风暴 → 靠 STP (生成树协议) 逻辑阻塞冗余口！</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 两种交换方式 -->
+              <div class="leaf-card" id="sw-d3">
+                <h5><span>两种交换方式：直通 vs 存储转发</span><span class="badge badge-amber">必背优缺点</span></h5>
+                <div class="sub-grid-2" style="margin-top:6px;">
+                  <div style="background:var(--wan-bg);padding:9px 10px;border-radius:9px;border:1px solid var(--wan-bd);">
+                    <b>⚡ 直通交换 (Cut-Through)</b><br>
+                    • 原理：只读完前 <span class="mono cloze">6B 目的MAC</span> 即刻转发。<br>
+                    • 优缺：<b>时延极小(快)</b>；但<span class="cloze">不检错</span>(转发坏帧)、<span class="cloze">不支持不同速率端口</span>互转。
+                  </div>
+                  <div style="background:var(--sw-bg);padding:9px 10px;border-radius:9px;border:1px solid var(--sw-bd);">
+                    <b>🛡️ 存储转发 (Store-and-Forward)</b><br>
+                    • 原理：<b>整帧收完</b>入缓存 → <span class="cloze">CRC 检错</span>(坏帧丢弃) → 转发。<br>
+                    • 优缺：<b>可靠性高</b>、<b>支持不同速率端口转换</b>；但<b>时延较大</b>（主流）。
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- Tab 2: 🔬 PPP帧与透明传输实验室 -->
+    <!-- =================================================================== -->
+    <section id="view-ppp" class="view-section">
+      <!-- 1. PPP 帧交互解剖台 -->
+      <div class="lab-card">
+        <div class="lab-head">
+          <h2>🔬 PPP 帧交互解剖台（1-1-1-2-N-2-1）</h2>
+          <span class="badge badge-wan mono">首5尾3 · 总开销8B · 面向字节</span>
+        </div>
+        <div class="lab-sub">点击下方任意字节段，在显微镜中查看字段含义、408 高频取值与易错陷阱。</div>
+
+        <div class="ppp-frame-bar mono">
+          <div class="f-seg seg-flag" data-seg="flag1" style="flex:0.8;"><span class="fn">标志 F</span><span class="fv">1B (7E)</span></div>
+          <div class="f-seg seg-fix"  data-seg="addr"  style="flex:0.8;"><span class="fn">地址 A</span><span class="fv">1B (FF)</span></div>
+          <div class="f-seg seg-fix"  data-seg="ctrl"  style="flex:0.8;"><span class="fn">控制 C</span><span class="fv">1B (03)</span></div>
+          <div class="f-seg seg-pro selected" data-seg="proto" style="flex:1.15;"><span class="fn">★ 协议</span><span class="fv">2B</span></div>
+          <div class="f-seg seg-info" data-seg="info"  style="flex:2.6;"><span class="fn">信息部分 N</span><span class="fv">0 ~ 1500 B</span></div>
+          <div class="f-seg seg-fcs"  data-seg="fcs"   style="flex:1.0;"><span class="fn">FCS 校验</span><span class="fv">2B (CRC)</span></div>
+          <div class="f-seg seg-flag" data-seg="flag2" style="flex:0.8;"><span class="fn">标志 F</span><span class="fv">1B (7E)</span></div>
+        </div>
+
+        <div class="microscope">
+          <div class="micro-pill mono" id="pppMicroTag">2 Bytes</div>
+          <div class="micro-body">
+            <h4 id="pppMicroTitle">协议字段（Protocol · 2 字节）</h4>
+            <p id="pppMicroDesc">指明信息部分承载的上层或控制协议类型。408 必背三大取值：<b>0x0021</b> = IP 数据报；<b>0xC021</b> = LCP 链路控制数据；<b>0x8021</b> = NCP 网络控制数据。</p>
+            <div class="micro-trap" id="pppMicroTrap">🔥 408 必考：看到 0x0021 立刻反应是 IP，C021 是 LCP，8021 是 NCP！</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 透明传输实时互动编码器 -->
+      <div class="lab-card">
+        <div class="lab-head">
+          <h2>🧪 透明传输实时互动编码器</h2>
+          <span class="badge badge-rose">🔥 408 必考计算题</span>
+        </div>
+        <div class="lab-sub">支持异步字节填充（软件）与同步零比特填充（硬件）双向实时演示。</div>
+
+        <div class="mode-switch">
+          <button class="btn-action active" id="btnModeByte">模式 A：异步链路 · 字节填充</button>
+          <button class="btn-action" id="btnModeBit">模式 B：同步链路 · 零比特填充 (5一插0)</button>
+        </div>
+
+        <div class="input-row">
+          <input id="transInput" class="code-input mono" type="text" value="7E 03 7D 5E 45" />
+          <button class="btn-action" id="btnPreset1">考题预设 1</button>
+          <button class="btn-action" id="btnPreset2">考题预设 2</button>
+        </div>
+
+        <div class="encode-stage">
+          <div class="enc-box">
+            <h4>① 原始待发数据（帧内数据）</h4>
+            <div class="token-flow mono" id="encOrig"></div>
+          </div>
+          <div class="enc-box" style="border-color:var(--wan-bd);background:var(--wan-bg);">
+            <h4 style="color:var(--wan-dark);">② 填充后线路传输序列</h4>
+            <div class="token-flow mono" id="encOut"></div>
+          </div>
+          <div class="enc-box" style="border-color:var(--sw-bd);background:var(--sw-bg);">
+            <h4 style="color:var(--sw-dark);">③ 接收端逆向还原结果</h4>
+            <div class="token-flow mono" id="encDec"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. PPP 6态状态机步进器 -->
+      <div class="lab-card">
+        <div class="lab-head">
+          <h2>🔄 PPP 协议 6 态工作流程步进器</h2>
+          <span class="badge badge-amber">起止皆为“链路静止”</span>
+        </div>
+        <div class="lab-sub">点击任意状态节点或点击“下一步”，掌握 LCP、鉴别与 NCP 的严格先后顺序及失败回退路径。</div>
+
+        <div class="fsm-wrap">
+          <svg id="fsmSvg" viewBox="0 0 860 118" style="width:100%;min-width:680px;height:auto;display:block;"></svg>
+        </div>
+        <div class="fsm-detail">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--wan-dark);" id="fsmTitle"></div>
+            <div style="font-size:12.5px;color:var(--text-sub);margin-top:3px;" id="fsmDesc"></div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-action" id="btnFsmPrev">◀ 上一态</button>
+            <button class="btn-action active" id="btnFsmNext">下一态 ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- Tab 3: 🔀 交换机自学习沙盘 -->
+    <!-- =================================================================== -->
+    <section id="view-sw" class="view-section">
+      <!-- 1. 带集线器的经典 408 拓扑沙盘 -->
+      <div class="lab-card">
+        <div class="lab-head">
+          <h2>🔀 交换机自学习沙盘（408 经典带集线器陷阱拓扑）</h2>
+          <span class="badge badge-rose">🔥 同口相遇直接丢弃！</span>
+        </div>
+        <div class="lab-sub">接口 1 下挂集线器 Hub（连接 A、B），接口 2 接 C，接口 3 接 D。可按预设 5 步连贯演练，也可自由选择源/目的主机发送！</div>
+
+        <div class="mode-switch">
+          <button class="btn-action sw-act" id="btnSwStep">▶ 执行下一预设步 (<span id="swStepNum">1</span>/5)</button>
+          <button class="btn-action" id="btnSwReset">↺ 清空交换表重置</button>
+          <span style="border-left:1px solid var(--border-strong);margin:0 4px;"></span>
+          <select id="selSrc" class="btn-action mono" style="padding:6px 10px;">
+            <option value="A">源: A (AA)</option><option value="B">源: B (BB)</option>
+            <option value="C">源: C (CC)</option><option value="D">源: D (DD)</option>
+          </select>
+          <span style="font-weight:800;color:var(--text-muted);">→</span>
+          <select id="selDst" class="btn-action mono" style="padding:6px 10px;">
+            <option value="B">目: B (BB)</option><option value="A">目: A (AA)</option>
+            <option value="C">目: C (CC)</option><option value="D">目: D (DD)</option>
+            <option value="FF">目: 广播 (FF-FF)</option>
+          </select>
+          <button class="btn-action active" id="btnSwCustom">发送自定义帧</button>
+        </div>
+
+        <div class="sandbox-layout">
+          <div class="topo-box">
+            <svg id="swSvg" viewBox="0 0 560 320" style="width:100%;height:auto;display:block;">
+              <!-- 连线 -->
+              <line id="ln-s-hub" x1="280" y1="86" x2="120" y2="178" stroke="#94A3B8" stroke-width="3"/>
+              <line id="ln-hub-a" x1="120" y1="202" x2="64"  y2="274" stroke="#94A3B8" stroke-width="2.5"/>
+              <line id="ln-hub-b" x1="120" y1="202" x2="176" y2="274" stroke="#94A3B8" stroke-width="2.5"/>
+              <line id="ln-s-c"   x1="280" y1="96"  x2="295" y2="264" stroke="#94A3B8" stroke-width="3"/>
+              <line id="ln-s-d"   x1="315" y1="86"  x2="465" y2="264" stroke="#94A3B8" stroke-width="3"/>
+
+              <!-- 端口标注 -->
+              <circle cx="235" cy="112" r="11" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+              <text x="235" y="116" text-anchor="middle" font-size="10.5" font-weight="800" fill="#047857">1</text>
+              <circle cx="286" cy="134" r="11" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+              <text x="286" y="138" text-anchor="middle" font-size="10.5" font-weight="800" fill="#047857">2</text>
+              <circle cx="348" cy="122" r="11" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+              <text x="348" y="126" text-anchor="middle" font-size="10.5" font-weight="800" fill="#047857">3</text>
+
+              <!-- 交换机 S1 -->
+              <rect x="215" y="42" width="130" height="54" rx="12" fill="#059669" stroke="#047857" stroke-width="2"/>
+              <text x="280" y="65" text-anchor="middle" font-size="13.5" font-weight="800" fill="#fff">以太网交换机 S1</text>
+              <text x="280" y="83" text-anchor="middle" font-size="10.5" font-weight="700" fill="#D1FAE5">数据链路层 · 自学习</text>
+
+              <!-- 集线器 Hub -->
+              <rect x="68" y="168" width="104" height="36" rx="9" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+              <text x="120" y="185" text-anchor="middle" font-size="11.5" font-weight="800" fill="#B45309">集线器 Hub</text>
+              <text x="120" y="198" text-anchor="middle" font-size="9" font-weight="700" fill="#D97706">物理层 · 全口转发</text>
+
+              <!-- 主机 A, B, C, D -->
+              <g id="host-A"><rect x="28" y="264" width="72" height="42" rx="9" fill="#fff" stroke="#475569" stroke-width="2"/><text x="64" y="282" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">主机 A</text><text x="64" y="298" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB" class="mono">MAC: AA</text></g>
+              <g id="host-B"><rect x="140" y="264" width="72" height="42" rx="9" fill="#fff" stroke="#475569" stroke-width="2"/><text x="176" y="282" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">主机 B</text><text x="176" y="298" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB" class="mono">MAC: BB</text></g>
+              <g id="host-C"><rect x="260" y="264" width="72" height="42" rx="9" fill="#fff" stroke="#475569" stroke-width="2"/><text x="296" y="282" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">主机 C</text><text x="296" y="298" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB" class="mono">MAC: CC</text></g>
+              <g id="host-D"><rect x="430" y="264" width="72" height="42" rx="9" fill="#fff" stroke="#475569" stroke-width="2"/><text x="466" y="282" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">主机 D</text><text x="466" y="298" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB" class="mono">MAC: DD</text></g>
+
+              <!-- 动画数据包层 -->
+              <g id="swAnimLayer"></g>
+            </svg>
+          </div>
+
+          <div>
+            <div style="font-size:13px;font-weight:800;color:var(--sw-dark);margin-bottom:6px;">📋 实时 MAC 交换表（S1）</div>
+            <table class="mac-table mono">
+              <thead><tr><th>目的 MAC 地址</th><th>对应接口</th><th>有效时间 (TTL)</th></tr></thead>
+              <tbody id="macTableBody">
+                <tr><td colspan="3" style="color:var(--text-muted);font-style:italic;">当前交换表为空</td></tr>
+              </tbody>
+            </table>
+            <div class="log-box" id="swLog">
+              点击上方 <b>“执行下一预设步”</b>，逐步体验 408 考研最经典的 5 步自学习与同口丢弃陷阱！
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 直通交换 vs 存储转发 交互流水线对比 -->
+      <div class="lab-card">
+        <div class="lab-head">
+          <h2>⚡ 直通交换 vs 存储转发 · 交互流水线对比</h2>
+          <span class="badge badge-amber">6B 即刻转发 vs 100% 校验</span>
+        </div>
+        <div class="mode-switch">
+          <button class="btn-action active" id="btnPipeNormal">发送正常帧</button>
+          <button class="btn-action" id="btnPipeBad">发送末尾带 CRC 错误的坏帧</button>
+          <button class="btn-action sw-act" id="btnPipeRun">▶ 开始对比演示</button>
+        </div>
+        <div class="pipe-track-wrap">
+          <div class="pipe-lane">
+            <div class="pipe-lane-head">
+              <span style="color:var(--wan-dark);">⚡ 上轨道：直通交换 (Cut-Through)</span>
+              <span id="statusCut" class="badge badge-wan">等待发送</span>
+            </div>
+            <div class="pipe-bar-bg">
+              <div class="pipe-progress pipe-cut" id="barCut"></div>
+              <div class="pipe-marker" style="left:16%;">读完前6B即刻转发!</div>
+            </div>
+          </div>
+          <div class="pipe-lane">
+            <div class="pipe-lane-head">
+              <span style="color:var(--sw-dark);">🛡️ 下轨道：存储转发 (Store-and-Forward)</span>
+              <span id="statusSf" class="badge badge-sw">等待发送</span>
+            </div>
+            <div class="pipe-bar-bg">
+              <div class="pipe-progress pipe-sf" id="barSf"></div>
+              <div class="pipe-marker" style="left:78%;">收完100% + CRC校验</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- Tab 4: ⚖️ 408 易混对比表 -->
+    <!-- =================================================================== -->
+    <section id="view-cmp" class="view-section">
+      <div class="lab-card">
+        <div class="lab-head"><h2>⚖️ 对比表 1：广域网 (WAN) vs 局域网 (LAN)</h2></div>
+        <div class="table-wrap">
+          <table class="cmp-table">
+            <thead><tr><th>对比维度</th><th>广域网 (WAN)</th><th>局域网 (LAN)</th></tr></thead>
+            <tbody>
+              <tr><td>拓扑结构</td><td><span class="cloze">网状拓扑</span>为主（多路径冗余）</td><td>总线型、星形、环形</td></tr>
+              <tr><td>覆盖范围</td><td>几十 ~ 几千公里</td><td>几十米 ~ 几公里</td></tr>
+              <tr><td>核心设备</td><td><span class="cloze">结点交换机</span>（网络层）</td><td>集线器、以太网交换机</td></tr>
+              <tr><td>涉及层次</td><td><span class="cloze">物理层、数据链路层、网络层</span></td><td>物理层、数据链路层</td></tr>
+              <tr><td>链路与通信</td><td><span class="cloze">点对点链路</span>为主（如 PPP），存储转发分组</td><td>广播信道为主（如以太网），多点共享</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="lab-card">
+        <div class="lab-head"><h2>⚖️ 对比表 2：PPP 协议 vs 以太网 (802.3)</h2></div>
+        <div class="table-wrap">
+          <table class="cmp-table">
+            <thead><tr><th>对比维度</th><th>PPP 协议</th><th>以太网 (IEEE 802.3)</th></tr></thead>
+            <tbody>
+              <tr><td>适用场景</td><td>广域网<span class="cloze">点对点</span>串行链路（不支持多点）</td><td>局域网广播/交换信道</td></tr>
+              <tr><td>帧格式与开销</td><td class="mono">1-1-1-2-N-2-1（总开销 <span class="cloze">8B</span>）</td><td class="mono">6-6-2-N-4（总开销 <span class="cloze">18B</span>，不含8B前导）</td></tr>
+              <tr><td>最小数据长</td><td><span class="cloze">0B</span>（无最小帧长限制）</td><td><span class="cloze">46B</span>（最小帧长 64B 防碰撞）</td></tr>
+              <tr><td>透明传输</td><td>异步<span class="cloze">字节填充</span> / 同步<span class="cloze">零比特填充</span></td><td>曼彻斯特编码 + 前导码定界</td></tr>
+              <tr><td>可靠性</td><td>均提供<b>无连接不可靠</b>服务（仅 CRC 检错，错即丢，无重传）</td><td>同左（可靠传输交由上层 TCP）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="lab-card">
+        <div class="lab-head"><h2>⚖️ 对比表 3：三层互联设备秒杀表（Hub vs 交换机 vs 路由器/结点交换机）</h2></div>
+        <div class="table-wrap">
+          <table class="cmp-table">
+            <thead><tr><th>对比维度</th><th>集线器 (Hub)</th><th>以太网交换机 (Switch)</th><th>路由器 / 结点交换机</th></tr></thead>
+            <tbody>
+              <tr><td>工作层次</td><td><span class="cloze">物理层</span></td><td><span class="cloze">数据链路层</span></td><td><span class="cloze">网络层</span></td></tr>
+              <tr><td>转发单元</td><td>比特流</td><td>帧 (Frame)</td><td><span class="cloze">分组 (Packet)</span></td></tr>
+              <tr><td>隔离冲突域</td><td>❌ 不隔离</td><td>✅ <span class="cloze">隔离</span>（每口独立）</td><td>✅ 隔离</td></tr>
+              <tr><td>隔离广播域</td><td>❌ 不隔离</td><td>❌ <span class="cloze">不隔离</span>（需 VLAN）</td><td>✅ <span class="cloze">隔离</span></td></tr>
+              <tr><td>带宽分配</td><td>全口共享总带宽 B</td><td>每口独享带宽 B</td><td>每口独享</td></tr>
+              <tr><td>寻址依据</td><td>无（物理广播）</td><td>MAC 交换表（目的 MAC）</td><td>路由表（目的 IP）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- Tab 5: 💡 速记口诀墙 -->
+    <!-- =================================================================== -->
+    <section id="view-mnem" class="view-section">
+      <div class="lab-card">
+        <div class="lab-head">
+          <h2>💡 408 高浓缩速记口诀墙（点击卡片切换“✅ 我已背熟”）</h2>
+          <span class="badge badge-mnem" id="mnemProgress">已熟记 0 / 6</span>
+        </div>
+        <div class="mnemonic-grid" id="mnemonicGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // 1. Tab 切换 & 全局背诵遮罩 / 必考坑点高亮
+    // =========================================================================
+    document.querySelectorAll('#navTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#navTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+        $(btn.dataset.view).classList.add('active');
+        if (btn.dataset.view === 'view-map') requestAnimationFrame(drawAllTrees);
+      });
+    });
+
+    function updateClozeProgress() {
+      const all = document.querySelectorAll('.cloze');
+      const rev = document.querySelectorAll('.cloze.revealed');
+      $('clozeText').textContent = `已揭晓 ${rev.length} / ${all.length}`;
+      $('clozeFill').style.width = all.length ? `${(rev.length / all.length) * 100}%` : '0%';
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!document.body.classList.contains('cloze-mode')) return;
+      const el = e.target.closest('.cloze');
+      if (el) { el.classList.toggle('revealed'); updateClozeProgress(); }
+    });
+
+    $('btnCloze').addEventListener('click', () => {
+      const on = document.body.classList.toggle('cloze-mode');
+      $('btnCloze').classList.toggle('active-cloze', on);
+      updateClozeProgress();
+    });
+    $('btnRevealAll').addEventListener('click', () => {
+      document.querySelectorAll('.cloze').forEach(el => el.classList.add('revealed'));
+      updateClozeProgress();
+    });
+    $('btnHideAll').addEventListener('click', () => {
+      document.querySelectorAll('.cloze').forEach(el => el.classList.remove('revealed'));
+      updateClozeProgress();
+    });
+    $('btnPitfall').addEventListener('click', () => {
+      const on = document.body.classList.toggle('pitfall-mode');
+      $('btnPitfall').classList.toggle('active-pitfall', on);
+    });
+
+    // =========================================================================
+    // 2. Tab 1: 动态 SVG 三次贝塞尔树形连线引擎
+    // =========================================================================
+    function drawTreeLinks(stageId, svgId, pairs) {
+      const stage = $(stageId), svg = $(svgId);
+      if (!stage || !svg || window.innerWidth <= 1100 || !$('view-map').classList.contains('active')) {
+        if (svg) svg.innerHTML = '';
+        return;
+      }
+      const sr = stage.getBoundingClientRect();
+      let html = '';
+      pairs.forEach(p => {
+        const a = $(p.from), b = $(p.to);
+        if (!a || !b) return;
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        const x1 = ra.right - sr.left;
+        const y1 = ra.top + ra.height / 2 - sr.top;
+        const x2 = rb.left - sr.left;
+        const y2 = rb.top + rb.height / 2 - sr.top;
+        const mx = (x1 + x2) / 2;
+        html += `<path d="M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="${p.color}" stroke-width="${p.w || 2.4}" ${p.dash ? `stroke-dasharray="${p.dash}"` : ''} opacity="0.85"/>`;
+        html += `<circle cx="${x2}" cy="${y2}" r="4" fill="${p.color}"/>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function drawAllTrees() {
+      drawTreeLinks('stageWan', 'svgWan', [
+        { from: 'wan-root', to: 'wan-b1', color: '#2563EB' },
+        { from: 'wan-root', to: 'wan-b2', color: '#E11D48', w: 3.2 },
+        { from: 'wan-root', to: 'wan-b3', color: '#2563EB' },
+        { from: 'wan-b2',   to: 'wan-ppp', color: '#E11D48', w: 3.2 }
+      ]);
+      drawTreeLinks('stageSw', 'svgSw', [
+        { from: 'sw-root', to: 'sw-b1', color: '#059669' },
+        { from: 'sw-root', to: 'sw-b2', color: '#059669', w: 3.0 },
+        { from: 'sw-root', to: 'sw-b3', color: '#059669' },
+        { from: 'sw-b1',   to: 'sw-d1', color: '#10B981', dash: '5,4' },
+        { from: 'sw-b2',   to: 'sw-d2', color: '#059669', w: 2.8 },
+        { from: 'sw-b3',   to: 'sw-d3', color: '#10B981', dash: '5,4' }
+      ]);
+    }
+    window.addEventListener('resize', () => requestAnimationFrame(drawAllTrees));
+    document.querySelectorAll('details.qa-fold').forEach(d => d.addEventListener('toggle', () => requestAnimationFrame(drawAllTrees)));
+
+    // =========================================================================
+    // 3. Tab 2: PPP 帧解剖 + 透明传输实时编码器 + 6态状态机
+    // =========================================================================
+    const PPP_SEGS = {
+      flag1: { tag: '1 Byte (0x7E)', title: '帧开始标志字段 F (Flag)', desc: '固定为 0x7E（二进制 01111110），用于标识一个 PPP 帧的开始。', trap: '⚠️ 若帧内数据恰好出现 7E，必须通过字节填充或零比特填充实现透明传输！' },
+      addr:  { tag: '1 Byte (0xFF)', title: '地址字段 A (Address)', desc: '固定填 0xFF，实际并不起寻址作用（因为点对点链路只有两端）。', trap: '💡 保留它仅仅是为了兼容古老的 HDLC 帧格式。' },
+      ctrl:  { tag: '1 Byte (0x03)', title: '控制字段 C (Control)', desc: '固定填 0x03，表示无编号信息帧，目前同样不起控制作用。', trap: '💡 牢记口诀“7E FF 03”，对应首部前 3 字节。' },
+      proto: { tag: '2 Bytes', title: '协议字段（Protocol · 2 字节）', desc: '指明信息部分承载的上层或控制协议类型。408 必背三大取值：0x0021 = IP 数据报；0xC021 = LCP 链路控制数据；0x8021 = NCP 网络控制数据。', trap: '🔥 408 必考：看到 0x0021 立刻反应是 IP，C021 是 LCP，8021 是 NCP！' },
+      info:  { tag: '0 ~ 1500 Bytes', title: '信息部分 N（Information）', desc: '承载上层 IP 数据报或 LCP/NCP 报文，最大长度 MTU = 1500B。', trap: '🔥 对比以太网：PPP 点对点无碰撞，因此信息部分最小可为 0B（以太网最小 46B）！' },
+      fcs:   { tag: '2 Bytes', title: '帧检验序列 FCS（CRC-16）', desc: '2 字节循环冗余校验，校验地址字段到信息部分之间是否发生误码。', trap: '⚠️ PPP 只检错不纠错、不重传，校验出错直接丢弃！' },
+      flag2: { tag: '1 Byte (0x7E)', title: '帧结束标志字段 F (Flag)', desc: '固定为 0x7E，标识 PPP 帧结束。若两帧紧邻，可共用一个 7E。', trap: '💡 整个 PPP 帧首部 5B、尾部 3B，总开销 8B。' }
+    };
+    document.querySelectorAll('.f-seg').forEach(seg => {
+      seg.addEventListener('click', () => {
+        document.querySelectorAll('.f-seg').forEach(s => s.classList.remove('selected'));
+        seg.classList.add('selected');
+        const d = PPP_SEGS[seg.dataset.seg];
+        $('pppMicroTag').textContent = d.tag;
+        $('pppMicroTitle').textContent = d.title;
+        $('pppMicroDesc').textContent = d.desc;
+        $('pppMicroTrap').textContent = d.trap;
+      });
+    });
+
+    // 透明传输实时编码器
+    let transMode = 'byte';
+    function runTransparentEncoder() {
+      const raw = $('transInput').value.trim().toUpperCase();
+      if (transMode === 'byte') {
+        const bytes = raw.split(/[\s,]+/).filter(x => /^[0-9A-F]{1,2}$/.test(x)).map(x => x.padStart(2, '0'));
+        $('encOrig').innerHTML = bytes.map(b => {
+          const v = parseInt(b, 16);
+          const cls = b === '7E' ? 'hit-7e' : (b === '7D' ? 'hit-7d' : (v < 0x20 ? 'hit-ctrl' : ''));
+          return `<span class="tok ${cls}">${b}</span>`;
+        }).join('');
+        $('encOut').innerHTML = bytes.map(b => {
+          const v = parseInt(b, 16);
+          if (b === '7E') return `<span class="tok esc-pair">7D 5E</span>`;
+          if (b === '7D') return `<span class="tok esc-pair">7D 5D</span>`;
+          if (v < 0x20)   return `<span class="tok esc-pair">7D ${(v ^ 0x20).toString(16).toUpperCase().padStart(2, '0')}</span>`;
+          return `<span class="tok">${b}</span>`;
+        }).join('');
+        $('encDec').innerHTML = bytes.map(b => `<span class="tok">${b}</span>`).join('');
+      } else {
+        const bits = raw.replace(/[^01]/g, '');
+        let ones = 0, outHtml = '', origHtml = '';
+        for (let i = 0; i < bits.length; i++) {
+          const ch = bits[i];
+          origHtml += `<span class="tok" style="padding:2px 5px;">${ch}</span>`;
+          if (ch === '1') {
+            ones++;
+            outHtml += `<span class="tok ${ones === 5 ? 'bit-five' : ''}" style="padding:2px 5px;">1</span>`;
+            if (ones === 5) {
+              outHtml += `<span class="tok bit-zero" style="padding:2px 5px;">[0]</span>`;
+              ones = 0;
+            }
+          } else {
+            ones = 0;
+            outHtml += `<span class="tok" style="padding:2px 5px;">0</span>`;
+          }
+        }
+        $('encOrig').innerHTML = origHtml || '<span style="color:var(--text-muted)">请输入 0/1 比特串</span>';
+        $('encOut').innerHTML = outHtml || '<span style="color:var(--text-muted)">等待输入</span>';
+        $('encDec').innerHTML = bits ? `<span class="tok bit-zero">删除每 5 个 1 后的 0 ⟶ ${bits}</span>` : '';
+      }
+    }
+
+    $('btnModeByte').addEventListener('click', () => {
+      transMode = 'byte';
+      $('btnModeByte').classList.add('active'); $('btnModeBit').classList.remove('active');
+      $('transInput').value = '7E 03 7D 5E 45';
+      runTransparentEncoder();
+    });
+    $('btnModeBit').addEventListener('click', () => {
+      transMode = 'bit';
+      $('btnModeBit').classList.add('active'); $('btnModeByte').classList.remove('active');
+      $('transInput').value = '01111110111110111111';
+      runTransparentEncoder();
+    });
+    $('btnPreset1').addEventListener('click', () => {
+      $('transInput').value = transMode === 'byte' ? '7E 03 7D 5E 45' : '01111110111110111111';
+      runTransparentEncoder();
+    });
+    $('btnPreset2').addEventListener('click', () => {
+      $('transInput').value = transMode === 'byte' ? '12 7D 7E 01 7D 5D' : '1111111111011111';
+      runTransparentEncoder();
+    });
+    $('transInput').addEventListener('input', runTransparentEncoder);
+
+    // PPP 6态状态机
+    const FSM_STATES = [
+      { name: '1. 链路静止', sub: '起止状态', desc: '物理层尚未连接。当检测到载波（物理链路建立）时，转入“链路建立”状态。' },
+      { name: '2. 链路建立', sub: 'LCP 主导', desc: '发送 LCP 配置请求帧，协商最大帧长、鉴别协议等链路参数。若协商失败则退回“链路静止”。' },
+      { name: '3. 鉴别阶段', sub: 'PAP / CHAP', desc: '进行身份认证（PAP 明文 / CHAP 加密挑战）。若认证失败直接跳至“链路终止”！' },
+      { name: '4. 网络层协议', sub: 'NCP 主导', desc: '根据网络层协议调用对应 NCP（如 IPCP）动态分配 IP 地址。注意：必须先 LCP 后 NCP！' },
+      { name: '5. 链路打开', sub: '传输数据', desc: '链路与网络层均已就绪，两端正式双向全双工传输 IP 数据报（协议字段 0x0021）。' },
+      { name: '6. 链路终止', sub: 'LCP 拆除', desc: '传输完毕或出现故障，发送 LCP 终止请求，拆除数据链路后重新回到“链路静止”！' }
+    ];
+    let fsmIdx = 0;
+    function renderFsm() {
+      let html = '';
+      FSM_STATES.forEach((st, i) => {
+        const x = 18 + i * 140;
+        const act = i === fsmIdx;
+        if (i < FSM_STATES.length - 1) {
+          html += `<line x1="${x+118}" y1="52" x2="${x+140}" y2="52" stroke="${i < fsmIdx ? '#2563EB' : '#94A3B8'}" stroke-width="2.5"/>`;
+        }
+        html += `
+          <g class="fsm-node" data-idx="${i}" style="cursor:pointer;">
+            <rect x="${x}" y="22" width="118" height="60" rx="11" fill="${act ? '#2563EB' : '#FFFFFF'}" stroke="${act ? '#1D4ED8' : '#CBD5E1'}" stroke-width="${act ? 2.5 : 1.5}"/>
+            <text x="${x+59}" y="47" text-anchor="middle" font-size="12.5" font-weight="800" fill="${act ? '#FFFFFF' : '#0F172A'}">${st.name}</text>
+            <text x="${x+59}" y="66" text-anchor="middle" font-size="10.5" font-weight="700" fill="${act ? '#DBEAFE' : '#64748B'}">${st.sub}</text>
+          </g>`;
+      });
+      // 回环箭头：终止 -> 静止
+      html += `<path d="M 777 82 C 777 110, 77 110, 77 82" fill="none" stroke="#E11D48" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+      html += `<text x="430" y="108" text-anchor="middle" font-size="10" font-weight="800" fill="#E11D48">物理链路断开 / 终止完成 ⟶ 回到“链路静止”</text>`;
+      $('fsmSvg').innerHTML = html;
+      $('fsmSvg').querySelectorAll('.fsm-node').forEach(g => {
+        g.addEventListener('click', () => { fsmIdx = Number(g.dataset.idx); renderFsm(); });
+      });
+      $('fsmTitle').textContent = `${FSM_STATES[fsmIdx].name}（${FSM_STATES[fsmIdx].sub}）`;
+      $('fsmDesc').textContent = FSM_STATES[fsmIdx].desc;
+    }
+    $('btnFsmPrev').addEventListener('click', () => { fsmIdx = (fsmIdx + 5) % 6; renderFsm(); });
+    $('btnFsmNext').addEventListener('click', () => { fsmIdx = (fsmIdx + 1) % 6; renderFsm(); });
+
+    // =========================================================================
+    // 4. Tab 3: 交换机自学习沙盘 & 流水线对比
+    // =========================================================================
+    const HOST_INFO = {
+      A: { mac: 'AA', port: 1, pos: [64, 285] },
+      B: { mac: 'BB', port: 1, pos: [176, 285] },
+      C: { mac: 'CC', port: 2, pos: [296, 285] },
+      D: { mac: 'DD', port: 3, pos: [466, 285] }
+    };
+    const PRESET_SW = [
+      { s: 'A', d: 'B' }, { s: 'B', d: 'A' }, { s: 'C', d: 'A' }, { s: 'D', d: 'C' }, { s: 'A', d: 'FF' }
+    ];
+    let macTable = {};
+    let swStepIdx = 0;
+
+    function renderMacTable(newMac = '') {
+      const keys = Object.keys(macTable);
+      if (!keys.length) {
+        $('macTableBody').innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);font-style:italic;">当前交换表为空</td></tr>';
+        return;
+      }
+      $('macTableBody').innerHTML = keys.map(m => `
+        <tr class="${m === newMac ? 'mac-row-new' : ''}">
+          <td><b>${m}</b></td><td>接口 ${macTable[m].port}</td><td>${macTable[m].ttl}s</td>
+        </tr>`).join('');
+    }
+
+    function animateSwPaths(paths) {
+      const layer = $('swAnimLayer');
+      layer.innerHTML = '';
+      paths.forEach(pts => {
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('r', '7');
+        c.setAttribute('fill', pts.color || '#2563EB');
+        c.setAttribute('stroke', '#fff');
+        c.setAttribute('stroke-width', '2');
+        layer.appendChild(c);
+        const segs = pts.coords;
+        let segIdx = 0, t0 = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - t0) / 380);
+          const [x1, y1] = segs[segIdx], [x2, y2] = segs[segIdx + 1];
+          c.setAttribute('cx', x1 + (x2 - x1) * t);
+          c.setAttribute('cy', y1 + (y2 - y1) * t);
+          if (t < 1) requestAnimationFrame(step);
+          else if (segIdx + 2 < segs.length) { segIdx++; t0 = performance.now(); requestAnimationFrame(step); }
+          else setTimeout(() => c.remove(), 350);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    function sendFrame(srcKey, dstKey) {
+      const src = HOST_INFO[srcKey];
+      const inPort = src.port;
+      // 1. 逆向学习源 MAC
+      const existed = !!macTable[src.mac];
+      macTable[src.mac] = { port: inPort, ttl: 300 };
+      renderMacTable(src.mac);
+
+      const hubPos = [120, 186], swPos = [280, 69];
+      const anims = [];
+      const toSw = inPort === 1 ? [src.pos, hubPos, swPos] : [src.pos, swPos];
+      anims.push({ coords: toSw, color: '#2563EB' });
+
+      // 若源在 Hub 下，Hub 会立刻把帧物理发给同 Hub 另一主机
+      const hubPeer = srcKey === 'A' ? 'B' : (srcKey === 'B' ? 'A' : null);
+      if (hubPeer) anims.push({ coords: [src.pos, hubPos, HOST_INFO[hubPeer].pos], color: '#D97706' });
+
+      let actionText = '', recvText = '';
+      if (dstKey === 'FF') {
+        actionText = '<span class="warn-txt">目的为广播地址 FF-FF ⟶ 除入接口外全泛洪！</span>';
+        const outPorts = [1, 2, 3].filter(p => p !== inPort);
+        outPorts.forEach(p => {
+          if (p === 1) { anims.push({ coords: [swPos, hubPos, HOST_INFO.A.pos], color: '#E11D48' }); anims.push({ coords: [swPos, hubPos, HOST_INFO.B.pos], color: '#E11D48' }); }
+          if (p === 2) anims.push({ coords: [swPos, HOST_INFO.C.pos], color: '#E11D48' });
+          if (p === 3) anims.push({ coords: [swPos, HOST_INFO.D.pos], color: '#E11D48' });
+        });
+        recvText = '除源主机外，全网所有主机均收到广播帧（证明交换机不隔离广播域）！';
+      } else {
+        const dst = HOST_INFO[dstKey];
+        const rec = macTable[dst.mac];
+        if (!rec) {
+          actionText = `<span class="warn-txt">表中查不到 ${dst.mac} ⟶ 除入接口 ${inPort} 外全泛洪！</span>`;
+          [1, 2, 3].filter(p => p !== inPort).forEach(p => {
+            if (p === 1) { anims.push({ coords: [swPos, hubPos, HOST_INFO.A.pos], color: '#059669' }); anims.push({ coords: [swPos, hubPos, HOST_INFO.B.pos], color: '#059669' }); }
+            if (p === 2) anims.push({ coords: [swPos, HOST_INFO.C.pos], color: '#059669' });
+            if (p === 3) anims.push({ coords: [swPos, HOST_INFO.D.pos], color: '#059669' });
+          });
+          recvText = hubPeer ? `Hub 直接发给了 ${hubPeer}，同时 S1 泛洪给了 C 和 D！` : '其余端口主机均物理收到，仅目的主机接收。';
+        } else if (rec.port === inPort) {
+          actionText = `<span class="drop-txt">查到 ${dst.mac} 在接口 ${rec.port} == 入接口 ${inPort} ⟶ S1 直接丢弃！</span>`;
+          recvText = `C 和 D 均不会收到；${dstKey} 已通过 Hub 直接收到了该帧！`;
+        } else {
+          actionText = `<b>查到 ${dst.mac} 在接口 ${rec.port} ≠ 入接口 ${inPort} ⟶ 精准单播转发至接口 ${rec.port}！</b>`;
+          if (rec.port === 1) {
+            anims.push({ coords: [swPos, hubPos, HOST_INFO.A.pos], color: '#059669' });
+            anims.push({ coords: [swPos, hubPos, HOST_INFO.B.pos], color: '#059669' });
+            recvText = `因接口 1 接 Hub，A 和 B 物理上都能收到；非目的主机网卡发现目的 MAC 不符后丢弃！`;
+          } else {
+            anims.push({ coords: [swPos, dst.pos], color: '#059669' });
+            recvText = `仅主机 ${dstKey} 收到，其他端口完全隔离！`;
+          }
+        }
+      }
+
+      animateSwPaths(anims);
+      $('swLog').innerHTML = `
+        <div><b>发送帧：</b>${srcKey} (${src.mac}) ⟶ ${dstKey === 'FF' ? '广播 (FF-FF)' : dstKey + ' (' + HOST_INFO[dstKey].mac + ')'}</div>
+        <div><b>① 逆向学习：</b>${existed ? '刷新' : '新增'}表项 <code>(${src.mac}, 接口${inPort}, TTL=300s)</code></div>
+        <div><b>② 查表动作：</b>${actionText}</div>
+        <div><b>③ 物理接收：</b>${recvText}</div>
+      `;
+    }
+
+    $('btnSwStep').addEventListener('click', () => {
+      if (swStepIdx >= PRESET_SW.length) { macTable = {}; swStepIdx = 0; }
+      const item = PRESET_SW[swStepIdx];
+      sendFrame(item.s, item.d);
+      swStepIdx++;
+      $('swStepNum').textContent = swStepIdx >= PRESET_SW.length ? '重来' : (swStepIdx + 1);
+    });
+    $('btnSwReset').addEventListener('click', () => {
+      macTable = {}; swStepIdx = 0;
+      $('swStepNum').textContent = '1';
+      renderMacTable();
+      $('swLog').innerHTML = '交换表已清空重置，请点击 <b>“执行下一预设步”</b> 开始演练。';
+    });
+    $('btnSwCustom').addEventListener('click', () => {
+      const s = $('selSrc').value, d = $('selDst').value;
+      if (s === d) return;
+      sendFrame(s, d);
+    });
+
+    // 流水线对比
+    let pipeIsBad = false, pipeTimer = null;
+    $('btnPipeNormal').addEventListener('click', () => {
+      pipeIsBad = false;
+      $('btnPipeNormal').classList.add('active'); $('btnPipeBad').classList.remove('active');
+    });
+    $('btnPipeBad').addEventListener('click', () => {
+      pipeIsBad = true;
+      $('btnPipeBad').classList.add('active'); $('btnPipeNormal').classList.remove('active');
+    });
+    $('btnPipeRun').addEventListener('click', () => {
+      if (pipeTimer) clearInterval(pipeTimer);
+      let p = 0;
+      $('barCut').className = 'pipe-progress pipe-cut';
+      $('barSf').className  = 'pipe-progress pipe-sf';
+      $('barCut').style.width = '0%'; $('barSf').style.width = '0%';
+      $('statusCut').textContent = '接收中...'; $('statusSf').textContent = '接收缓存中...';
+      pipeTimer = setInterval(() => {
+        p += 4;
+        if (p <= 100) {
+          $('barCut').style.width = p + '%';
+          if (p >= 16 && p < 100) $('statusCut').textContent = '⚡ 已读完6B，正在直通转发!';
+          if (p === 100) {
+            if (pipeIsBad) { $('barCut').classList.add('pipe-err'); $('statusCut').textContent = '⚠️ 坏帧已发往下游(浪费带宽)!'; }
+            else $('statusCut').textContent = '✔ 极速转发完成!';
+          }
+        }
+        const sfP = Math.min(100, Math.max(0, p - 12));
+        $('barSf').style.width = sfP + '%';
+        if (sfP >= 78 && sfP < 100) {
+          if (pipeIsBad) {
+            $('barSf').classList.add('pipe-err');
+            $('statusSf').textContent = '🚫 CRC校验失败：成功拦截丢弃坏帧!';
+            clearInterval(pipeTimer);
+            return;
+          } else {
+            $('statusSf').textContent = '✔ CRC通过，开始转发...';
+          }
+        }
+        if (sfP === 100) {
+          $('statusSf').textContent = '✔ 校验无误，安全转发完成!';
+          clearInterval(pipeTimer);
+        }
+      }, 65);
+    });
+
+    // =========================================================================
+    // 5. Tab 5: 速记口诀墙
+    // =========================================================================
+    const MNEM_LIST = [
+      { title: '1. 广域网三件套', q: '“网状拓扑点对点，结点交换网络层；广域网非互联网，三层跨界记分明。”', e: '广域网跨物理/链路/网络三层，结点交换机在网络层转发分组。', t: '防坑：结点交换机 ≠ 以太网交换机！' },
+      { title: '2. PPP 组成与状态', q: '“一封二控 PPP，L 建链路 N 分 IP；起止永远是静止，先 L 后鉴再走 N。”', e: '封装成帧 + LCP + NCP；6 态起止必为链路静止。', t: '防坑：认证失败直接跳“链路终止”。' },
+      { title: '3. PPP 帧与特点', q: '“1-1-1-2-N-2-1，首五尾三面向字；只检不纠无重传，点对全双最简易。”', e: '总开销 8B，面向字节，全双工，不支持多点与可靠重传。', t: '防坑：协议 0021=IP, C021=LCP, 8021=NCP。' },
+      { title: '4. PPP 透明传输', q: '“异步字节 7D 替（7E变5E、7D变5D），同步比特 5 一插 0。”', e: '异步软件字节填充；同步硬件零比特填充。', t: '防坑：控制字符 <0x20 变为 7D + (原值⊕20H)。' },
+      { title: '5. 交换机自学习铁律', q: '“进门先记源地址，查表再找目的口；查不到就除入泛洪，同口相遇直接扔！有效时间防拓扑变，成环广播找 STP。”', e: '逆向学习源 MAC，查目的 MAC 决定单播/泛洪/丢弃。', t: '防坑：端口下接 Hub 时极易触发“同口相遇直接扔”！' },
+      { title: '6. 两类交换方式秒记', q: '“直通看 6 快不检，变速接口它不管；存转全收检 CRC，稳且变速就是慢。”', e: '直通读前 6B 目的 MAC 即发；存储转发整帧检错且支持变速。', t: '防坑：现代主流交换机默认采用存储转发。' }
+    ];
+    function renderMnemonics() {
+      $('mnemonicGrid').innerHTML = MNEM_LIST.map((m, i) => `
+        <div class="m-card" data-i="${i}">
+          <div class="m-head"><span>${m.title}</span><span class="m-st">☆ 点击标记熟记</span></div>
+          <div class="m-quote">${m.q}</div>
+          <div class="m-explain">${m.e}</div>
+          <div class="m-trap">🔥 ${m.t}</div>
+        </div>`).join('');
+      $('mnemonicGrid').querySelectorAll('.m-card').forEach(c => {
+        c.addEventListener('click', () => {
+          const ok = c.classList.toggle('mastered');
+          c.querySelector('.m-st').textContent = ok ? '✅ 我已背熟' : '☆ 点击标记熟记';
+          $('mnemProgress').textContent = `已熟记 ${document.querySelectorAll('.m-card.mastered').length} / ${MNEM_LIST.length}`;
+        });
+      });
+    }
+
+    // 启动初始化
+    window.onload = () => {
+      updateClozeProgress();
+      runTransparentEncoder();
+      renderFsm();
+      renderMnemonics();
+      requestAnimationFrame(drawAllTrees);
+    };
+  </script>
+</body>
+</html>

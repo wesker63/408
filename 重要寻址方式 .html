@@ -1,0 +1,2593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>计算机组成原理：重要寻址方式可视化教学动画</title>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-light: #eef2ff;
+      --primary-border: #c7d2fe;
+      --ab-color: #4f46e5;   /* 地址总线：靛蓝 */
+      --db-color: #059669;   /* 数据总线：翡翠绿 */
+      --ctrl-color: #d97706; /* 控制/内部流：琥珀 */
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --success: #059669;
+      --success-light: #ecfdf5;
+      --amber-light: #fffbeb;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      padding-bottom: 120px; /* 为底部悬浮控制栏预留充足空间 */
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* 顶部导航栏 */
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+    .header-top {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 20px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #4f46e5, #2563eb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--primary-border);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .btn-outline:hover { background: #e0e7ff; transform: translateY(-1px); }
+    .kbd-tip {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kbd {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 0 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    /* 8大寻址方式标签栏 */
+    .tabs-bar {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 20px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      border: 1px solid transparent;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover { background: #e2e8f0; color: #0f172a; }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+    }
+
+    /* 二级场景切换栏 */
+    .case-bar {
+      background: #eef2f8;
+      border-bottom: 1px solid var(--border);
+    }
+    .case-bar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 9px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .case-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .case-btn:hover { border-color: var(--primary); background: #f8fafc; }
+    .case-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: var(--shadow-sm);
+    }
+    .case-sub {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.78;
+    }
+    .badge-norm, .badge-spec {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+    }
+    .badge-norm { background: #dbeafe; color: #1d4ed8; }
+    .badge-spec { background: #fef3c7; color: #b45309; }
+    .case-btn.active .badge-norm { background: #3b82f6; color: #fff; }
+    .case-btn.active .badge-spec { background: #f59e0b; color: #fff; }
+
+    /* 主体双栏布局 */
+    main {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px 20px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.78fr) minmax(330px, 1fr);
+      gap: 18px;
+      align-items: start;
+      flex: 1;
+    }
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* ================= 左侧数据通路仿真舞台 ================= */
+    .stage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      position: relative;
+    }
+    /* 画布顶部动作字幕条 */
+    .subtitle-bar {
+      padding: 10px 16px;
+      background: linear-gradient(90deg, #eef2ff, #f8fafc);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .subtitle-text {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e1b4b;
+    }
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.2);
+      flex-shrink: 0;
+    }
+    .mem-counters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mem-badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: #334155;
+      transition: all 0.25s;
+    }
+    .mem-badge.exec-hit {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+      transform: scale(1.06);
+    }
+
+    /* 硬件仿真网格：CPU | 系统总线 | 主存储器 */
+    .datapath-stage {
+      position: relative;
+      padding: 18px 16px 20px;
+      background-color: #ffffff;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 18px 18px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.42fr 1fr;
+      gap: 12px;
+      align-items: stretch;
+      min-height: 515px;
+    }
+    @media (max-width: 780px) {
+      .datapath-stage {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+      .bus-column { flex-direction: row !important; min-height: 76px; }
+    }
+
+    /* 覆盖整个数据通路的动态粒子与指针 SVG 层 */
+    #overlaySvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
+      overflow: visible;
+    }
+
+    /* 硬件区块通用容器 */
+    .hw-zone {
+      background: rgba(248, 250, 252, 0.92);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      z-index: 5;
+    }
+    .hw-zone-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px dashed #cbd5e1;
+      padding-bottom: 6px;
+    }
+
+    /* 指令寄存器 IR */
+    .ir-box {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 9px;
+      transition: all 0.25s;
+    }
+    .ir-box.hl { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); }
+    .ir-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .ir-fields {
+      display: grid;
+      grid-template-columns: 1fr 0.7fr 1.25fr;
+      gap: 4px;
+    }
+    .ir-cell {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 4px 5px;
+      text-align: center;
+      transition: all 0.25s;
+    }
+    .ir-cell small { display: block; font-size: 9.5px; color: #64748b; font-weight: 700; }
+    .ir-cell span { font-size: 12.5px; font-weight: 800; color: #0f172a; }
+    .ir-cell.hl-op { background: #dbeafe; border-color: #3b82f6; color: #1e40af; }
+    .ir-cell.hl-m  { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    .ir-cell.hl-a  { background: #e0e7ff; border-color: #4f46e5; color: #312e81; box-shadow: 0 0 0 2px rgba(79,70,229,0.2); }
+    .ir-cell.hl-err { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+
+    /* PC 与寄存器组 */
+    .reg-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+    .reg-item {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: all 0.25s;
+    }
+    .reg-item.hl-read {
+      border-color: var(--ab-color);
+      background: #eef2ff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+    .reg-item.hl-write {
+      border-color: var(--db-color);
+      background: #ecfdf5;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
+    }
+    .reg-item.hl-warn {
+      border-color: var(--danger);
+      background: #fef2f2;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+    }
+    .reg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #475569;
+    }
+    .reg-role {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 0 4px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .reg-val {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .reg-delta {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+    .reg-delta.danger { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .reg-delta.green  { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+
+    /* 地址加法器 / 符号扩展 ALU */
+    .alu-box {
+      background: linear-gradient(135deg, #f8fafc, #eef2ff);
+      border: 1.5px solid #a5b4fc;
+      border-radius: 11px;
+      padding: 9px 10px;
+      margin-top: auto;
+      transition: all 0.25s;
+    }
+    .alu-box.active {
+      border-color: var(--primary);
+      background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+    }
+    .alu-box.error {
+      border-color: var(--danger);
+      background: #fef2f2;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+    }
+    .alu-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #3730a3;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .alu-expr {
+      background: #ffffff;
+      border: 1px solid #c7d2fe;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #1e1b4b;
+      text-align: center;
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .alu-box.error .alu-expr { border-color: #fca5a5; color: #991b1b; }
+
+    /* 中间系统总线桥接区 */
+    .bus-column {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+      z-index: 5;
+      padding: 10px 4px;
+    }
+    .bus-lane {
+      width: 100%;
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      border: 1.5px dashed;
+      font-size: 11px;
+      font-weight: 800;
+      transition: all 0.25s;
+    }
+    .bus-ab {
+      background: #eef2ff;
+      border-color: #818cf8;
+      color: #3730a3;
+    }
+    .bus-ab.active {
+      background: #4f46e5;
+      border-style: solid;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+    }
+    .bus-db {
+      background: #ecfdf5;
+      border-color: #34d399;
+      color: #065f46;
+    }
+    .bus-db.active {
+      background: #059669;
+      border-style: solid;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+    }
+    .bus-sub { font-size: 10px; font-weight: 600; opacity: 0.85; margin-top: 2px; }
+
+    /* 主存储器表格 */
+    .mem-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+    }
+    .mem-row {
+      display: grid;
+      grid-template-columns: 62px 1fr auto;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      transition: all 0.25s;
+      position: relative;
+    }
+    .mem-row.hl-read {
+      border-color: var(--ab-color);
+      background: #eef2ff;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.16);
+    }
+    .mem-row.hl-data {
+      border-color: var(--db-color);
+      background: #ecfdf5;
+      box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.18);
+    }
+    .mem-row.hl-indirect {
+      border-color: #d97706;
+      background: #fffbeb;
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.18);
+    }
+    .mem-row.hl-err {
+      border-color: var(--danger);
+      background: #fef2f2;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
+    }
+    .mem-addr {
+      font-weight: 800;
+      color: #4f46e5;
+      font-size: 11.5px;
+    }
+    .mem-val {
+      font-weight: 800;
+      color: #0f172a;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .i-bit {
+      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+    .i-bit.one  { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
+    .i-bit.zero { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+    .mem-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    /* ================= 右侧教学解说栏 ================= */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+    }
+    .panel-card.step-card {
+      border-color: var(--primary-border);
+      border-left: 4px solid var(--primary);
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .panel-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .phase-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .phase-tag.warn   { background: #fef3c7; color: #b45309; }
+    .phase-tag.danger { background: #fee2e2; color: #b91c1c; }
+    .phase-tag.green  { background: #d1fae5; color: #047857; }
+
+    .step-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+    .step-desc {
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.65;
+    }
+    .step-desc code {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* 公式与代入板 */
+    .formula-card {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      border: none;
+    }
+    .formula-main {
+      font-size: 17px;
+      font-weight: 800;
+      color: #a5b4fc;
+      margin-bottom: 6px;
+    }
+    .formula-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: #34d399;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* 高频考点避坑卡 */
+    .pitfall-card {
+      background: var(--amber-light);
+      border: 1px solid #fde68a;
+    }
+    .pitfall-body {
+      font-size: 12.5px;
+      color: #78350f;
+      line-height: 1.6;
+    }
+
+    /* 步骤导航大纲 */
+    .outline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 195px;
+      overflow-y: auto;
+    }
+    .outline-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .outline-item:hover { background: #f1f5f9; color: #0f172a; }
+    .outline-item.active {
+      background: var(--primary-light);
+      border-color: var(--primary-border);
+      color: var(--primary);
+      font-weight: 800;
+    }
+    .outline-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .outline-item.active .outline-num {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* ================= 悬浮控制胶囊栏 (Floating Control Dock) ================= */
+    .floating-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 14px 38px rgba(15, 23, 42, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+      border-radius: 999px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #f8fafc;
+      user-select: none;
+      max-width: calc(100vw - 24px);
+      transition: padding 0.2s ease;
+    }
+    .floating-dock.collapsed .dock-expandable {
+      display: none;
+    }
+    .drag-handle {
+      cursor: grab;
+      padding: 6px 4px;
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      display: flex;
+      align-items: center;
+      touch-action: none;
+    }
+    .drag-handle:active { cursor: grabbing; color: #e2e8f0; }
+
+    .dock-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f1f5f9;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .dock-btn:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(148, 163, 184, 0.55);
+      transform: translateY(-1px);
+    }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-primary {
+      background: linear-gradient(135deg, #4f46e5, #2563eb);
+      border-color: rgba(129, 140, 248, 0.6);
+      color: #ffffff;
+      padding: 8px 17px;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45);
+      min-width: 96px;
+      justify-content: center;
+    }
+    .dock-btn.play-primary:hover {
+      background: linear-gradient(135deg, #4338ca, #1d4ed8);
+    }
+    .dock-btn.next-hi {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #ffffff;
+    }
+    .dock-btn.next-hi:hover:not(:disabled) {
+      background: #e0e7ff;
+      color: #1e1b4b;
+    }
+    .dock-btn.icon-only {
+      padding: 7px 9px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .dock-progress {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 4px;
+    }
+    .dock-step-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: #e2e8f0;
+      min-width: 44px;
+      text-align: center;
+    }
+    .dock-slider {
+      width: 115px;
+      accent-color: #6366f1;
+      cursor: pointer;
+    }
+    @media (max-width: 820px) {
+      .dock-slider { width: 70px; }
+      .floating-dock { border-radius: 18px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; }
+    }
+
+    /* ================= 全寻址方式对比模态框 ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 1020px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+      border: 1px solid var(--border);
+    }
+    .modal-head {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      z-index: 2;
+    }
+    .modal-body { padding: 16px 22px 22px; overflow-x: auto; }
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .cmp-table th, .cmp-table td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .cmp-table th { background: #f1f5f9; font-weight: 800; color: #0f172a; white-space: nowrap; }
+    .cmp-table td:first-child { font-weight: 800; color: var(--primary); background: #f8fafc; white-space: nowrap; }
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+      color: #475569;
+    }
+    .close-btn:hover { background: #e2e8f0; color: #0f172a; }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航栏 -->
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+          </svg>
+        </div>
+        <div>
+          <h1>重要寻址方式 · 原理与数据通路可视化</h1>
+          <p>计算机组成原理 408 核心考点 · 硬件数据通路 + 动态数据包粒子 + 普通/高频特例精讲</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnOpenCompare" class="btn-outline">📊 全寻址方式对比表</button>
+        <div class="kbd-tip" title="支持全局键盘快捷键控制">
+          ⌨️ <span class="kbd">Space</span> 播放 <span class="kbd">←</span><span class="kbd">→</span> 步进 <span class="kbd">R</span> 重置
+        </div>
+      </div>
+    </div>
+    <!-- 8大寻址方式主标签 -->
+    <nav id="modeTabs" class="tabs-bar" aria-label="寻址方式切换"></nav>
+  </header>
+
+  <!-- 二级场景切换栏 -->
+  <section class="case-bar">
+    <div id="caseBar" class="case-bar-inner"></div>
+  </section>
+
+  <!-- 主体双栏工作区 -->
+  <main>
+    <!-- 左侧：CPU + 地址ALU + 系统总线 + 主存 仿真画布 -->
+    <div class="stage-card">
+      <div class="subtitle-bar">
+        <div class="subtitle-text">
+          <span class="pulse-dot"></span>
+          <span id="subtitleText">准备就绪</span>
+        </div>
+        <div class="mem-counters">
+          <span id="badgeFetch" class="mem-badge mono">取指访存: 0次</span>
+          <span id="badgeExec" class="mem-badge mono">执行阶段访存: 0次</span>
+        </div>
+      </div>
+
+      <div id="datapathStage" class="datapath-stage">
+        <!-- 1. CPU 内部模块 -->
+        <div class="hw-zone" id="zoneCpu">
+          <div class="hw-zone-title">
+            <span>🖥️ CPU 内部核心部件</span>
+            <span class="mono" style="font-size:10px;color:#64748b;">16-bit 字长</span>
+          </div>
+
+          <!-- 指令寄存器 IR -->
+          <div id="boxIR" class="ir-box">
+            <div class="ir-label">
+              <span>指令寄存器 IR</span>
+              <span id="irAsm" class="mono" style="color:#4f46e5;">-</span>
+            </div>
+            <div class="ir-fields">
+              <div id="irOp" class="ir-cell"><small>操作码 OP</small><span class="mono">-</span></div>
+              <div id="irM"  class="ir-cell"><small>寻址特征 M</small><span class="mono">-</span></div>
+              <div id="irA"  class="ir-cell"><small>形式地址 A</small><span class="mono">-</span></div>
+            </div>
+          </div>
+
+          <!-- 寄存器组 -->
+          <div class="reg-grid">
+            <div id="reg-PC" class="reg-item">
+              <div class="reg-head"><span>PC</span><span class="reg-role">程序计数器</span></div>
+              <div class="reg-val mono"><span class="val-txt">1000H</span><span class="delta-slot"></span></div>
+            </div>
+            <div id="reg-ACC" class="reg-item">
+              <div class="reg-head"><span>ACC</span><span class="reg-role">累加器</span></div>
+              <div class="reg-val mono"><span class="val-txt">0000H</span><span class="delta-slot"></span></div>
+            </div>
+            <div id="reg-R1" class="reg-item">
+              <div class="reg-head"><span>R1</span><span class="reg-role">通用寄存器</span></div>
+              <div class="reg-val mono"><span class="val-txt">0000H</span><span class="delta-slot"></span></div>
+            </div>
+            <div id="reg-R2" class="reg-item">
+              <div class="reg-head"><span>R2</span><span class="reg-role">通用寄存器</span></div>
+              <div class="reg-val mono"><span class="val-txt">0000H</span><span class="delta-slot"></span></div>
+            </div>
+            <div id="reg-BR" class="reg-item">
+              <div class="reg-head"><span>BR</span><span class="reg-role">基址·OS控</span></div>
+              <div class="reg-val mono"><span class="val-txt">0000H</span><span class="delta-slot"></span></div>
+            </div>
+            <div id="reg-IX" class="reg-item">
+              <div class="reg-head"><span>IX</span><span class="reg-role">变址·用户控</span></div>
+              <div class="reg-val mono"><span class="val-txt">0000H</span><span class="delta-slot"></span></div>
+            </div>
+            <div id="reg-SP" class="reg-item" style="grid-column: span 2;">
+              <div class="reg-head"><span>SP (堆栈指针)</span><span class="reg-role">指向当前栈顶</span></div>
+              <div class="reg-val mono"><span class="val-txt">3000H</span><span class="delta-slot"></span></div>
+            </div>
+          </div>
+
+          <!-- 地址加法器 / 符号扩展 ALU -->
+          <div id="boxALU" class="alu-box">
+            <div class="alu-title">
+              <span>⚡ 地址加法器 / 符号扩展 ALU</span>
+              <span id="aluTag" class="mono">IDLE</span>
+            </div>
+            <div id="aluExpr" class="alu-expr mono">等待地址或数据运算...</div>
+          </div>
+        </div>
+
+        <!-- 2. 系统总线桥接区 -->
+        <div class="bus-column">
+          <div id="busAB" class="bus-lane bus-ab">
+            <div>地址总线 AB ⟶</div>
+            <div id="busABVal" class="bus-sub mono">空闲</div>
+          </div>
+          <div id="busDB" class="bus-lane bus-db">
+            <div>⟵ 数据总线 DB ⟶</div>
+            <div id="busDBVal" class="bus-sub mono">空闲</div>
+          </div>
+        </div>
+
+        <!-- 3. 主存储器 Main Memory -->
+        <div class="hw-zone" id="zoneMem">
+          <div class="hw-zone-title">
+            <span>💾 主存储器 (Main Memory)</span>
+            <span class="mono" style="font-size:10px;color:#64748b;">按字节编址</span>
+          </div>
+          <div id="memList" class="mem-list"></div>
+        </div>
+
+        <!-- 动态数据包粒子与主存跳转箭头 SVG 覆盖层 -->
+        <svg id="overlaySvg">
+          <defs>
+            <marker id="ptr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#d97706"/>
+            </marker>
+            <marker id="ptr-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#4f46e5"/>
+            </marker>
+          </defs>
+          <g id="svgPointers"></g>
+          <g id="svgParticles"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 右侧教学解说栏 -->
+    <div class="side-col">
+      <!-- 当前步骤详细解说卡 -->
+      <div class="panel-card step-card">
+        <div class="panel-head">
+          <span class="panel-kicker">📖 当前步骤详尽解说</span>
+          <span id="phaseTag" class="phase-tag">准备</span>
+        </div>
+        <h2 id="stepTitle" class="step-title"></h2>
+        <div id="stepDesc" class="step-desc"></div>
+      </div>
+
+      <!-- 核心公式与动态代入板 -->
+      <div class="panel-card formula-card">
+        <div class="panel-head">
+          <span class="panel-kicker" style="color:#94a3b8;">📐 有效地址公式 & 实时数值代入</span>
+        </div>
+        <div id="formulaMain" class="formula-main mono"></div>
+        <div id="formulaSub" class="formula-sub mono"></div>
+      </div>
+
+      <!-- 高频考点与易错避坑卡 -->
+      <div class="panel-card pitfall-card">
+        <div class="panel-head">
+          <span class="panel-kicker" style="color:#92400e;">⚠️ 高频考点与易错避坑</span>
+        </div>
+        <div id="pitfallBody" class="pitfall-body"></div>
+      </div>
+
+      <!-- 步骤导航大纲 -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <span class="panel-kicker">🗺️ 步骤导航大纲（点击直达）</span>
+        </div>
+        <div id="outlineList" class="outline-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 悬浮控制胶囊栏 (Floating Control Dock) -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住此处自由拖动悬浮栏">⋮⋮</div>
+    <button id="btnReset" class="dock-btn dock-expandable" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-primary" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-progress dock-expandable">
+      <span id="dockStepText" class="dock-step-text mono">1 / 1</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="0" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-expandable mono" title="切换播放倍速">1.0x</button>
+    <button id="btnCenter" class="dock-btn icon-only dock-expandable" title="悬浮栏居中复位">⌖</button>
+    <button id="btnCollapse" class="dock-btn icon-only" title="折叠/展开控制栏">▾</button>
+  </div>
+
+  <!-- 全寻址方式对比表模态框 -->
+  <div id="compareModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="font-size:16.5px;font-weight:800;color:#0f172a;">📊 计算机组成原理：重要寻址方式全景对比表</h3>
+        <button id="btnCloseCompare" class="close-btn" title="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>寻址方式</th>
+              <th>有效地址 EA / 操作数</th>
+              <th>取指后访存</th>
+              <th>操作数位置</th>
+              <th>核心优缺点与高频应用场景</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>立即寻址</td>
+              <td class="mono">操作数 = A</td>
+              <td><b>0 次</b></td>
+              <td>指令字内</td>
+              <td>最快，不访存；但数据位数受形式地址 A 限制（注意补码符号扩展）。用于设定常数、初值。</td>
+            </tr>
+            <tr>
+              <td>直接寻址</td>
+              <td class="mono">EA = A</td>
+              <td><b>1 次</b></td>
+              <td>主存</td>
+              <td>简单直接；但寻址范围受限（仅 A 位数决定），且修改地址需改指令。用于访问全局变量。</td>
+            </tr>
+            <tr>
+              <td>间接寻址</td>
+              <td class="mono">一次: EA=(A)<br>多次: 查 I 位</td>
+              <td><b>2 次及以上</b></td>
+              <td>主存</td>
+              <td>极大扩大寻址范围至主存字长，便于编制子程序/指针；但访存次数多、速度慢。</td>
+            </tr>
+            <tr>
+              <td>寄存器寻址</td>
+              <td class="mono">操作数 = (Ri)</td>
+              <td><b>0 次</b></td>
+              <td>CPU 寄存器</td>
+              <td>指令极短、执行速度最快；但寄存器数量有限。用于高频局部变量运算。</td>
+            </tr>
+            <tr>
+              <td>寄存器间址</td>
+              <td class="mono">EA = (Ri)</td>
+              <td><b>1 次</b></td>
+              <td>主存</td>
+              <td>指令短、寻址范围大（寄存器字长），比主存间址少 1 次访存！常用于指针解引用。</td>
+            </tr>
+            <tr>
+              <td>隐含 / 堆栈</td>
+              <td class="mono">隐含 ACC 或 (SP)</td>
+              <td>0~3 次</td>
+              <td>ACC / 栈顶</td>
+              <td>缩短指令字长（零地址指令无地址字段）；硬件堆栈靠 SP 自动增减完成弹出/压栈。</td>
+            </tr>
+            <tr>
+              <td>相对寻址</td>
+              <td class="mono">EA = (PC) + A</td>
+              <td>转移: 0 次</td>
+              <td>主存(目标指令)</td>
+              <td><b>面向程序浮动（位置无关代码 PIC）</b>！408必考：取指后 PC 先加指令长度，A 为补码可正可负。</td>
+            </tr>
+            <tr>
+              <td>基址寻址</td>
+              <td class="mono">EA = (BR) + A</td>
+              <td><b>1 次</b></td>
+              <td>主存</td>
+              <td><b>面向操作系统（多道程序重定位）</b>。BR 由 OS 控制用户不可改，A 不变而改 BR 即可搬迁进程。</td>
+            </tr>
+            <tr>
+              <td>变址寻址</td>
+              <td class="mono">EA = (IX) + A</td>
+              <td><b>1 次</b></td>
+              <td>主存</td>
+              <td><b>面向用户（数组/循环遍历）</b>。A 为数组首址不变，用户程序递增 IX 即可遍历各元素。</td>
+            </tr>
+            <tr>
+              <td>复合寻址</td>
+              <td class="mono">先变址后间址: ((IX)+A)<br>先间址后变址: (A)+(IX)</td>
+              <td><b>2 次</b></td>
+              <td>主存</td>
+              <td>408 超高频考点！前者适合指针数组 <code>ptr[i]</code>，后者适合通过首址指针访问数组 <code>(*p)[i]</code>。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 8大寻址方式与 16 个完整案例元数据
+    // =========================================================================
+    const MODES = [
+      { id: 'imm',   name: '1. 立即寻址' },
+      { id: 'dir',   name: '2. 直接寻址' },
+      { id: 'ind',   name: '3. 间接寻址' },
+      { id: 'reg',   name: '4. 寄存器 & 寄存器间址' },
+      { id: 'imp',   name: '5. 隐含寻址 & 堆栈' },
+      { id: 'rel',   name: '6. 相对寻址 (PC+A)' },
+      { id: 'base',  name: '7. 基址寻址 (BR+A)' },
+      { id: 'idx',   name: '8. 变址 & 复合寻址' }
+    ];
+
+    const CASES = {
+      imm: [
+        { id: 'normal', type: 'norm', label: '无符号立即数赋值', sub: 'MOV R1, #2AH' },
+        { id: 'sign',   type: 'spec', label: '补码负数与符号扩展', sub: 'MOV R1, #-2 (FEH→FFFEH)' }
+      ],
+      dir: [
+        { id: 'normal', type: 'norm', label: '标准直接访存读数', sub: 'LOAD R1, [2000H]' },
+        { id: 'limit',  type: 'spec', label: '寻址范围受限与越界告警', sub: '8位地址无法直达 5000H' }
+      ],
+      ind: [
+        { id: 'once',   type: 'norm', label: '一次间接寻址', sub: 'LOAD R1, @(2000H)' },
+        { id: 'multi',  type: 'spec', label: '多次间址与特征位 I 判别', sub: '3级指针链 I=1→1→0' }
+      ],
+      reg: [
+        { id: 'direct', type: 'norm', label: '寄存器寻址 (0次访存)', sub: 'ADD R1, R2' },
+        { id: 'ind',    type: 'spec', label: '寄存器间接寻址 (指针解引用)', sub: 'LOAD R1, (R2)' }
+      ],
+      imp: [
+        { id: 'acc',    type: 'norm', label: '单地址累加器隐含寻址', sub: 'ADD 2000H (隐含 ACC)' },
+        { id: 'stack',  type: 'spec', label: '零地址指令堆栈寻址', sub: 'ADD (全靠 SP 弹出/压栈)' }
+      ],
+      rel: [
+        { id: 'fwd',    type: 'norm', label: '正偏移向前转移', sub: 'JMP +06H' },
+        { id: 'back',   type: 'spec', label: 'PC先自增 + 负偏移回跳 + 程序浮动', sub: '408高频: JMP FAH (-6)' }
+      ],
+      base: [
+        { id: 'normal', type: 'norm', label: '基址扩展寻址空间', sub: 'BR=2000H, A=0010H' },
+        { id: 'reloc',  type: 'spec', label: '多道程序内存重定位', sub: 'OS 仅改 BR: 2000H→5000H' }
+      ],
+      idx: [
+        { id: 'array',  type: 'norm', label: '数组顺序遍历 (用户控 IX)', sub: 'LOAD R1, 3000H[IX]' },
+        { id: 'comp',   type: 'spec', label: '先变址后间址 vs 先间址后变址', sub: '408大坑: ((IX)+A) vs (A)+(IX)' }
+      ]
+    };
+
+    // =========================================================================
+    // 2. 步骤数据构造辅助函数
+    // =========================================================================
+    const baseRegs = (ov = {}) => ({
+      PC: '1000H', ACC: '0000H', R1: '0000H', R2: '0000H',
+      BR: '0000H', IX: '0000H', SP: '3000H', ...ov
+    });
+
+    function buildScenario(modeId, caseId) {
+      // ---------- 1. 立即寻址 ----------
+      if (modeId === 'imm' && caseId === 'normal') {
+        const mem = [
+          { addr: '1000H', val: 'MOV R1,#2AH', tag: '指令代码' },
+          { addr: '1002H', val: 'NEXT INST',   tag: '下条指令' },
+          { addr: '2000H', val: '0055H',       tag: '数据区(未访)' }
+        ];
+        return {
+          formula: '操作数 = A（形式地址本身即为数据）',
+          pitfall: '立即寻址在<b>取指阶段</b>就把操作数连同指令一起读入 CPU 了，因此在<b>执行阶段访存次数为 0</b>！速度极快，常用于给寄存器赋初值或常量运算。',
+          steps: [
+            {
+              phase: '取指阶段', phaseType: '', sub: 'PC=1000H 发往主存，读取指令 MOV R1, #2AH 进入 IR，PC 自动 +2',
+              title: '1. 取指令入 IR，PC 自动递增为 1002H',
+              desc: 'CPU 将 <code>PC = 1000H</code> 经地址总线发往主存，访存 1 次读出指令 <code>MOV R1, #2AH</code> 存入指令寄存器 <code>IR</code>；同时 <code>PC</code> 自动加指令长度 2 变为 <code>1002H</code>。',
+              formulaSub: '取指访存 = 1 次，指令已进入 IR',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'MOV R1,#2AH', op: 'MOV R1', m: '#(立即)', a: '2AH', hl: 'all' },
+              regs: baseRegs({ PC: '1002H' }), regHl: { PC: 'write' }, regDelta: { PC: '+2' },
+              alu: { tag: 'IDLE', expr: '无需计算有效地址' },
+              bus: { ab: '1000H', db: 'MOV R1,#2AH', abAct: true, dbAct: true },
+              mem, memHl: { '1000H': 'read' },
+              particles: [
+                { from: 'reg-PC', to: 'mem-1000H', text: 'PC=1000H', color: '#4f46e5' },
+                { from: 'mem-1000H', to: 'boxIR', text: '指令入IR', color: '#059669', delay: 260 }
+              ]
+            },
+            {
+              phase: '译码识别', phaseType: 'warn', sub: '控制器译码发现寻址特征 M = # (立即寻址)，直接锁定形式地址 A = 2AH',
+              title: '2. 译码识别立即寻址特征位，提取操作数 2AH',
+              desc: '控制单元分析 <code>IR</code> 中的寻址特征字段 <code>M = #</code>，确认这是<b>立即寻址</b>：形式地址字段 <code>A = 2AH</code> 不是内存地址，而是操作数本身！',
+              formulaSub: '操作数 = A = 2AH (十进制 42)',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'MOV R1,#2AH', op: 'MOV R1', m: '#(立即)', a: '2AH', hl: 'm,a' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'BYPASS', expr: '立即数直通：002AH (无需访存)' },
+              bus: { ab: '空闲', db: '空闲' },
+              mem, memHl: {}
+            },
+            {
+              phase: '执行写回', phaseType: 'green', sub: '在 CPU 内部直接将 002AH 写入 R1，全程执行阶段 0 次访存！',
+              title: '3. 立即数 002AH 直接写入 R1，执行完成',
+              desc: '在 CPU 内部直接把 <code>002AH</code> 送入通用寄存器 <code>R1</code>。注意观察系统总线与主存：整个执行阶段<b>完全没有访问主存（0 次访存）</b>！',
+              formulaSub: 'R1 ← 002AH | 执行阶段访存 = 0 次',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'MOV R1,#2AH', op: 'MOV R1', m: '#(立即)', a: '2AH', hl: 'a' },
+              regs: baseRegs({ PC: '1002H', R1: '002AH' }), regHl: { R1: 'write' }, regDelta: { R1: '新值' },
+              alu: { tag: 'DONE', expr: 'R1 ← 002AH (0次执行访存)', active: true },
+              bus: { ab: '空闲 (0次)', db: '空闲 (0次)' },
+              mem, memHl: {},
+              particles: [{ from: 'irA', to: 'reg-R1', text: '002AH', color: '#059669' }]
+            }
+          ]
+        };
+      }
+
+      if (modeId === 'imm' && caseId === 'sign') {
+        const mem = [
+          { addr: '1000H', val: 'MOV R1,#FEH', tag: '8位补码 -2' },
+          { addr: '1002H', val: 'NEXT INST',   tag: '下条指令' }
+        ];
+        return {
+          formula: '8位补码 A → 符号扩展(高8位补符号位) → 16位补码',
+          pitfall: '<b>408高频易错点：</b>立即数通常用<b>补码</b>表示，其数值范围受形式地址位数 <code>n</code> 限制（<code>-2^(n-1) ~ 2^(n-1)-1</code>）。将短立即数送入长寄存器时，有符号数必须做<b>符号扩展</b>（高位全补符号位 1），若误做零扩展 <code>00FEH</code> 会错误变成 <code>+254</code>！',
+          steps: [
+            {
+              phase: '取指阶段', phaseType: '', sub: '读取指令 MOV R1, #-2（8位补码形式地址 A = FEH）进入 IR',
+              title: '1. 取指令入 IR：8位形式地址 A 存的是补码 FEH',
+              desc: '读取 <code>1000H</code> 处指令进入 <code>IR</code>，<code>PC</code> 自增为 <code>1002H</code>。指令中的立即数 <code>-2</code> 在 8 位补码中表示为 <code>FEH</code>（二进制 <code>1111 1110B</code>）。',
+              formulaSub: 'A = FEH (8位补码 = 1111 1110B = -2)',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'MOV R1,#-2', op: 'MOV R1', m: '#(立即)', a: 'FEH (8b)', hl: 'a' },
+              regs: baseRegs({ PC: '1002H' }), regHl: { PC: 'write' }, regDelta: { PC: '+2' },
+              alu: { tag: 'WAIT', expr: '准备检测 8位立即数符号位' },
+              bus: { ab: '1000H', db: 'MOV R1,#FEH', abAct: true, dbAct: true },
+              mem, memHl: { '1000H': 'read' },
+              particles: [{ from: 'mem-1000H', to: 'boxIR', text: 'A=FEH', color: '#059669' }]
+            },
+            {
+              phase: '符号扩展', phaseType: 'warn', sub: '检测到 8位 FEH 最高符号位为 1，符号扩展单元将高 8 位全部补 1！',
+              title: '2. 符号扩展单元：FEH (1111 1110) → FFFEH (-2)',
+              desc: '目标寄存器 <code>R1</code> 是 16 位的，而 <code>A = FEH</code> 只有 8 位。符号扩展单元检测到最高位（符号位）为 <code>1</code>，于是将高 8 位全部填充为 <code>1</code>（即 <code>FFH</code>），拼成 16 位补码 <b><code>FFFEH</code></b>（仍为十进制 <code>-2</code>）！<br>对比：若错误做零扩展会得到 <code>00FEH (+254)</code>，数值完全错误！',
+              formulaSub: 'SignExt(FEH) = 1111 1111 1111 1110B = FFFEH (-2)',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'MOV R1,#-2', op: 'MOV R1', m: '#(立即)', a: 'FEH (8b)', hl: 'a' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'SIGN-EXT', expr: '8b FEH (符号位=1) ⟶ 16b FFFEH (-2)', active: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem, memHl: {},
+              particles: [{ from: 'irA', to: 'boxALU', text: '8b FEH', color: '#d97706' }]
+            },
+            {
+              phase: '写入 R1', phaseType: 'green', sub: '将符号扩展后的 16位补码 FFFEH (-2) 写入 R1',
+              title: '3. 16位补码 FFFEH 写入 R1，完成负数赋值',
+              desc: '将扩展后的 <code>FFFEH</code> 写入 16 位寄存器 <code>R1</code>，全程执行阶段 0 次访存，且真值精确保持为 <code>-2</code>。',
+              formulaSub: 'R1 ← FFFEH (-2) | 8位补码范围: -128 ~ +127',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'MOV R1,#-2', op: 'MOV R1', m: '#(立即)', a: 'FEH (8b)' },
+              regs: baseRegs({ PC: '1002H', R1: 'FFFEH' }), regHl: { R1: 'write' }, regDelta: { R1: '-2' },
+              alu: { tag: 'DONE', expr: '输出 FFFEH (-2) ⟶ R1', active: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem, memHl: {},
+              particles: [{ from: 'boxALU', to: 'reg-R1', text: 'FFFEH(-2)', color: '#059669' }]
+            }
+          ]
+        };
+      }
+
+      // ---------- 2. 直接寻址 ----------
+      if (modeId === 'dir' && caseId === 'normal') {
+        const mem = [
+          { addr: '1000H', val: 'LOAD R1,[2000H]', tag: '指令代码' },
+          { addr: '2000H', val: '0055H',           tag: '目标操作数' },
+          { addr: '2002H', val: '0066H',           tag: '其他数据' }
+        ];
+        return {
+          formula: 'EA = A（形式地址即为有效地址）',
+          pitfall: '直接寻址只需在执行阶段<b>访存 1 次</b>，无需额外地址计算；但修改操作数位置时必须修改指令本身，且寻址空间严格受限于形式地址 <code>A</code> 的位数。',
+          steps: [
+            {
+              phase: '取指阶段', phaseType: '', sub: '从 1000H 取出指令 LOAD R1, [2000H] 存入 IR，PC 自动 +2',
+              title: '1. 取指令入 IR，PC 变为 1002H',
+              desc: '按 <code>PC = 1000H</code> 访存读入指令 <code>LOAD R1, [2000H]</code>，<code>PC</code> 更新为 <code>1002H</code>。',
+              formulaSub: '取指访存 = 1 次',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'LOAD R1,[2000H]', op: 'LOAD R1', m: '直接', a: '2000H', hl: 'all' },
+              regs: baseRegs({ PC: '1002H' }), regHl: { PC: 'write' }, regDelta: { PC: '+2' },
+              alu: { tag: 'IDLE', expr: '等待译码' },
+              bus: { ab: '1000H', db: 'LOAD R1,[2000H]', abAct: true, dbAct: true },
+              mem, memHl: { '1000H': 'read' },
+              particles: [{ from: 'mem-1000H', to: 'boxIR', text: '指令入IR', color: '#059669' }]
+            },
+            {
+              phase: '发地址访存', phaseType: 'warn', sub: '提取 A = 2000H 作为有效地址 EA，经地址总线 AB 发往主存',
+              title: '2. 确定 EA = 2000H，经地址总线 AB 发起第 1 次执行访存',
+              desc: '译码确认直接寻址，直接取形式地址 <code>EA = A = 2000H</code>，通过<b>地址总线 AB</b> 发送给主存储器，选中 <code>2000H</code> 号存储单元。',
+              formulaSub: 'EA = A = 2000H',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,[2000H]', op: 'LOAD R1', m: '直接', a: '2000H', hl: 'a' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'DIRECT', expr: 'EA = A = 2000H', active: true },
+              bus: { ab: 'EA=2000H', db: '等待读出', abAct: true },
+              mem, memHl: { '2000H': 'read' },
+              particles: [{ from: 'irA', to: 'mem-2000H', text: 'EA=2000H', color: '#4f46e5' }]
+            },
+            {
+              phase: '取数写回', phaseType: 'green', sub: '主存 2000H 读出操作数 0055H，经数据总线 DB 写入 R1',
+              title: '3. 读出操作数 0055H 写入 R1，完成直接寻址',
+              desc: '主存将 <code>2000H</code> 单元的内容 <b><code>0055H</code></b> 放到<b>数据总线 DB</b> 上，CPU 接收后写入 <code>R1</code>。执行阶段共访存 <b>1 次</b>。',
+              formulaSub: 'R1 ← (2000H) = 0055H | 执行访存 = 1 次',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,[2000H]', op: 'LOAD R1', m: '直接', a: '2000H' },
+              regs: baseRegs({ PC: '1002H', R1: '0055H' }), regHl: { R1: 'write' }, regDelta: { R1: '0055H' },
+              alu: { tag: 'DONE', expr: '操作数 0055H 已写入 R1' },
+              bus: { ab: '2000H', db: 'Data=0055H', dbAct: true },
+              mem, memHl: { '2000H': 'data' },
+              particles: [{ from: 'mem-2000H', to: 'reg-R1', text: 'Data=0055H', color: '#059669' }]
+            }
+          ]
+        };
+      }
+
+      if (modeId === 'dir' && caseId === 'limit') {
+        const mem = [
+          { addr: '0000H', val: '0011H', tag: '直接可寻址区' },
+          { addr: '00FFH', val: '0022H', tag: '8位上限 (255)' },
+          { addr: '5000H', val: '9999H', tag: '高地址目标(越界!)' }
+        ];
+        return {
+          formula: '8位形式地址 A ⇒ 最大直接寻址范围 = 2^8 = 256 单元 (0000H~00FFH)',
+          pitfall: '<b>为什么需要间接寻址和基址寻址？</b>因为指令字长有限（如 16 位指令还要分给操作码 OP 和寻址特征 M），留给形式地址 A 的位数往往很短，直接寻址根本够不到高地址内存！',
+          steps: [
+            {
+              phase: '背景设定', phaseType: '', sub: '16位指令字中，OP 占 6 位、M 占 2 位，留给形式地址 A 仅剩 8 位！',
+              title: '1. 指令字长受限：形式地址 A 只有 8 位宽度',
+              desc: '在 16 位定长指令系统中，操作码与寻址特征位占去 8 位后，形式地址字段 <code>A</code> 仅剩 <b>8 位</b>，最多只能表示 <code>00H ~ FFH</code>（即 <code>0000H ~ 00FFH</code> 共 256 个单元）。',
+              formulaSub: 'A 位宽 = 8 bit ⇒ 寻址范围 [0000H, 00FFH]',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'LOAD R1,[5000H?]', op: 'LOAD (6b)', m: '直接(2b)', a: '仅8位!', hl: 'a' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'CHECK', expr: '8位地址上限 = 00FFH (255)' },
+              bus: { ab: '空闲', db: '空闲' },
+              mem, memHl: { '0000H': 'read', '00FFH': 'read' }
+            },
+            {
+              phase: '越界告警!', phaseType: 'danger', sub: '试图直接寻址高地址 5000H，8位字段彻底放不下，发生地址截断！',
+              title: '2. 无法直接访问 5000H：发生地址截断与越界错误',
+              desc: '当程序想直接读取高地址 <code>5000H</code>（需要 16 位地址）的数据 <code>9999H</code> 时，8 位形式地址 <code>A</code> 根本装不下 <code>5000H</code>！若强行截断低 8 位会变成 <code>0000H</code>，彻底指错单元！<br><b>解决之道：</b>使用<b>间接寻址</b>、<b>寄存器间址</b>或<b>基址寻址</b>来突破指令字长限制！',
+              formulaSub: 'ERROR: 5000H > 00FFH (需 16 位，A 仅 8 位)',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'LOAD R1,[5000H?]', op: 'LOAD (6b)', m: '直接(2b)', a: '5000H 越界!', hl: 'err' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'OVERFLOW', expr: '⚠️ 越界告警：5000H 超出 8位直接寻址范围!', error: true },
+              bus: { ab: '截断错误!', db: '中止' },
+              mem, memHl: { '5000H': 'err' },
+              particles: [{ from: 'irA', to: 'mem-5000H', text: '⚠️ 越界!', color: '#dc2626' }]
+            }
+          ]
+        };
+      }
+
+      // ---------- 3. 间接寻址 ----------
+      if (modeId === 'ind' && caseId === 'once') {
+        const mem = [
+          { addr: '1000H', val: 'LOAD R1,@(2000H)', tag: '指令代码' },
+          { addr: '2000H', val: '4050H',            tag: '存放有效地址 EA' },
+          { addr: '4050H', val: '0099H',            tag: '真正操作数' }
+        ];
+        return {
+          formula: 'EA = (A)（先访存读地址，再访存读数据）',
+          pitfall: '一次间接寻址在执行阶段必须<b>访存 2 次</b>！第 1 次从 <code>2000H</code> 读回的 <code>4050H</code> 是<b>有效地址</b>而非操作数，必须再发往地址总线读第 2 次。',
+          steps: [
+            {
+              phase: '取指阶段', phaseType: '', sub: '取指令 LOAD R1, @(2000H) 入 IR，PC 自动 +2',
+              title: '1. 取指令入 IR，识别间接寻址特征 @',
+              desc: '取指访存 1 次读入指令 <code>LOAD R1, @(2000H)</code>，形式地址 <code>A = 2000H</code> 是“地址的地址”。',
+              formulaSub: 'A = 2000H，准备第 1 次执行访存',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'LOAD R1,@(2000H)', op: 'LOAD R1', m: '@(间址)', a: '2000H', hl: 'all' },
+              regs: baseRegs({ PC: '1002H' }), regHl: { PC: 'write' }, regDelta: { PC: '+2' },
+              alu: { tag: 'IDLE', expr: '准备一次间接寻址' },
+              bus: { ab: '1000H', db: '指令', abAct: true, dbAct: true },
+              mem, memHl: { '1000H': 'read' },
+              particles: [{ from: 'mem-1000H', to: 'boxIR', text: '指令入IR', color: '#059669' }]
+            },
+            {
+              phase: '间址访存(第1次)', phaseType: 'warn', sub: '发 A=2000H 访存，读出有效地址 EA = 4050H（注意：还不是操作数！）',
+              title: '2. 第 1 次执行访存：从 2000H 读出有效地址 4050H',
+              desc: '将 <code>A = 2000H</code> 经地址总线发往主存，读出该单元存放的内容 <b><code>4050H</code></b>。因为是间接寻址，<code>4050H</code> 被送往地址单元作为真正的有效地址 <code>EA</code>！',
+              formulaSub: 'EA = (2000H) = 4050H | 执行访存 = 1 次',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,@(2000H)', op: 'LOAD R1', m: '@(间址)', a: '2000H', hl: 'a' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'EA READY', expr: '取得有效地址 EA = (2000H) = 4050H', active: true },
+              bus: { ab: '2000H', db: 'EA=4050H', abAct: true, dbAct: true },
+              mem, memHl: { '2000H': 'indirect' },
+              pointers: [{ from: '2000H', to: '4050H', color: '#d97706', label: '指向EA' }],
+              particles: [
+                { from: 'irA', to: 'mem-2000H', text: 'A=2000H', color: '#4f46e5' },
+                { from: 'mem-2000H', to: 'boxALU', text: 'EA=4050H', color: '#d97706', delay: 280 }
+              ]
+            },
+            {
+              phase: '取数访存(第2次)', phaseType: 'green', sub: '发 EA=4050H 进行第 2 次访存，取出真正操作数 0099H 写入 R1',
+              title: '3. 第 2 次执行访存：从 4050H 读出操作数 0099H 写入 R1',
+              desc: '将 <code>EA = 4050H</code> 发往地址总线，进行第 2 次执行访存，读出真正的操作数 <b><code>0099H</code></b> 经数据总线写入 <code>R1</code>。执行阶段累计访存 <b>2 次</b>。',
+              formulaSub: 'R1 ← (4050H) = 0099H | 执行访存 = 2 次',
+              fetchCnt: 1, execCnt: 2,
+              ir: { asm: 'LOAD R1,@(2000H)', op: 'LOAD R1', m: '@(间址)', a: '2000H' },
+              regs: baseRegs({ PC: '1002H', R1: '0099H' }), regHl: { R1: 'write' }, regDelta: { R1: '0099H' },
+              alu: { tag: 'DONE', expr: 'EA=4050H ⟶ 数据 0099H' },
+              bus: { ab: 'EA=4050H', db: 'Data=0099H', abAct: true, dbAct: true },
+              mem, memHl: { '2000H': 'indirect', '4050H': 'data' },
+              pointers: [{ from: '2000H', to: '4050H', color: '#d97706', label: 'EA' }],
+              particles: [
+                { from: 'boxALU', to: 'mem-4050H', text: 'EA=4050H', color: '#4f46e5' },
+                { from: 'mem-4050H', to: 'reg-R1', text: '0099H', color: '#059669', delay: 280 }
+              ]
+            }
+          ]
+        };
+      }
+
+      if (modeId === 'ind' && caseId === 'multi') {
+        const mem = [
+          { addr: '1000H', val: 'LOAD R1,@(2000H)', tag: '指令代码' },
+          { addr: '2000H', iBit: 1, val: '4050H',   tag: '1级间址 (I=1)' },
+          { addr: '4050H', iBit: 1, val: '6080H',   tag: '2级间址 (I=1)' },
+          { addr: '6080H', iBit: 0, val: '7010H',   tag: '终级EA (I=0)' },
+          { addr: '7010H', val: '00ABH',            tag: '最终操作数' }
+        ];
+        return {
+          formula: '多次间址：最高位 I=1 继续间址，直至 I=0 得到最终 EA',
+          pitfall: '<b>408高频考点：</b>多次间址通过存储字最高位 <code>I</code> 决定是否继续间接访问。虽然能将寻址空间扩大至整个主存字长，但每多一层间址就多 1 次访存（本例执行阶段共访存 <b>4 次</b>），严重拖慢执行速度！',
+          steps: [
+            {
+              phase: '第1次间址 (I=1)', phaseType: 'warn', sub: '访存 2000H 读回 [I=1 | 4050H]，检测到 I=1 判定仍是间址，继续跳转！',
+              title: '1. 访存 2000H：检测到 I=1，继续向 4050H 间址',
+              desc: '取指完成后，按 <code>A = 2000H</code> 第 1 次访存，读回 <code>[I=1 | 4050H]</code>。CPU 检测最高位 <b><code>I = 1</code></b>，说明 <code>4050H</code> 还不是最终有效地址，必须继续间址循环！',
+              formulaSub: '(2000H) = [I=1 | 4050H] ⇒ 继续跳转',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,@(2000H)', op: 'LOAD R1', m: '多次间址', a: '2000H', hl: 'a' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'I=1 继续', expr: '检测 I=1 ⟶ 下一地址 4050H', active: true },
+              bus: { ab: '2000H', db: 'I=1|4050H', abAct: true, dbAct: true },
+              mem, memHl: { '2000H': 'indirect' },
+              pointers: [{ from: '2000H', to: '4050H', color: '#d97706', label: 'I=1' }],
+              particles: [{ from: 'irA', to: 'mem-2000H', text: '2000H', color: '#4f46e5' }]
+            },
+            {
+              phase: '第2次间址 (I=1)', phaseType: 'warn', sub: '访存 4050H 读回 [I=1 | 6080H]，I 仍为 1，继续第 3 级跳转！',
+              title: '2. 访存 4050H：检测到 I=1，继续向 6080H 间址',
+              desc: '发 <code>4050H</code> 进行第 2 次执行访存，读回 <code>[I=1 | 6080H]</code>。特征位 <b><code>I = 1</code></b> 依然有效，继续沿指针链跳转到 <code>6080H</code>。',
+              formulaSub: '(4050H) = [I=1 | 6080H] ⇒ 继续跳转',
+              fetchCnt: 1, execCnt: 2,
+              ir: { asm: 'LOAD R1,@(2000H)', op: 'LOAD R1', m: '多次间址', a: '2000H' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'I=1 继续', expr: '检测 I=1 ⟶ 下一地址 6080H', active: true },
+              bus: { ab: '4050H', db: 'I=1|6080H', abAct: true, dbAct: true },
+              mem, memHl: { '2000H': 'indirect', '4050H': 'indirect' },
+              pointers: [
+                { from: '2000H', to: '4050H', color: '#d97706', label: 'I=1' },
+                { from: '4050H', to: '6080H', color: '#d97706', label: 'I=1' }
+              ],
+              particles: [{ from: 'boxALU', to: 'mem-4050H', text: '4050H', color: '#4f46e5' }]
+            },
+            {
+              phase: '第3次间址 (I=0)', phaseType: '', sub: '访存 6080H 读回 [I=0 | 7010H]，检测到 I=0，终止间址循环！',
+              title: '3. 访存 6080H：检测到 I=0，锁定最终有效地址 EA = 7010H',
+              desc: '发 <code>6080H</code> 进行第 3 次执行访存，读回 <code>[I=0 | 7010H]</code>。CPU 检测到最高位 <b><code>I = 0</code></b>，终于终止间址循环，确认最终有效地址 <b><code>EA = 7010H</code></b>！',
+              formulaSub: '(6080H) = [I=0 | 7010H] ⇒ 终止！EA = 7010H',
+              fetchCnt: 1, execCnt: 3,
+              ir: { asm: 'LOAD R1,@(2000H)', op: 'LOAD R1', m: '多次间址', a: '2000H' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'I=0 终止', expr: '✔ 检测到 I=0，最终 EA = 7010H', active: true },
+              bus: { ab: '6080H', db: 'I=0|7010H', abAct: true, dbAct: true },
+              mem, memHl: { '6080H': 'read' },
+              pointers: [
+                { from: '2000H', to: '4050H', color: '#d97706', label: '1' },
+                { from: '4050H', to: '6080H', color: '#d97706', label: '2' },
+                { from: '6080H', to: '7010H', color: '#4f46e5', label: 'I=0→EA' }
+              ],
+              particles: [{ from: 'boxALU', to: 'mem-6080H', text: '6080H', color: '#4f46e5' }]
+            },
+            {
+              phase: '第4次取数', phaseType: 'green', sub: '发最终 EA=7010H 读出操作数 00ABH 送入 R1，执行阶段共访存 4 次！',
+              title: '4. 第 4 次执行访存：从 7010H 取出最终操作数 00ABH 写入 R1',
+              desc: '按最终 <code>EA = 7010H</code> 进行第 4 次访存，取出操作数 <b><code>00ABH</code></b> 写入 <code>R1</code>。3 级间址共消耗了 4 次执行访存！',
+              formulaSub: 'R1 ← (7010H) = 00ABH | 执行阶段累计访存 = 4 次',
+              fetchCnt: 1, execCnt: 4,
+              ir: { asm: 'LOAD R1,@(2000H)', op: 'LOAD R1', m: '多次间址', a: '2000H' },
+              regs: baseRegs({ PC: '1002H', R1: '00ABH' }), regHl: { R1: 'write' }, regDelta: { R1: '00ABH' },
+              alu: { tag: 'DONE', expr: '最终操作数 00ABH 写入 R1' },
+              bus: { ab: 'EA=7010H', db: 'Data=00ABH', abAct: true, dbAct: true },
+              mem, memHl: { '7010H': 'data' },
+              pointers: [
+                { from: '2000H', to: '4050H', color: '#d97706', label: '1' },
+                { from: '4050H', to: '6080H', color: '#d97706', label: '2' },
+                { from: '6080H', to: '7010H', color: '#4f46e5', label: 'EA' }
+              ],
+              particles: [
+                { from: 'boxALU', to: 'mem-7010H', text: 'EA=7010H', color: '#4f46e5' },
+                { from: 'mem-7010H', to: 'reg-R1', text: '00ABH', color: '#059669', delay: 280 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // ---------- 4. 寄存器 & 寄存器间址 ----------
+      if (modeId === 'reg' && caseId === 'direct') {
+        const mem = [
+          { addr: '1000H', val: 'ADD R1, R2', tag: '极短指令字' },
+          { addr: '1002H', val: 'NEXT INST',  tag: '下条指令' }
+        ];
+        return {
+          formula: 'EA = Ri（操作数直接在 CPU 通用寄存器中）',
+          pitfall: '寄存器寻址执行阶段<b>0 次访存</b>，是所有寻址方式中执行速度最快的！而且由于寄存器数量少（如 16 个只需 4 位编码），能大幅缩短指令字长。',
+          steps: [
+            {
+              phase: '取指阶段', phaseType: '', sub: '取指令 ADD R1, R2 入 IR（仅含极短的寄存器编号）',
+              title: '1. 取指令入 IR：初始 R1=0010H，R2=0025H',
+              desc: '从 <code>1000H</code> 读入指令 <code>ADD R1, R2</code>。指令中不需要任何主存地址，只需用极短的二进制位指明寄存器编号 <code>R1</code> 和 <code>R2</code>。',
+              formulaSub: '操作数1 = (R1) = 0010H，操作数2 = (R2) = 0025H',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'ADD R1, R2', op: 'ADD', m: '寄存器', a: 'R1, R2', hl: 'all' },
+              regs: baseRegs({ PC: '1002H', R1: '0010H', R2: '0025H' }), regHl: { PC: 'write' }, regDelta: { PC: '+2' },
+              alu: { tag: 'IDLE', expr: '等待寄存器数据送入 ALU' },
+              bus: { ab: '1000H', db: 'ADD R1, R2', abAct: true, dbAct: true },
+              mem, memHl: { '1000H': 'read' },
+              particles: [{ from: 'mem-1000H', to: 'boxIR', text: 'ADD R1,R2', color: '#059669' }]
+            },
+            {
+              phase: '内部运算', phaseType: 'warn', sub: 'CPU 内部直接将 R1(0010H) 和 R2(0025H) 送入 ALU 相加',
+              title: '2. CPU 内部高速送数至 ALU：0010H + 0025H = 0035H',
+              desc: '无需经过外部系统总线，CPU 内部直接读取 <code>R1 = 0010H</code> 和 <code>R2 = 0025H</code> 送入 ALU 计算相加得 <b><code>0035H</code></b>。',
+              formulaSub: 'ALU = (R1) + (R2) = 0010H + 0025H = 0035H',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'ADD R1, R2', op: 'ADD', m: '寄存器', a: 'R1, R2', hl: 'a' },
+              regs: baseRegs({ PC: '1002H', R1: '0010H', R2: '0025H' }), regHl: { R1: 'read', R2: 'read' },
+              alu: { tag: 'ADD', expr: '0010H + 0025H = 0035H', active: true },
+              bus: { ab: '空闲 (0次)', db: '空闲 (0次)' },
+              mem, memHl: {},
+              particles: [
+                { from: 'reg-R1', to: 'boxALU', text: '0010H', color: '#4f46e5' },
+                { from: 'reg-R2', to: 'boxALU', text: '0025H', color: '#4f46e5', delay: 180 }
+              ]
+            },
+            {
+              phase: '回写 R1', phaseType: 'green', sub: '将结果 0035H 直接回写 R1，执行阶段 0 次访存！',
+              title: '3. 结果 0035H 回写 R1，指令极速完成',
+              desc: 'ALU 输出 <code>0035H</code> 直接写回 <code>R1</code>。整个执行过程 <b>0 次访存</b>，速度最快！',
+              formulaSub: 'R1 ← 0035H | 执行访存 = 0 次',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'ADD R1, R2', op: 'ADD', m: '寄存器', a: 'R1, R2' },
+              regs: baseRegs({ PC: '1002H', R1: '0035H', R2: '0025H' }), regHl: { R1: 'write' }, regDelta: { R1: '0035H' },
+              alu: { tag: 'DONE', expr: '0035H ⟶ R1', active: true },
+              bus: { ab: '空闲 (0次)', db: '空闲 (0次)' },
+              mem, memHl: {},
+              particles: [{ from: 'boxALU', to: 'reg-R1', text: '0035H', color: '#059669' }]
+            }
+          ]
+        };
+      }
+
+      if (modeId === 'reg' && caseId === 'ind') {
+        const mem = [
+          { addr: '1000H', val: 'LOAD R1, (R2)', tag: '短指令' },
+          { addr: '4000H', val: '0088H',         tag: 'R2 指向的数据' }
+        ];
+        return {
+          formula: 'EA = (Ri)（寄存器中存放的是操作数的内存地址）',
+          pitfall: '<b>与主存间址对比：</b>寄存器间址既保持了<b>指令字极短</b>（只写寄存器号），又拥有<b>完整的寄存器字长寻址空间</b>，且比主存间址<b>少 1 次访存</b>（执行阶段仅访存 1 次），是 C 语言指针解引用 <code>*p</code> 的硬件基石！',
+          steps: [
+            {
+              phase: '取指阶段', phaseType: '', sub: '取指令 LOAD R1, (R2) 入 IR；此时 R2 中已保存指针地址 4000H',
+              title: '1. 取指令入 IR：识别寄存器间接寻址 (R2)',
+              desc: '指令 <code>LOAD R1, (R2)</code> 仅需几位编码指明 <code>R2</code>，括号表示 <code>R2</code> 中存放的 <code>4000H</code> 是内存有效地址。',
+              formulaSub: 'EA = (R2) = 4000H',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'LOAD R1,(R2)', op: 'LOAD R1', m: '寄间址', a: '(R2)', hl: 'all' },
+              regs: baseRegs({ PC: '1002H', R2: '4000H' }), regHl: { PC: 'write', R2: 'read' }, regDelta: { PC: '+2' },
+              alu: { tag: 'IDLE', expr: '准备读取 R2 作为有效地址' },
+              bus: { ab: '1000H', db: 'LOAD R1,(R2)', abAct: true, dbAct: true },
+              mem, memHl: { '1000H': 'read' }
+            },
+            {
+              phase: '发地址访存', phaseType: 'warn', sub: '直接将 R2 中的 4000H 送上地址总线 AB，发起 1 次执行访存',
+              title: '2. 从 R2 取出 EA = 4000H 发往主存（仅需 1 次访存）',
+              desc: 'CPU 直接把 <code>R2</code> 的内容 <b><code>4000H</code></b> 作为有效地址 <code>EA</code> 送上地址总线 AB，选中主存 <code>4000H</code> 单元。',
+              formulaSub: 'EA = (R2) = 4000H | 执行访存 = 1 次',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,(R2)', op: 'LOAD R1', m: '寄间址', a: '(R2)', hl: 'a' },
+              regs: baseRegs({ PC: '1002H', R2: '4000H' }), regHl: { R2: 'read' },
+              alu: { tag: 'EA=(R2)', expr: '有效地址 EA = 4000H', active: true },
+              bus: { ab: 'EA=4000H', db: '等待数据', abAct: true },
+              mem, memHl: { '4000H': 'read' },
+              particles: [{ from: 'reg-R2', to: 'mem-4000H', text: 'EA=4000H', color: '#4f46e5' }]
+            },
+            {
+              phase: '取数写回', phaseType: 'green', sub: '主存 4000H 读出 0088H 写入 R1，完美兼顾短指令与大寻址空间！',
+              title: '3. 读出 0088H 写入 R1，完成指针解引用',
+              desc: '主存返回 <code>0088H</code> 经数据总线写入 <code>R1</code>。整个执行阶段仅访存 <b>1 次</b>，比主存间址快一倍！',
+              formulaSub: 'R1 ← ((R2)) = (4000H) = 0088H',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,(R2)', op: 'LOAD R1', m: '寄间址', a: '(R2)' },
+              regs: baseRegs({ PC: '1002H', R1: '0088H', R2: '4000H' }), regHl: { R1: 'write' }, regDelta: { R1: '0088H' },
+              alu: { tag: 'DONE', expr: 'R1 ← 0088H' },
+              bus: { ab: '4000H', db: 'Data=0088H', dbAct: true },
+              mem, memHl: { '4000H': 'data' },
+              particles: [{ from: 'mem-4000H', to: 'reg-R1', text: '0088H', color: '#059669' }]
+            }
+          ]
+        };
+      }
+
+      // ---------- 5. 隐含寻址 & 堆栈 ----------
+      if (modeId === 'imp' && caseId === 'acc') {
+        const mem = [
+          { addr: '1000H', val: 'ADD 2000H', tag: '单地址指令' },
+          { addr: '2000H', val: '0012H',     tag: '显式操作数' }
+        ];
+        return {
+          formula: '隐含操作数 = (ACC)，显式操作数 = (2000H)，结果隐含回写 ACC',
+          pitfall: '单地址指令中只写出一个地址 <code>2000H</code>，另一个操作数和运算结果都<b>默认隐含在累加器 ACC</b> 中，从而显著缩短指令字长。',
+          steps: [
+            {
+              phase: '取指与访存', phaseType: '', sub: '取指令 ADD 2000H，显式访存 2000H 读出 0012H（隐含 ACC=0030H）',
+              title: '1. 取指令并读出显式操作数 (2000H) = 0012H',
+              desc: '单地址指令 <code>ADD 2000H</code> 仅给出一个地址。CPU 访存 1 次从 <code>2000H</code> 读出 <b><code>0012H</code></b>，同时隐含约定另一操作数已在 <code>ACC (0030H)</code> 中。',
+              formulaSub: '显式 = (2000H) = 0012H | 隐含 = (ACC) = 0030H',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'ADD 2000H', op: 'ADD(隐ACC)', m: '直接+隐含', a: '2000H', hl: 'all' },
+              regs: baseRegs({ PC: '1002H', ACC: '0030H' }), regHl: { ACC: 'read' },
+              alu: { tag: 'LOAD', expr: '准备计算 (ACC) + (2000H)' },
+              bus: { ab: '2000H', db: '0012H', abAct: true, dbAct: true },
+              mem, memHl: { '2000H': 'data' },
+              particles: [{ from: 'mem-2000H', to: 'boxALU', text: '0012H', color: '#059669' }]
+            },
+            {
+              phase: 'ALU运算回写', phaseType: 'green', sub: 'ALU 计算 0030H + 0012H = 0042H，结果自动隐含写回 ACC',
+              title: '2. 计算 0030H + 0012H = 0042H，自动回写 ACC',
+              desc: 'ALU 将隐含的 <code>ACC (0030H)</code> 与读出的 <code>0012H</code> 相加得 <b><code>0042H</code></b>，并自动写回累加器 <code>ACC</code>！',
+              formulaSub: 'ACC ← (ACC) + (2000H) = 0030H + 0012H = 0042H',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'ADD 2000H', op: 'ADD(隐ACC)', m: '直接+隐含', a: '2000H' },
+              regs: baseRegs({ PC: '1002H', ACC: '0042H' }), regHl: { ACC: 'write' }, regDelta: { ACC: '0042H' },
+              alu: { tag: 'DONE', expr: '0030H + 0012H = 0042H ⟶ ACC', active: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem, memHl: {},
+              particles: [{ from: 'boxALU', to: 'reg-ACC', text: '0042H', color: '#059669' }]
+            }
+          ]
+        };
+      }
+
+      if (modeId === 'imp' && caseId === 'stack') {
+        const mem1 = [
+          { addr: '1000H', val: 'ADD (零地址)', tag: '无地址字段' },
+          { addr: '3000H', val: '0015H',        tag: '当前栈顶 ←SP' },
+          { addr: '3002H', val: '0020H',        tag: '次栈顶' },
+          { addr: '3004H', val: '----',         tag: '栈底方向' }
+        ];
+        const mem2 = [
+          { addr: '1000H', val: 'ADD (零地址)', tag: '无地址字段' },
+          { addr: '3000H', val: '(已弹出)',     tag: '原栈顶' },
+          { addr: '3002H', val: '0020H',        tag: '新栈顶 ←SP' },
+          { addr: '3004H', val: '----',         tag: '栈底方向' }
+        ];
+        const mem3 = [
+          { addr: '1000H', val: 'ADD (零地址)', tag: '无地址字段' },
+          { addr: '3000H', val: '(已弹出)',     tag: '已释放' },
+          { addr: '3002H', val: '(已弹出)',     tag: '已释放' },
+          { addr: '3004H', val: '----',         tag: '当前栈顶 ←SP' }
+        ];
+        const mem4 = [
+          { addr: '1000H', val: 'ADD (零地址)', tag: '无地址字段' },
+          { addr: '3000H', val: '(已弹出)',     tag: '空闲' },
+          { addr: '3002H', val: '0035H',        tag: '结果压栈 ←SP' },
+          { addr: '3004H', val: '----',         tag: '栈底方向' }
+        ];
+        return {
+          formula: '零地址堆栈指令：隐含按 SP 两次出栈 → ALU 运算 → 压回新栈顶',
+          pitfall: '<b>硬件栈细节：</b>向下生长栈（栈底在高地址、栈顶向低地址延伸，每单元 2 字节）中，<b>弹出 (POP) 使 SP + 2</b>，<b>压入 (PUSH) 使 SP - 2</b>！存储器堆栈执行一次零地址 <code>ADD</code> 需访存 <b>3 次</b>（2读+1写）。',
+          steps: [
+            {
+              phase: '第1次弹出', phaseType: 'warn', sub: '隐含按 SP=3000H 访存弹出栈顶 0015H 进 ALU，SP 自动 +2 变为 3002H',
+              title: '1. 弹出栈顶 0015H 进 ALU 暂存，SP 变为 3002H',
+              desc: '零地址指令 <code>ADD</code> 没有任何地址字段，全程隐含使用 <code>SP</code>！第 1 步按 <code>SP = 3000H</code> 访存读出栈顶元素 <b><code>0015H</code></b> 送入 ALU，随后 <code>SP</code> 自动 <code>+2</code> 指向 <code>3002H</code>。',
+              formulaSub: 'Op1 = (3000H) = 0015H | SP: 3000H → 3002H',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'ADD', op: 'ADD', m: '堆栈(隐SP)', a: '(无)', hl: 'all' },
+              regs: baseRegs({ PC: '1002H', SP: '3002H' }), regHl: { SP: 'write' }, regDelta: { SP: '+2' },
+              alu: { tag: 'POP #1', expr: '暂存 Op1 = 0015H', active: true },
+              bus: { ab: '3000H', db: '0015H', abAct: true, dbAct: true },
+              mem: mem1, memHl: { '3000H': 'data' },
+              particles: [{ from: 'mem-3000H', to: 'boxALU', text: 'POP 0015H', color: '#059669' }]
+            },
+            {
+              phase: '第2次弹出', phaseType: 'warn', sub: '按新 SP=3002H 访存弹出次栈顶 0020H 进 ALU，SP 自动 +2 变为 3004H',
+              title: '2. 弹出次栈顶 0020H 进 ALU，SP 变为 3004H',
+              desc: '第 2 步按 <code>SP = 3002H</code> 再次访存弹出 <b><code>0020H</code></b> 送入 ALU，<code>SP</code> 自动 <code>+2</code> 指向 <code>3004H</code>。',
+              formulaSub: 'Op2 = (3002H) = 0020H | SP: 3002H → 3004H',
+              fetchCnt: 1, execCnt: 2,
+              ir: { asm: 'ADD', op: 'ADD', m: '堆栈(隐SP)', a: '(无)' },
+              regs: baseRegs({ PC: '1002H', SP: '3004H' }), regHl: { SP: 'write' }, regDelta: { SP: '+2' },
+              alu: { tag: 'POP #2', expr: 'Op1=0015H, Op2=0020H', active: true },
+              bus: { ab: '3002H', db: '0020H', abAct: true, dbAct: true },
+              mem: mem2, memHl: { '3002H': 'data' },
+              particles: [{ from: 'mem-3002H', to: 'boxALU', text: 'POP 0020H', color: '#059669' }]
+            },
+            {
+              phase: 'ALU 相加', phaseType: '', sub: 'ALU 计算 0015H + 0020H = 0035H，准备压回堆栈',
+              title: '3. ALU 完成加法：0015H + 0020H = 0035H',
+              desc: '在 CPU 内部 ALU 计算两操作数之和 <b><code>0035H</code></b>，接下来准备将其压回栈顶。',
+              formulaSub: 'Result = 0015H + 0020H = 0035H',
+              fetchCnt: 1, execCnt: 2,
+              ir: { asm: 'ADD', op: 'ADD', m: '堆栈(隐SP)', a: '(无)' },
+              regs: baseRegs({ PC: '1002H', SP: '3004H' }),
+              alu: { tag: 'ADD', expr: '0015H + 0020H = 0035H', active: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem: mem3, memHl: {}
+            },
+            {
+              phase: '结果压栈', phaseType: 'green', sub: 'SP 先 -2 变为 3002H，再将 0035H 写入新栈顶 3002H！',
+              title: '4. SP 自动 -2 变为 3002H，结果 0035H 压入新栈顶',
+              desc: '执行压栈（PUSH）：<code>SP</code> 先 <code>-2</code> 回到 <code>3002H</code>，随后进行第 3 次执行访存，将结果 <b><code>0035H</code></b> 写入主存 <code>3002H</code> 单元！',
+              formulaSub: 'SP ← 3002H | (3002H) ← 0035H | 执行访存 = 3 次',
+              fetchCnt: 1, execCnt: 3,
+              ir: { asm: 'ADD', op: 'ADD', m: '堆栈(隐SP)', a: '(无)' },
+              regs: baseRegs({ PC: '1002H', SP: '3002H' }), regHl: { SP: 'write' }, regDelta: { SP: '-2' },
+              alu: { tag: 'PUSH', expr: '0035H ⟶ 栈顶 (3002H)', active: true },
+              bus: { ab: '3002H', db: 'PUSH 0035H', abAct: true, dbAct: true },
+              mem: mem4, memHl: { '3002H': 'data' },
+              particles: [{ from: 'boxALU', to: 'mem-3002H', text: 'PUSH 0035H', color: '#059669' }]
+            }
+          ]
+        };
+      }
+
+      // ---------- 6. 相对寻址 ----------
+      if (modeId === 'rel' && caseId === 'fwd') {
+        const mem = [
+          { addr: '1000H', val: 'JMP +06H (2B)', tag: '当前转移指令' },
+          { addr: '1002H', val: 'INST A',        tag: '下条指令(跳过)' },
+          { addr: '1008H', val: 'TARGET INST',   tag: '转移目标地址' }
+        ];
+        return {
+          formula: 'EA = (PC) + A（PC 为取指后已自增的下条指令地址）',
+          pitfall: '相对寻址用于转移指令时，修改的是 <code>PC</code> 的值，执行阶段<b>不需要再访问主存</b>（0 次执行访存），且偏移量 <code>A</code> 是相对于<b>下条指令地址 1002H</b> 计算的！',
+          steps: [
+            {
+              phase: '取指与PC+2', phaseType: 'warn', sub: '读取 1000H 处的 2 字节指令 JMP +06H，PC 立即自动 +2 变为 1002H',
+              title: '1. 取指入 IR，PC 自动递增为 1002H',
+              desc: '从 <code>1000H</code> 读取 2 字节转移指令 <code>JMP +06H</code> 入 <code>IR</code>，取指结束瞬间 <code>PC</code> 自动加 2 变为 <b><code>1002H</code></b>。',
+              formulaSub: '当前 (PC) = 1002H，偏移量 A = +06H',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'JMP +06H', op: 'JMP', m: '相对', a: '+06H', hl: 'all' },
+              regs: baseRegs({ PC: '1002H' }), regHl: { PC: 'warn' }, regDelta: { PC: '+2!' },
+              alu: { tag: 'WAIT', expr: '准备计算 (PC) + A' },
+              bus: { ab: '1000H', db: 'JMP +06H', abAct: true, dbAct: true },
+              mem, memHl: { '1000H': 'read' }
+            },
+            {
+              phase: 'EA 计算与跳转', phaseType: 'green', sub: 'ALU 计算 EA = 1002H + 0006H = 1008H，写入 PC 完成向前跳转！',
+              title: '2. 计算 EA = 1002H + 0006H = 1008H，修改 PC',
+              desc: '地址加法器将 <code>(PC) = 1002H</code> 与 <code>A = 0006H</code> 相加得 <b><code>1008H</code></b>，直接写回 <code>PC</code>，成功跳过中间代码，下一拍从 <code>1008H</code> 取指！',
+              formulaSub: 'PC ← EA = 1002H + 0006H = 1008H',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'JMP +06H', op: 'JMP', m: '相对', a: '+06H', hl: 'a' },
+              regs: baseRegs({ PC: '1008H' }), regHl: { PC: 'write' }, regDelta: { PC: '跳转!' },
+              alu: { tag: 'PC+A', expr: '1002H + 0006H = 1008H', active: true },
+              bus: { ab: '空闲 (0次)', db: '空闲 (0次)' },
+              mem, memHl: { '1008H': 'data' },
+              pointers: [{ from: '1000H', to: '1008H', color: '#4f46e5', label: '向前跳' }],
+              particles: [
+                { from: 'reg-PC', to: 'boxALU', text: '1002H', color: '#4f46e5' },
+                { from: 'boxALU', to: 'reg-PC', text: '1008H', color: '#059669', delay: 260 }
+              ]
+            }
+          ]
+        };
+      }
+
+      if (modeId === 'rel' && caseId === 'back') {
+        const memOrig = [
+          { addr: '0FFCH', val: 'LOOP_START',  tag: '循环入口(目标)' },
+          { addr: '1000H', val: 'JMP FAH (2B)',tag: '当前转移指令' },
+          { addr: '1002H', val: 'NEXT_INST',   tag: '下条指令(PC)' }
+        ];
+        const memMoved = [
+          { addr: '2FFCH', val: 'LOOP_START',  tag: '搬迁后循环入口' },
+          { addr: '3000H', val: 'JMP FAH (2B)',tag: '指令原封不动!' },
+          { addr: '3002H', val: 'NEXT_INST',   tag: '搬迁后 PC' }
+        ];
+        return {
+          formula: 'EA = (PC) + SignExt(A)  [408必考：PC 先加指令长度！]',
+          pitfall: '<b>408 考研超级大坑：</b>计算相对寻址目标地址时，基准必须是<b>取指后已经自增的 PC（本例 1002H）</b>，绝不能用当前指令地址 1000H！此外，正因为只存相对偏移量 <code>-6</code>，整段程序搬到内存任意位置都无需修改指令（<b>程序浮动 / PIC</b>）！',
+          steps: [
+            {
+              phase: '1. 取指阶段', phaseType: '', sub: '从 1000H~1001H 读取 2 字节指令 JMP FAH（A=FAH 为 8 位补码 -6）',
+              title: '1. 取指：从 1000H 读出 2 字节指令 JMP FAH 入 IR',
+              desc: '当前执行位于 <code>1000H</code>、长度占 <b>2 字节</b>的转移指令 <code>JMP FAH</code>。其中 8 位补码 <code>FAH</code> 表示向回跳转 <code>-6</code> 字节。',
+              formulaSub: '当前指令地址 = 1000H，指令长度 = 2 字节',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'JMP FAH (-6)', op: 'JMP', m: '相对', a: 'FAH (-6)', hl: 'all' },
+              regs: baseRegs({ PC: '1000H' }), regHl: { PC: 'read' },
+              alu: { tag: 'FETCH', expr: '正在取指...' },
+              bus: { ab: '1000H', db: 'JMP FAH', abAct: true, dbAct: true },
+              mem: memOrig, memHl: { '1000H': 'read' },
+              particles: [{ from: 'mem-1000H', to: 'boxIR', text: 'JMP FAH', color: '#059669' }]
+            },
+            {
+              phase: '2. PC 先自增!', phaseType: 'danger', sub: '⚠️ 关键细节：取指结束瞬间，PC 立即自动 +2 变为 1002H（绝非 1000H！）',
+              title: '2. 【核心考点】PC 立即自动 +2 变为 1002H！',
+              desc: '在计算有效地址之前，<code>PC</code> 已经指向下一条指令地址：<code>1000H + 2 = 1002H</code>！<br><b style="color:#dc2626;">⚠️ 408 做题最容易漏加这个 +2！</b>',
+              formulaSub: '(PC) = 1000H + 2 = 1002H (十进制 4098)',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'JMP FAH (-6)', op: 'JMP', m: '相对', a: 'FAH (-6)' },
+              regs: baseRegs({ PC: '1002H' }), regHl: { PC: 'warn' }, regDelta: { PC: '⚠️+2变1002H' },
+              alu: { tag: 'PC READY', expr: '⚠️ 基准 PC 已变为 1002H！', error: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem: memOrig, memHl: { '1002H': 'read' }
+            },
+            {
+              phase: '3. 符号扩展', phaseType: 'warn', sub: '8位补码 FAH (1111 1010B = -6) 符号扩展为 16 位 FFFAH',
+              title: '3. 符号扩展：8位 FAH (-6) → 16位 FFFAH (-6)',
+              desc: '将形式地址 <code>FAH</code>（最高位为 1，负数 <code>-6</code>）送入符号扩展单元，高 8 位全补 1，得到 16 位补码 <b><code>FFFAH</code></b>。',
+              formulaSub: 'SignExt(FAH) = FFFAH (-6)',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'JMP FAH (-6)', op: 'JMP', m: '相对', a: 'FAH (-6)', hl: 'a' },
+              regs: baseRegs({ PC: '1002H' }),
+              alu: { tag: 'SIGN-EXT', expr: '8b FAH (-6) ⟶ 16b FFFAH (-6)', active: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem: memOrig, memHl: {},
+              particles: [{ from: 'irA', to: 'boxALU', text: 'FAH(-6)', color: '#d97706' }]
+            },
+            {
+              phase: '4. ALU 加法回跳', phaseType: 'green', sub: 'EA = 1002H + FFFAH = 0FFCH（4098 - 6 = 4092），写回 PC 完成循环回跳！',
+              title: '4. 地址加法器：1002H + FFFAH = 0FFCH，写入 PC',
+              desc: '地址加法器计算 <code>1002H + FFFAH = 10FFCH</code>，丢弃最高位进位得 16 位结果 <b><code>0FFCH</code></b>（十进制 <code>4098 + (-6) = 4092 = 0FFCH</code>）。写入 <code>PC</code>，精准回跳到循环入口 <code>0FFCH</code>！',
+              formulaSub: 'PC ← EA = 1002H + (-6) = 0FFCH',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'JMP FAH (-6)', op: 'JMP', m: '相对', a: 'FAH (-6)' },
+              regs: baseRegs({ PC: '0FFCH' }), regHl: { PC: 'write' }, regDelta: { PC: '回跳0FFCH' },
+              alu: { tag: 'EA=0FFCH', expr: '1002H + FFFAH = 0FFCH', active: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem: memOrig, memHl: { '0FFCH': 'data' },
+              pointers: [{ from: '1000H', to: '0FFCH', color: '#4f46e5', label: '回跳-6' }],
+              particles: [{ from: 'boxALU', to: 'reg-PC', text: 'PC=0FFCH', color: '#059669' }]
+            },
+            {
+              phase: '5. 程序浮动验证', phaseType: 'green', sub: '将整段程序搬迁 +2000H：指令 FAH 丝毫不改，3002H + (-6) = 2FFCH 依然精准命中！',
+              title: '5. 【程序浮动验证】整体搬迁 +2000H，指令无需任何修改！',
+              desc: '把整段程序整体搬迁到高地址 <code>+2000H</code>（循环入口变为 <code>2FFCH</code>，转移指令移到 <code>3000H</code>）。指令里的偏移量 <b><code>FAH (-6)</code> 丝毫不用改</b>！执行时 <code>PC = 3002H</code>，算得 <code>3002H + (-6) = 2FFCH</code>，依然精准命中新循环入口！这就是<b>位置无关代码 (PIC)</b> 的奥秘！',
+              formulaSub: '搬迁后：EA = 3002H + (-6) = 2FFCH ✔ 完美浮动！',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'JMP FAH (-6)', op: 'JMP', m: '相对', a: 'FAH (未改!)', hl: 'a' },
+              regs: baseRegs({ PC: '2FFCH' }), regHl: { PC: 'write' }, regDelta: { PC: '2FFCH✔' },
+              alu: { tag: 'PIC 验证', expr: '3002H + FFFAH = 2FFCH ✔', active: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem: memMoved, memHl: { '2FFCH': 'data', '3000H': 'read' },
+              pointers: [{ from: '3000H', to: '2FFCH', color: '#4f46e5', label: '依然命中!' }]
+            }
+          ]
+        };
+      }
+
+      // ---------- 7. 基址寻址 ----------
+      if (modeId === 'base' && caseId === 'normal') {
+        const mem = [
+          { addr: '1000H', val: 'LOAD R1,[BR+10H]', tag: '短形式地址' },
+          { addr: '2010H', val: '0077H',            tag: '目标操作数' }
+        ];
+        return {
+          formula: 'EA = (BR) + A（BR 位数长，A 位数短）',
+          pitfall: '基址寻址用较短的形式地址 <code>A</code> 加上较长的基址寄存器 <code>BR</code>，既保持了指令短小，又把寻址空间扩大到了 <code>BR</code> 的全字长范围！',
+          steps: [
+            {
+              phase: 'EA 计算', phaseType: 'warn', sub: 'ALU 将 BR (2000H) 与短形式地址 A (0010H) 相加得 EA = 2010H',
+              title: '1. 地址加法器计算 EA = (BR) + A = 2010H',
+              desc: '取指后，地址加法器读取基址寄存器 <code>BR = 2000H</code> 与指令中的偏移量 <code>A = 0010H</code> 相加，算出 16 位完整有效地址 <b><code>EA = 2010H</code></b>。',
+              formulaSub: 'EA = 2000H + 0010H = 2010H',
+              fetchCnt: 1, execCnt: 0,
+              ir: { asm: 'LOAD R1,[BR+10H]', op: 'LOAD R1', m: '基址', a: '0010H', hl: 'a' },
+              regs: baseRegs({ PC: '1002H', BR: '2000H' }), regHl: { BR: 'read' },
+              alu: { tag: 'BR + A', expr: '2000H + 0010H = 2010H', active: true },
+              bus: { ab: '准备发送', db: '空闲' },
+              mem, memHl: {},
+              particles: [
+                { from: 'reg-BR', to: 'boxALU', text: 'BR=2000H', color: '#4f46e5' },
+                { from: 'irA', to: 'boxALU', text: 'A=0010H', color: '#d97706', delay: 180 }
+              ]
+            },
+            {
+              phase: '访存取数', phaseType: 'green', sub: '发 EA=2010H 访存 1 次，读出 0077H 写入 R1',
+              title: '2. 按 EA=2010H 访存 1 次，读出 0077H 写入 R1',
+              desc: '将 <code>EA = 2010H</code> 经地址总线发往主存，访存 1 次取出 <b><code>0077H</code></b> 送入 <code>R1</code>。',
+              formulaSub: 'R1 ← (2010H) = 0077H | 执行访存 = 1 次',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,[BR+10H]', op: 'LOAD R1', m: '基址', a: '0010H' },
+              regs: baseRegs({ PC: '1002H', BR: '2000H', R1: '0077H' }), regHl: { R1: 'write' }, regDelta: { R1: '0077H' },
+              alu: { tag: 'DONE', expr: 'EA = 2010H ⟶ 0077H' },
+              bus: { ab: 'EA=2010H', db: '0077H', abAct: true, dbAct: true },
+              mem, memHl: { '2010H': 'data' },
+              particles: [
+                { from: 'boxALU', to: 'mem-2010H', text: 'EA=2010H', color: '#4f46e5' },
+                { from: 'mem-2010H', to: 'reg-R1', text: '0077H', color: '#059669', delay: 260 }
+              ]
+            }
+          ]
+        };
+      }
+
+      if (modeId === 'base' && caseId === 'reloc') {
+        const mem = [
+          { addr: '2010H', val: '0077H', tag: '分区A 数据 (BR=2000H)' },
+          { addr: '5010H', val: '0077H', tag: '分区B 搬迁后 (BR=5000H)' }
+        ];
+        return {
+          formula: '多道程序重定位：用户指令 A=0010H 不变，OS 仅修改 BR',
+          pitfall: '<b>基址 vs 变址核心区别（必考）：</b>基址寻址<b>面向操作系统</b>，用于多道程序重定位；<code>BR</code> 的内容由操作系统或管理程序设定，<b>用户程序在执行过程中不可随意修改 BR</b>！',
+          steps: [
+            {
+              phase: '分区A运行', phaseType: '', sub: '进程在分区 A 运行：OS 设 BR=2000H，指令 [BR+0010H] 命中 2010H',
+              title: '1. 进程在分区 A 运行：BR = 2000H → 命中 2010H',
+              desc: '操作系统将进程装入内存分区 A（起始址 <code>2000H</code>），并设置特权寄存器 <code>BR = 2000H</code>。用户指令 <code>LOAD R1, [BR + 0010H]</code> 算得 <code>EA = 2010H</code> 读出 <code>0077H</code>。',
+              formulaSub: '分区A：EA = 2000H + 0010H = 2010H',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,[BR+10H]', op: 'LOAD R1', m: '基址', a: '0010H', hl: 'a' },
+              regs: baseRegs({ PC: '1002H', BR: '2000H', R1: '0077H' }), regHl: { BR: 'read', R1: 'write' },
+              alu: { tag: '分区A', expr: '2000H + 0010H = 2010H', active: true },
+              bus: { ab: '2010H', db: '0077H', abAct: true, dbAct: true },
+              mem, memHl: { '2010H': 'data' },
+              particles: [{ from: 'boxALU', to: 'mem-2010H', text: '2010H', color: '#4f46e5' }]
+            },
+            {
+              phase: 'OS 重定位', phaseType: 'warn', sub: 'OS 将进程搬迁至分区 B，只需把特权寄存器 BR 改为 5000H，用户指令零修改！',
+              title: '2. 进程换出重定位到分区 B：OS 仅修改 BR = 5000H',
+              desc: '由于内存碎片整理，操作系统将该进程整体搬迁到高地址分区 B（起始址 <code>5000H</code>）。<b>用户指令中的 A=0010H 完全不用改</b>，OS 只需把 <code>BR</code> 更新为 <b><code>5000H</code></b>！',
+              formulaSub: 'OS 特权操作：BR ← 5000H（用户代码零修改）',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,[BR+10H]', op: 'LOAD R1', m: '基址', a: '0010H (不变)' },
+              regs: baseRegs({ PC: '1002H', BR: '5000H', R1: '0000H' }), regHl: { BR: 'warn' }, regDelta: { BR: 'OS改5000H' },
+              alu: { tag: 'RELOC', expr: 'BR 已由 OS 更新为 5000H', active: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem, memHl: {},
+              pointers: [{ from: '2010H', to: '5010H', color: '#d97706', label: 'OS搬迁' }]
+            },
+            {
+              phase: '分区B命中', phaseType: 'green', sub: '执行同一条指令：EA = 5000H + 0010H = 5010H，无缝访问新分区！',
+              title: '3. 再次执行同一指令：无缝命中新物理地址 5010H',
+              desc: '再次执行原指令，ALU 算得 <code>EA = 5000H + 0010H = 5010H</code>，精准取出新分区中的数据 <b><code>0077H</code></b> 写入 <code>R1</code>！',
+              formulaSub: '分区B：EA = 5000H + 0010H = 5010H ✔',
+              fetchCnt: 2, execCnt: 2,
+              ir: { asm: 'LOAD R1,[BR+10H]', op: 'LOAD R1', m: '基址', a: '0010H', hl: 'a' },
+              regs: baseRegs({ PC: '1002H', BR: '5000H', R1: '0077H' }), regHl: { BR: 'read', R1: 'write' }, regDelta: { R1: '0077H' },
+              alu: { tag: '分区B', expr: '5000H + 0010H = 5010H', active: true },
+              bus: { ab: '5010H', db: '0077H', abAct: true, dbAct: true },
+              mem, memHl: { '5010H': 'data' },
+              particles: [
+                { from: 'boxALU', to: 'mem-5010H', text: 'EA=5010H', color: '#4f46e5' },
+                { from: 'mem-5010H', to: 'reg-R1', text: '0077H', color: '#059669', delay: 260 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // ---------- 8. 变址 & 复合寻址 ----------
+      if (modeId === 'idx' && caseId === 'array') {
+        const mem = [
+          { addr: '3000H', val: '0010H', tag: 'arr[0] (首址A)' },
+          { addr: '3002H', val: '0020H', tag: 'arr[1] (+2B)' },
+          { addr: '3004H', val: '0030H', tag: 'arr[2] (+4B)' }
+        ];
+        return {
+          formula: 'EA = (IX) + A（数组首址 A 不变，用户程序递增 IX）',
+          pitfall: '变址寻址<b>面向用户</b>，特别适合编制循环程序处理数组：指令中的形式地址 <code>A</code> 固定为数组首址，用户只需修改变址寄存器 <code>IX</code> 即可遍历整个数组！',
+          steps: [
+            {
+              phase: '第1轮循环', phaseType: 'green', sub: 'IX=0000H：EA = 3000H + 0000H = 3000H，读出 arr[0] = 0010H',
+              title: '1. 第 1 轮循环：IX = 0000H → 读出 arr[0] = 0010H',
+              desc: '数组首址 <code>A = 3000H</code>，当前 <code>IX = 0000H</code>。ALU 算得 <code>EA = 3000H + 0000H = 3000H</code>，访存 1 次读出 <code>arr[0] = 0010H</code> 写入 <code>R1</code>。',
+              formulaSub: '第1轮：EA = 3000H + 0000H = 3000H → 0010H',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,3000H[IX]', op: 'LOAD R1', m: '变址', a: '3000H', hl: 'a' },
+              regs: baseRegs({ PC: '1002H', IX: '0000H', R1: '0010H' }), regHl: { IX: 'read', R1: 'write' }, regDelta: { R1: 'arr[0]' },
+              alu: { tag: 'IX + A', expr: '0000H + 3000H = 3000H', active: true },
+              bus: { ab: '3000H', db: '0010H', abAct: true, dbAct: true },
+              mem, memHl: { '3000H': 'data' },
+              particles: [{ from: 'boxALU', to: 'mem-3000H', text: '3000H', color: '#4f46e5' }]
+            },
+            {
+              phase: '用户修改 IX', phaseType: 'warn', sub: '用户循环体执行 IX = IX + 2，变址寄存器更新为 0002H',
+              title: '2. 用户程序主动更新变址寄存器：IX ← IX + 2 (0002H)',
+              desc: '因为每个数组元素占 2 字节，用户程序执行 <code>ADD IX, #2</code> 将 <code>IX</code> 递增为 <b><code>0002H</code></b>（而取数指令本身 <code>3000H[IX]</code> 保持不变）。',
+              formulaSub: '用户控制：IX = 0000H + 2 = 0002H',
+              fetchCnt: 1, execCnt: 1,
+              ir: { asm: 'LOAD R1,3000H[IX]', op: 'LOAD R1', m: '变址', a: '3000H (不变)' },
+              regs: baseRegs({ PC: '1002H', IX: '0002H', R1: '0010H' }), regHl: { IX: 'warn' }, regDelta: { IX: '+2' },
+              alu: { tag: 'IX+2', expr: 'IX 更新为 0002H', active: true },
+              bus: { ab: '空闲', db: '空闲' },
+              mem, memHl: {}
+            },
+            {
+              phase: '第2轮循环', phaseType: 'green', sub: '同一条指令：EA = 3000H + 0002H = 3002H，顺滑读出 arr[1] = 0020H！',
+              title: '3. 第 2 轮循环：EA = 3002H → 读出 arr[1] = 0020H',
+              desc: '再次执行同一条取数指令，ALU 计算 <code>EA = 3000H + 0002H = 3002H</code>，精准读出 <code>arr[1] = 0020H</code> 写入 <code>R1</code>！',
+              formulaSub: '第2轮：EA = 3000H + 0002H = 3002H → 0020H',
+              fetchCnt: 2, execCnt: 2,
+              ir: { asm: 'LOAD R1,3000H[IX]', op: 'LOAD R1', m: '变址', a: '3000H', hl: 'a' },
+              regs: baseRegs({ PC: '1002H', IX: '0002H', R1: '0020H' }), regHl: { IX: 'read', R1: 'write' }, regDelta: { R1: 'arr[1]' },
+              alu: { tag: 'IX + A', expr: '0002H + 3000H = 3002H', active: true },
+              bus: { ab: '3002H', db: '0020H', abAct: true, dbAct: true },
+              mem, memHl: { '3002H': 'data' },
+              particles: [
+                { from: 'boxALU', to: 'mem-3002H', text: '3002H', color: '#4f46e5' },
+                { from: 'mem-3002H', to: 'reg-R1', text: '0020H', color: '#059669', delay: 260 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // 8.2 复合寻址对比：先变址后间址 vs 先间址后变址
+      const memComp = [
+        { addr: '2000H', val: '5000H', tag: '首址指针 (A)' },
+        { addr: '2002H', val: '4050H', tag: '指针数组第2项' },
+        { addr: '4050H', val: '00AAH', tag: '先变址后间址结果' },
+        { addr: '5002H', val: '00BBH', tag: '先间址后变址结果' }
+      ];
+      return {
+        formula: '先变址后间址: ((IX)+A)  vs  先间址后变址: (A)+(IX)',
+        pitfall: '<b>408 考研超级大坑：</b>括号位置决定一切！<br>• <b>先变址后间址</b> <code>((IX)+A)</code>：先加 IX 再访存拿指针，适合<b>指针数组 <code>ptr_arr[i]</code></b>；<br>• <b>先间址后变址</b> <code>(A)+(IX)</code>：先访存拿数组首址再加 IX，适合<b>通过指针访问数组 <code>(*p)[i]</code></b>！',
+        steps: [
+          {
+            phase: '阶段一: 先变址后间址', phaseType: 'warn', sub: '【模式1：((IX)+A)】第1步先送 ALU 加法：2000H + 0002H = 2002H',
+            title: '1. 先变址后间址：先计算 (IX) + A = 2002H',
+            desc: '固定环境：<code>A = 2000H</code>，<code>IX = 0002H</code>。<br>在<b>先变址后间址</b> <code>((IX) + A)</code> 中，第一步先算加法：<code>2000H + 0002H = 2002H</code>。',
+            formulaSub: '步骤1：先变址 2000H + 0002H = 2002H',
+            fetchCnt: 1, execCnt: 0,
+            ir: { asm: 'LOAD R1,@(2000H[IX])', op: 'LOAD R1', m: '先变后间', a: '2000H', hl: 'a' },
+            regs: baseRegs({ PC: '1002H', IX: '0002H' }), regHl: { IX: 'read' },
+            alu: { tag: '先变址', expr: '2000H + 0002H = 2002H', active: true },
+            bus: { ab: '空闲', db: '空闲' },
+            mem: memComp, memHl: {},
+            particles: [{ from: 'reg-IX', to: 'boxALU', text: 'IX=0002H', color: '#4f46e5' }]
+          },
+          {
+            phase: '阶段一: 后间址取数', phaseType: 'green', sub: '第1次访存读 2002H 得指针 4050H，第2次访存读 4050H 得 00AAH 写入 R1！',
+            title: '2. 先变址后间址完成：读 (2002H)=4050H → 读 (4050H)=00AAH',
+            desc: '按 <code>2002H</code> 第 1 次访存读出指针 <code>4050H</code> 作为有效地址 <code>EA</code>；再按 <code>4050H</code> 第 2 次访存读出操作数 <b><code>00AAH</code></b> 写入 <code>R1</code>！（对应 <code>ptr_arr[i]</code>）',
+            formulaSub: 'EA = (2002H) = 4050H ⇒ R1 ← 00AAH',
+            fetchCnt: 1, execCnt: 2,
+            ir: { asm: 'LOAD R1,@(2000H[IX])', op: 'LOAD R1', m: '先变后间', a: '2000H' },
+            regs: baseRegs({ PC: '1002H', IX: '0002H', R1: '00AAH' }), regHl: { R1: 'write' }, regDelta: { R1: '00AAH' },
+            alu: { tag: '结果1', expr: '((IX)+A) ⟶ 00AAH (指针数组)', active: true },
+            bus: { ab: '4050H', db: '00AAH', abAct: true, dbAct: true },
+            mem: memComp, memHl: { '2002H': 'indirect', '4050H': 'data' },
+            pointers: [{ from: '2002H', to: '4050H', color: '#d97706', label: '后间址' }],
+            particles: [{ from: 'mem-4050H', to: 'reg-R1', text: '00AAH', color: '#059669' }]
+          },
+          {
+            phase: '阶段二: 先间址后变址', phaseType: 'warn', sub: '【模式2：(A)+(IX)】第1步先按 A=2000H 访存，读出首址指针 5000H！',
+            title: '3. 先间址后变址：先访存读 (2000H) = 5000H，再加 IX 得 5002H',
+            desc: '切换为<b>先间址后变址</b> <code>(A) + (IX)</code>（相同初始环境）：<br>第 1 步先按 <code>A = 2000H</code> 访存读出数组首址 <b><code>5000H</code></b>；第 2 步送 ALU 加上 <code>IX = 0002H</code>，算得 <b><code>EA = 5002H</code></b>！',
+            formulaSub: '步骤1：(2000H)=5000H → 步骤2：EA = 5000H+0002H = 5002H',
+            fetchCnt: 1, execCnt: 1,
+            ir: { asm: 'LOAD R1,(@2000H)[IX]', op: 'LOAD R1', m: '先间后变', a: '2000H', hl: 'a' },
+            regs: baseRegs({ PC: '1002H', IX: '0002H', R1: '0000H' }), regHl: { IX: 'read' },
+            alu: { tag: '先间后变', expr: '(2000H)=5000H + 0002H = 5002H', active: true },
+            bus: { ab: '2000H', db: '5000H', abAct: true, dbAct: true },
+            mem: memComp, memHl: { '2000H': 'indirect' },
+            pointers: [{ from: '2000H', to: '5002H', color: '#4f46e5', label: '+IX=5002H' }],
+            particles: [{ from: 'mem-2000H', to: 'boxALU', text: '5000H', color: '#d97706' }]
+          },
+          {
+            phase: '阶段二: 取数与对比', phaseType: 'green', sub: '第2次访存读 5002H 得 00BBH 写入 R1！两种顺序结果截然不同！',
+            title: '4. 先间址后变址完成：读 (5002H) = 00BBH（对比 00AAH）',
+            desc: '按 <code>EA = 5002H</code> 第 2 次访存读出 <b><code>00BBH</code></b> 写入 <code>R1</code>（对应 <code>(*p)[i]</code>）。<br><b>鲜明对比：</b>同一份内存与寄存器下，<code>((IX)+A)</code> 得到 <b><code>00AAH</code></b>，而 <code>(A)+(IX)</code> 得到 <b><code>00BBH</code></b>！',
+            formulaSub: '先变后间=00AAH  ≠  先间后变=00BBH',
+            fetchCnt: 1, execCnt: 2,
+            ir: { asm: 'LOAD R1,(@2000H)[IX]', op: 'LOAD R1', m: '先间后变', a: '2000H' },
+            regs: baseRegs({ PC: '1002H', IX: '0002H', R1: '00BBH' }), regHl: { R1: 'write' }, regDelta: { R1: '00BBH' },
+            alu: { tag: '对比完成', expr: '00AAH (先变后间) vs 00BBH (先间后变)', active: true },
+            bus: { ab: '5002H', db: '00BBH', abAct: true, dbAct: true },
+            mem: memComp, memHl: { '2000H': 'indirect', '5002H': 'data' },
+            pointers: [{ from: '2000H', to: '5002H', color: '#4f46e5', label: 'EA=5002H' }],
+            particles: [{ from: 'mem-5002H', to: 'reg-R1', text: '00BBH', color: '#059669' }]
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 3. 应用状态与渲染引擎
+    // =========================================================================
+    const SPEEDS = [
+      { label: '0.6x', ms: 3800 },
+      { label: '1.0x', ms: 2600 },
+      { label: '1.5x', ms: 1700 },
+      { label: '2.0x', ms: 1150 }
+    ];
+
+    const state = {
+      modeId: 'imm',
+      caseId: 'normal',
+      scenario: null,
+      stepIdx: 0,
+      playing: false,
+      timer: null,
+      speedIdx: 1,
+      particleRafs: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function stopPlay() {
+      state.playing = false;
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+
+    function clearParticles() {
+      state.particleRafs.forEach(id => cancelAnimationFrame(id));
+      state.particleRafs = [];
+      $('svgParticles').innerHTML = '';
+    }
+
+    function renderNavigation() {
+      $('modeTabs').innerHTML = MODES.map(m => `
+        <button class="tab-btn ${state.modeId === m.id ? 'active' : ''}" data-mode="${m.id}">${m.name}</button>
+      `).join('');
+      $('modeTabs').querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.modeId = btn.dataset.mode;
+          state.caseId = CASES[state.modeId][0].id;
+          renderNavigation();
+          loadScenario();
+        });
+      });
+
+      $('caseBar').innerHTML = CASES[state.modeId].map(c => `
+        <button class="case-btn ${state.caseId === c.id ? 'active' : ''}" data-case="${c.id}">
+          <span class="${c.type === 'norm' ? 'badge-norm' : 'badge-spec'}">${c.type === 'norm' ? '📘 普通例子' : '⚡ 高频特例'}</span>
+          <span>${c.label}</span>
+          <span class="case-sub mono">(${c.sub})</span>
+        </button>
+      `).join('');
+      $('caseBar').querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.caseId = btn.dataset.case;
+          renderNavigation();
+          loadScenario();
+        });
+      });
+    }
+
+    function loadScenario() {
+      stopPlay();
+      state.scenario = buildScenario(state.modeId, state.caseId);
+      state.stepIdx = 0;
+      $('dockSlider').max = Math.max(0, state.scenario.steps.length - 1);
+      $('formulaMain').textContent = state.scenario.formula;
+      $('pitfallBody').innerHTML = state.scenario.pitfall;
+      renderStep();
+    }
+
+    function renderStep() {
+      const steps = state.scenario.steps;
+      const step = steps[state.stepIdx];
+      if (!step) return;
+
+      // 1. 字幕与访存计数
+      $('subtitleText').textContent = step.sub;
+      $('badgeFetch').textContent = `取指访存: ${step.fetchCnt}次`;
+      const execEl = $('badgeExec');
+      execEl.textContent = `执行阶段访存: ${step.execCnt}次`;
+      execEl.classList.toggle('exec-hit', step.execCnt > 0);
+
+      // 2. 指令寄存器 IR
+      const ir = step.ir;
+      $('irAsm').textContent = ir.asm;
+      $('irOp').querySelector('span').textContent = ir.op;
+      $('irM').querySelector('span').textContent = ir.m;
+      $('irA').querySelector('span').textContent = ir.a;
+      $('boxIR').className = `ir-box ${ir.hl === 'all' ? 'hl' : ''}`;
+      $('irOp').className = `ir-cell ${ir.hl === 'all' ? 'hl-op' : ''}`;
+      $('irM').className  = `ir-cell ${(ir.hl === 'all' || (ir.hl && ir.hl.includes('m'))) ? 'hl-m' : ''}`;
+      $('irA').className  = `ir-cell ${ir.hl === 'err' ? 'hl-err' : ((ir.hl === 'all' || (ir.hl && ir.hl.includes('a'))) ? 'hl-a' : '')}`;
+
+      // 3. 寄存器组
+      Object.entries(step.regs).forEach(([k, v]) => {
+        const el = $(`reg-${k}`);
+        if (!el) return;
+        el.querySelector('.val-txt').textContent = v;
+        const hl = step.regHl && step.regHl[k];
+        el.className = `reg-item ${hl ? 'hl-' + hl : ''}`;
+        const dSlot = el.querySelector('.delta-slot');
+        const delta = step.regDelta && step.regDelta[k];
+        if (delta) {
+          const dCls = hl === 'warn' ? 'danger' : (hl === 'write' ? 'green' : '');
+          dSlot.innerHTML = `<span class="reg-delta ${dCls}">${delta}</span>`;
+        } else {
+          dSlot.innerHTML = '';
+        }
+      });
+
+      // 4. 地址 ALU
+      $('aluTag').textContent = step.alu.tag;
+      $('aluExpr').textContent = step.alu.expr;
+      $('boxALU').className = `alu-box ${step.alu.error ? 'error' : (step.alu.active ? 'active' : '')}`;
+
+      // 5. 系统总线
+      $('busABVal').textContent = step.bus.ab;
+      $('busDBVal').textContent = step.bus.db;
+      $('busAB').className = `bus-lane bus-ab ${step.bus.abAct ? 'active' : ''}`;
+      $('busDB').className = `bus-lane bus-db ${step.bus.dbAct ? 'active' : ''}`;
+
+      // 6. 主存储器
+      $('memList').innerHTML = step.mem.map(m => {
+        const hl = step.memHl && step.memHl[m.addr];
+        const iHtml = m.iBit !== undefined
+          ? `<span class="i-bit ${m.iBit ? 'one' : 'zero'}">I=${m.iBit}</span>`
+          : '';
+        return `
+          <div id="mem-${m.addr}" class="mem-row ${hl ? 'hl-' + hl : ''}">
+            <span class="mem-addr mono">${m.addr}</span>
+            <span class="mem-val mono">${iHtml}${m.val}</span>
+            <span class="mem-tag">${m.tag}</span>
+          </div>`;
+      }).join('');
+
+      // 7. 右侧解说与大纲
+      const pt = $('phaseTag');
+      pt.textContent = step.phase;
+      pt.className = `phase-tag ${step.phaseType || ''}`;
+      $('stepTitle').textContent = step.title;
+      $('stepDesc').innerHTML = step.desc;
+      $('formulaSub').textContent = step.formulaSub;
+
+      $('outlineList').innerHTML = steps.map((s, idx) => `
+        <button class="outline-item ${idx === state.stepIdx ? 'active' : ''}" data-idx="${idx}">
+          <span class="outline-num">${idx + 1}</span>
+          <span>${s.title}</span>
+        </button>
+      `).join('');
+      $('outlineList').querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopPlay();
+          state.stepIdx = Number(btn.dataset.idx);
+          renderStep();
+        });
+      });
+
+      // 8. 悬浮控制栏同步
+      $('dockStepText').textContent = `${state.stepIdx + 1} / ${steps.length}`;
+      $('dockSlider').value = state.stepIdx;
+      $('btnPrev').disabled = state.stepIdx === 0;
+      $('btnNext').disabled = state.stepIdx === steps.length - 1;
+
+      // 9. 绘制主存指针箭头 & 发射数据包粒子
+      requestAnimationFrame(() => {
+        drawMemPointers(step.pointers || []);
+        launchParticles(step.particles || []);
+      });
+    }
+
+    // 动态读取锚点坐标，绘制主存侧弧形跳转箭头
+    function drawMemPointers(pointers) {
+      const svg = $('svgPointers');
+      if (!pointers.length) { svg.innerHTML = ''; return; }
+      const stageRect = $('datapathStage').getBoundingClientRect();
+      let html = '';
+      pointers.forEach((p, idx) => {
+        const el1 = $(`mem-${p.from}`), el2 = $(`mem-${p.to}`);
+        if (!el1 || !el2) return;
+        const r1 = el1.getBoundingClientRect(), r2 = el2.getBoundingClientRect();
+        const x1 = r1.right - stageRect.left - 4;
+        const y1 = r1.top + r1.height / 2 - stageRect.top;
+        const x2 = r2.right - stageRect.left - 4;
+        const y2 = r2.top + r2.height / 2 - stageRect.top;
+        const curveX = Math.max(x1, x2) + 26 + idx * 10;
+        const midY = (y1 + y2) / 2;
+        const marker = p.color === '#4f46e5' ? 'url(#ptr-indigo)' : 'url(#ptr-amber)';
+        html += `
+          <path d="M ${x1} ${y1} Q ${curveX} ${midY} ${x2} ${y2}" fill="none" stroke="${p.color}" stroke-width="2.4" stroke-dasharray="5,3" marker-end="${marker}"/>
+          <rect x="${curveX - 24}" y="${midY - 9}" width="48" height="18" rx="6" fill="#ffffff" stroke="${p.color}" stroke-width="1.2"/>
+          <text x="${curveX}" y="${midY + 3.5}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${p.color}">${p.label}</text>
+        `;
+      });
+      svg.innerHTML = html;
+    }
+
+    // 发射平滑飞行的发光数据包胶囊粒子
+    function launchParticles(particles) {
+      clearParticles();
+      if (!particles.length) return;
+      const stageRect = $('datapathStage').getBoundingClientRect();
+      const layer = $('svgParticles');
+
+      particles.forEach(p => {
+        const el1 = $(p.from), el2 = $(p.to);
+        if (!el1 || !el2) return;
+        const r1 = el1.getBoundingClientRect(), r2 = el2.getBoundingClientRect();
+        const x1 = r1.left + r1.width / 2 - stageRect.left;
+        const y1 = r1.top + r1.height / 2 - stageRect.top;
+        const x2 = r2.left + r2.width / 2 - stageRect.left;
+        const y2 = r2.top + r2.height / 2 - stageRect.top;
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const w = Math.max(54, p.text.length * 7.8 + 16);
+        g.innerHTML = `
+          <rect x="${-w/2}" y="-12" width="${w}" height="24" rx="12" fill="${p.color}" stroke="#ffffff" stroke-width="1.8" style="filter:drop-shadow(0 3px 6px rgba(15,23,42,0.3))"/>
+          <text text-anchor="middle" dy="4" font-size="10.5" font-weight="800" fill="#ffffff" class="mono">${p.text}</text>
+        `;
+        g.setAttribute('opacity', '0');
+        layer.appendChild(g);
+
+        const duration = 680;
+        const delay = p.delay || 0;
+        const start = performance.now() + delay;
+
+        function tick(now) {
+          if (now < start) {
+            state.particleRafs.push(requestAnimationFrame(tick));
+            return;
+          }
+          const t = Math.min(1, (now - start) / duration);
+          const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const cx = x1 + (x2 - x1) * ease;
+          const cy = y1 + (y2 - y1) * ease - Math.sin(t * Math.PI) * 18;
+          g.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`);
+          g.setAttribute('opacity', t < 0.12 ? (t / 0.12).toFixed(2) : (t > 0.85 ? ((1 - t) / 0.15).toFixed(2) : '1'));
+          if (t < 1) {
+            state.particleRafs.push(requestAnimationFrame(tick));
+          } else {
+            g.remove();
+          }
+        }
+        state.particleRafs.push(requestAnimationFrame(tick));
+      });
+    }
+
+    // =========================================================================
+    // 4. 悬浮控制栏：播放控制 + 自由拖拽 + 视口边界限制 + 快捷键
+    // =========================================================================
+    $('btnReset').addEventListener('click', () => { stopPlay(); state.stepIdx = 0; renderStep(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); if (state.stepIdx > 0) { state.stepIdx--; renderStep(); } });
+    $('btnNext').addEventListener('click', () => { stopPlay(); if (state.stepIdx < state.scenario.steps.length - 1) { state.stepIdx++; renderStep(); } });
+
+    $('btnPlay').addEventListener('click', () => {
+      if (state.playing) {
+        stopPlay();
+      } else {
+        if (state.stepIdx >= state.scenario.steps.length - 1) state.stepIdx = 0;
+        state.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderStep();
+        state.timer = setInterval(() => {
+          if (state.stepIdx < state.scenario.steps.length - 1) {
+            state.stepIdx++;
+            renderStep();
+          } else {
+            stopPlay();
+          }
+        }, SPEEDS[state.speedIdx].ms);
+      }
+    });
+
+    $('btnSpeed').addEventListener('click', () => {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[state.speedIdx].label;
+      if (state.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+
+    $('dockSlider').addEventListener('input', (e) => {
+      stopPlay();
+      state.stepIdx = Number(e.target.value);
+      renderStep();
+    });
+
+    $('btnCollapse').addEventListener('click', () => {
+      const dock = $('floatingDock');
+      const collapsed = dock.classList.toggle('collapsed');
+      $('btnCollapse').textContent = collapsed ? '▴' : '▾';
+    });
+
+    $('btnCenter').addEventListener('click', () => {
+      const dock = $('floatingDock');
+      dock.style.left = '50%';
+      dock.style.top = 'auto';
+      dock.style.bottom = '20px';
+      dock.style.transform = 'translateX(-50%)';
+    });
+
+    // 悬浮栏自由拖拽逻辑（兼容鼠标与触摸）
+    (function initDockDrag() {
+      const dock = $('floatingDock');
+      const handle = $('dragHandle');
+      let dragging = false, offsetX = 0, offsetY = 0;
+
+      function onStart(clientX, clientY) {
+        const rect = dock.getBoundingClientRect();
+        dragging = true;
+        offsetX = clientX - rect.left;
+        offsetY = clientY - rect.top;
+        dock.style.transform = 'none';
+        dock.style.bottom = 'auto';
+        dock.style.left = rect.left + 'px';
+        dock.style.top = rect.top + 'px';
+      }
+
+      function onMove(clientX, clientY) {
+        if (!dragging) return;
+        const rect = dock.getBoundingClientRect();
+        const maxX = window.innerWidth - rect.width - 8;
+        const maxY = window.innerHeight - rect.height - 8;
+        const nx = Math.max(8, Math.min(maxX, clientX - offsetX));
+        const ny = Math.max(8, Math.min(maxY, clientY - offsetY));
+        dock.style.left = nx + 'px';
+        dock.style.top = ny + 'px';
+      }
+
+      handle.addEventListener('mousedown', e => { e.preventDefault(); onStart(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', () => dragging = false);
+
+      handle.addEventListener('touchstart', e => {
+        const t = e.touches[0];
+        onStart(t.clientX, t.clientY);
+      }, { passive: true });
+      window.addEventListener('touchmove', e => {
+        if (!dragging) return;
+        const t = e.touches[0];
+        onMove(t.clientX, t.clientY);
+      }, { passive: true });
+      window.addEventListener('touchend', () => dragging = false);
+    })();
+
+    // 全局键盘快捷键
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    // 全寻址方式对比表模态框
+    $('btnOpenCompare').addEventListener('click', () => $('compareModal').classList.add('open'));
+    $('btnCloseCompare').addEventListener('click', () => $('compareModal').classList.remove('open'));
+    $('compareModal').addEventListener('click', (e) => {
+      if (e.target === $('compareModal')) $('compareModal').classList.remove('open');
+    });
+
+    // 窗口缩放时重绘主存指针
+    window.addEventListener('resize', () => {
+      if (state.scenario) drawMemPointers(state.scenario.steps[state.stepIdx].pointers || []);
+    });
+
+    // 启动初始化
+    window.onload = () => {
+      renderNavigation();
+      loadScenario();
+    };
+  </script>
+</body>
+</html>

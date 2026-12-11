@@ -1,0 +1,2479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>五大经典树形结构可视化教学动画 — BST / AVL / 红黑树 / B树 / B+树</title>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-border: #bfdbfe;
+      --accent: #f59e0b;
+      --accent-light: #fffbeb;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --success: #059669;
+      --success-light: #ecfdf5;
+      --purple: #7c3aed;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* 顶部导航栏 */
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+    .brand p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* 主标签页 */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      border: 1px solid transparent;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { background: #e2e8f0; color: #0f172a; }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    }
+
+    /* 案例选择条 */
+    .case-bar {
+      background: #eef2f8;
+      border-bottom: 1px solid var(--border);
+    }
+    .case-bar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 9px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .case-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .case-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .case-btn:hover { border-color: var(--primary); background: #f8fafc; }
+    .case-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: var(--shadow-sm);
+    }
+    .badge-normal, .badge-special {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+    }
+    .badge-normal { background: #dbeafe; color: #1d4ed8; }
+    .badge-special { background: #ffe4e6; color: #be123c; }
+    .case-btn.active .badge-normal { background: #3b82f6; color: #ffffff; }
+    .case-btn.active .badge-special { background: #f43f5e; color: #ffffff; }
+
+    .btn-compare-modal {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 9px;
+      border: 1px solid #8b5cf6;
+      background: #f5f3ff;
+      color: #6d28d9;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-compare-modal:hover { background: #ede9fe; }
+    .btn-compare-modal.show { display: inline-flex; }
+
+    /* 主体左右分栏 */
+    main {
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+      flex: 1;
+    }
+    @media (max-width: 1040px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* 左侧主舞台 */
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .canvas-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .canvas-header {
+      padding: 10px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .op-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-light);
+      color: #1d4ed8;
+      border: 1px solid var(--primary-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-sub);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      display: inline-block;
+    }
+    .legend-rect {
+      width: 14px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1.5px solid transparent;
+      display: inline-block;
+    }
+
+    /* SVG 画布点阵背景 */
+    .svg-wrap {
+      width: 100%;
+      background-color: #ffffff;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      position: relative;
+      user-select: none;
+    }
+    #treeSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* 播放控制栏 */
+    .controls-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 13px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .ctrl-btn {
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ctrl-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+    .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .ctrl-btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      min-width: 92px;
+      justify-content: center;
+    }
+    .ctrl-btn.primary:hover { background: #1d4ed8; }
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+    .speed-select {
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .step-counter {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      white-space: nowrap;
+      min-width: 78px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 6px;
+    }
+    .kbd-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .kbd {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 0 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    /* 右侧面板 */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 15px 16px;
+    }
+    .panel-card.step-card {
+      border-color: var(--primary-border);
+      border-left: 4px solid var(--primary);
+    }
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .panel-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .phase-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: #1d4ed8;
+    }
+    .phase-badge.warn { background: #fef3c7; color: #b45309; }
+    .phase-badge.danger { background: #fee2e2; color: #b91c1c; }
+    .phase-badge.success { background: #d1fae5; color: #047857; }
+
+    .step-heading {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+    .step-desc {
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.65;
+    }
+    .step-desc code {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .step-desc .hl-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12.2px;
+    }
+    .step-desc .hl-box.red {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+    .step-desc .hl-box.green {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    /* 监控区通用样式 */
+    .monitor-block { margin-bottom: 10px; }
+    .monitor-block:last-child { margin-bottom: 0; }
+    .monitor-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 7px 9px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      min-height: 34px;
+      align-items: center;
+    }
+    .chip {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: #1e293b;
+    }
+    .chip.blue { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+    .chip.green { background: #d1fae5; border-color: #6ee7b7; color: #065f46; }
+    .chip.amber { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+    .chip.red { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+    /* 表格样式 */
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.8px;
+      text-align: center;
+    }
+    .mini-table th, .mini-table td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+    }
+    .mini-table th { background: #f1f5f9; color: #475569; font-weight: 700; }
+    .mini-table tr.warn-row { background: #fef2f2; color: #b91c1c; font-weight: 700; }
+
+    /* 红黑树性质灯 */
+    .rbt-lights {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .rbt-light {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid #a7f3d0;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+    .rbt-light.fail {
+      border-color: #fca5a5;
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+    .light-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      flex-shrink: 0;
+    }
+    .rbt-light.fail .light-dot {
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+    }
+
+    /* AVL 旋转速查卡 */
+    .avl-rot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .avl-rot-item {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+    .avl-rot-item.active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+      font-weight: 700;
+    }
+
+    /* 原理提示卡 */
+    .theory-card {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+    }
+    .theory-content {
+      font-size: 12.2px;
+      color: #451a03;
+      line-height: 1.65;
+    }
+    .theory-content ul {
+      padding-left: 16px;
+      margin-top: 4px;
+    }
+    .theory-content li { margin-bottom: 4px; }
+
+    /* 对比模态框 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      backdrop-filter: blur(3px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 880px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      border: 1px solid var(--border);
+    }
+    .modal-head {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+    }
+    .modal-body { padding: 18px 22px 22px; }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .compare-table th, .compare-table td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .compare-table th { background: #f1f5f9; font-weight: 800; color: #0f172a; }
+    .compare-table td:first-child { font-weight: 700; color: #1e293b; background: #f8fafc; width: 18%; }
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+      color: #475569;
+    }
+    .close-btn:hover { background: #e2e8f0; color: #0f172a; }
+
+    /* SVG 脉冲动画 */
+    @keyframes pulseWarn {
+      0%, 100% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.35; }
+    }
+    .svg-pulse { animation: pulseWarn 1.1s infinite ease-in-out; }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/>
+            <path d="M10.5 7.2 7.2 16.5M13.5 7.2l3.3 9.3"/>
+          </svg>
+        </div>
+        <div>
+          <h1>五大经典树形结构 · 可视化教学动画</h1>
+          <p>BST · AVL平衡树 · 红黑树 · B树 · B+树与深度对比（平滑位移 + 考研/面试高频特例）</p>
+        </div>
+      </div>
+      <nav id="mainTabs" class="tabs" aria-label="树种切换"></nav>
+    </div>
+  </header>
+
+  <!-- 场景案例选择器 -->
+  <section class="case-bar">
+    <div class="case-bar-inner">
+      <div id="caseList" class="case-list"></div>
+      <button id="btnOpenCompare" class="btn-compare-modal">
+        📊 展开「B树 vs B+树」大屏深度对比
+      </button>
+    </div>
+  </section>
+
+  <!-- 主体左右分栏 -->
+  <main>
+    <!-- 左侧主舞台 -->
+    <div class="stage-col">
+      <div class="canvas-card">
+        <div class="canvas-header">
+          <span id="opPill" class="op-pill">准备就绪</span>
+          <div id="legendInline" class="legend-inline"></div>
+        </div>
+        <div class="svg-wrap">
+          <svg id="treeSvg" viewBox="0 0 780 440" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <marker id="arr-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8"/>
+              </marker>
+              <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb"/>
+              </marker>
+              <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#059669"/>
+              </marker>
+              <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#d97706"/>
+              </marker>
+              <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+              </marker>
+            </defs>
+            <g id="svgEdges"></g>
+            <g id="svgLeafLinks"></g>
+            <g id="svgNodes"></g>
+            <g id="svgAnnotations"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 播放控制栏 -->
+      <div class="controls-card">
+        <div class="controls-top">
+          <div class="btn-group">
+            <button id="btnReset" class="ctrl-btn" title="重置到第1步">⏮ 重置</button>
+            <button id="btnPrev" class="ctrl-btn" title="上一步 (←)">◀ 上一步</button>
+            <button id="btnPlay" class="ctrl-btn primary" title="播放/暂停 (空格)">▶ 播放</button>
+            <button id="btnNext" class="ctrl-btn" title="下一步 (→)">下一步 ▶</button>
+          </div>
+          <div class="speed-group">
+            <span>倍速</span>
+            <select id="speedSelect" class="speed-select">
+              <option value="2600">0.5x</option>
+              <option value="1600" selected>1.0x</option>
+              <option value="1050">1.5x</option>
+              <option value="700">2.0x</option>
+            </select>
+          </div>
+        </div>
+        <div class="slider-row">
+          <span id="stepCounter" class="step-counter mono">第 1 / 1 步</span>
+          <input id="stepSlider" type="range" min="0" max="0" value="0" />
+        </div>
+        <div class="kbd-hint">
+          <span>快捷键：<span class="kbd">←</span> 上一步</span>
+          <span><span class="kbd">→</span> 下一步</span>
+          <span><span class="kbd">Space</span> 播放 / 暂停</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧深度解说与监控面板 -->
+    <div class="side-col">
+      <!-- 卡片1：当前步骤详尽解说 -->
+      <div class="panel-card step-card">
+        <div class="panel-title-row">
+          <span class="panel-kicker">📖 当前步骤详尽解说</span>
+          <span id="phaseBadge" class="phase-badge">准备</span>
+        </div>
+        <h2 id="stepTitle" class="step-heading"></h2>
+        <div id="stepDesc" class="step-desc"></div>
+      </div>
+
+      <!-- 卡片2：实时数据结构与性质监控区 -->
+      <div class="panel-card">
+        <div class="panel-title-row">
+          <span class="panel-kicker">🟢 实时数据结构与性质监控</span>
+        </div>
+        <div id="monitorPanel"></div>
+      </div>
+
+      <!-- 卡片3：核心原理与高频考点提示 -->
+      <div class="panel-card theory-card">
+        <div class="panel-title-row">
+          <span class="panel-kicker" style="color:#92400e;">💡 核心原理与高频考点提示</span>
+        </div>
+        <div id="theoryPanel" class="theory-content"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- B树 vs B+树 大屏深度对比模态框 -->
+  <div id="compareModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="font-size:17px;font-weight:800;color:#0f172a;">📊 B树 vs B+树 核心差异深度对比（MySQL InnoDB 选型解析）</h3>
+        <button id="btnCloseCompare" class="close-btn" title="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>B树 (B-Tree)</th>
+              <th>B+树 (B+Tree)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>数据存放位置</td>
+              <td><b>所有节点</b>（非叶节点与叶节点）都既存关键字，又存对应的数据记录（或记录指针）。</td>
+              <td><b>只有叶子节点</b>存放全量关键字和数据记录；非叶子节点只存纯索引（路标），不存数据。</td>
+            </tr>
+            <tr>
+              <td>叶子节点结构</td>
+              <td>各叶子节点相互独立，没有横向链表指针。</td>
+              <td>所有叶子节点按关键字从小到大通过<b>有序链表（单/双向）</b>串联起来。</td>
+            </tr>
+            <tr>
+              <td>分裂上移机制</td>
+              <td>节点上溢分裂时，中间关键字<b>直接上移</b>到父节点，原分裂节点中不再保留。</td>
+              <td><b>叶子分裂</b>：中间键<b>复制一份上移</b>，同时<b>保留在右叶子</b>中；<br><b>非叶分裂</b>：与 B 树相同，直接上移不保留。</td>
+            </tr>
+            <tr>
+              <td>单点查询稳定性</td>
+              <td>不稳定：最好 <span class="mono">O(1)</span>（命中根节点），最坏 <span class="mono">O(log n)</span>（查到叶子）。</td>
+              <td>极其稳定：无论查什么，每次都必须走到叶子节点，稳定 <span class="mono">O(log n)</span>。</td>
+            </tr>
+            <tr>
+              <td>范围查询效率</td>
+              <td><b>较差</b>：需在父子节点间反复做中序遍历回溯，产生大量随机磁盘 I/O。</td>
+              <td><b>极快</b>：只需一次定位起点叶子，随后直接沿底部绿色有序链表顺序扫描即可！</td>
+            </tr>
+            <tr>
+              <td>磁盘页扇出与树高</td>
+              <td>非叶节点存了数据，导致单页能放的关键字较少（扇出小），树相对更高。</td>
+              <td>非叶节点纯存索引，单页（如 16KB）能存上千个键（<b>扇出极大</b>），3 层即可存千万级数据，显著减少磁盘 I/O！</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 树种与案例元数据配置
+    // =========================================================================
+    const TREES = [
+      { id: 'bst',  name: '① 二叉排序树 (BST)' },
+      { id: 'avl',  name: '② 平衡二叉树 (AVL)' },
+      { id: 'rbt',  name: '③ 红黑树 (RBT)' },
+      { id: 'bt',   name: '④ B树 (3阶)' },
+      { id: 'bpt',  name: '⑤ B+树 & B/B+对比' }
+    ];
+
+    const CASES = {
+      bst: [
+        { id: 'build',  type: 'normal',  label: '标准建树、查找与中序递增验证' },
+        { id: 'delete', type: 'special', label: '删除节点的三种经典情况（重点拆解双孩子）' },
+        { id: 'degen',  type: 'special', label: '有序序列退化为单支链表 (最坏 O(n))' }
+      ],
+      avl: [
+        { id: 'single', type: 'normal',  label: 'LL型右旋与 RR型左旋（单旋全过程）' },
+        { id: 'double', type: 'special', label: 'LR型与 RL型双旋（含挂靠子树过继转移）' },
+        { id: 'del',    type: 'special', label: '删除节点引发失衡与向上传播' }
+      ],
+      rbt: [
+        { id: 'basic',   type: 'normal',  label: '插入修复核心规则（红叔变色 + 黑叔单旋）' },
+        { id: 'lr',      type: 'special', label: '黑叔拐弯双旋（LR型完整拆解）' },
+        { id: 'cascade', type: 'special', label: '红叔变色引发的“向上连锁传播”' }
+      ],
+      bt: [
+        { id: 'insert', type: 'normal',  label: '3阶 B树插入与自底向上分裂（含根分裂长高）' },
+        { id: 'delete', type: 'special', label: 'B树删除难点：向兄弟借键与合并降高' }
+      ],
+      bpt: [
+        { id: 'insert', type: 'normal',  label: '3阶 B+树插入分裂与叶子链表维护' },
+        { id: 'range',  type: 'special', label: 'B+树范围查询 [20, 45] vs B树' }
+      ]
+    };
+
+    // =========================================================================
+    // 2. 辅助构造函数：二叉树节点/边 & B/B+树节点/边
+    // =========================================================================
+    const N = (id, label, x, y, opt = {}) => ({
+      id, label: String(label), x, y,
+      style: opt.style || 'default',
+      bf: opt.bf, h: opt.h, role: opt.role, sub: opt.sub
+    });
+
+    const E = (from, to, style = 'default', label = '') => ({
+      id: `${from}->${to}`, from, to, style, label
+    });
+
+    // B / B+树多键节点构造器
+    const BN = (id, keys, x, y, opt = {}) => {
+      const kw = 38;
+      const w = Math.max(1, keys.length) * kw + 14;
+      return {
+        id, keys, x, y, w, h: 38,
+        style: opt.style || 'default', // default, index, leaf, overflow, underflow, active, hit
+        hl: opt.hl || {}, // { keyIdx: 'mid'|'new'|'hit'|'del' }
+        badge: opt.badge || ''
+      };
+    };
+
+    // =========================================================================
+    // 3. 五大树种详尽确定性步骤快照数据（严格算法校验）
+    // =========================================================================
+    function buildSteps(treeId, caseId) {
+      if (treeId === 'bst') return buildBstSteps(caseId);
+      if (treeId === 'avl') return buildAvlSteps(caseId);
+      if (treeId === 'rbt') return buildRbtSteps(caseId);
+      if (treeId === 'bt')  return buildBTreeSteps(caseId);
+      return buildBPlusTreeSteps(caseId);
+    }
+
+    // ---------- 3.1 二叉排序树 (BST) ----------
+    function buildBstSteps(caseId) {
+      if (caseId === 'build') {
+        // 标准建树 [50, 30, 70, 20, 40, 60, 80]，重点演示插入 40、查找 40、中序验证
+        const p = {
+          50: [390, 65], 30: [215, 165], 70: [565, 165],
+          20: [125, 275], 40: [305, 275], 60: [475, 275], 80: [655, 275]
+        };
+        return [
+          {
+            phase: '建树起步', phaseType: 'info', opLabel: '插入序列：[50, 30, 70, 20, 40, 60, 80]',
+            title: '插入根节点 50 与第一层左右子树 30、70',
+            desc: '二叉排序树（BST）的核心性质是：<b>左子树所有节点值 < 根节点值 < 右子树所有节点值</b>。<br>我们先将 <code>50</code> 作为根节点；接着 <code>30 < 50</code> 挂为左孩子，<code>70 > 50</code> 挂为右孩子。',
+            treeType: 'binary',
+            nodes: [N('50', 50, ...p[50], { style: 'active' }), N('30', 30, ...p[30]), N('70', 70, ...p[70])],
+            edges: [E('50', '30'), E('50', '70')],
+            monitor: { type: 'bst', path: ['50'], inorder: [30, 50, 70], height: 2 }
+          },
+          {
+            phase: '插入 20', phaseType: 'info', opLabel: '正在插入 20',
+            title: '插入 20：两次向左比较并挂载',
+            desc: '从根出发：<code>20 < 50</code> 走左子树来到 <code>30</code>；再比较 <code>20 < 30</code> 走左子树，发现左孩子为空，于是将 <b>20</b> 挂为 <code>30</code> 的左孩子。',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50], { style: 'compare' }),
+              N('30', 30, ...p[30], { style: 'compare' }),
+              N('70', 70, ...p[70]),
+              N('20', 20, ...p[20], { style: 'success' })
+            ],
+            edges: [E('50', '30', 'active'), E('50', '70'), E('30', '20', 'success')],
+            monitor: { type: 'bst', path: ['50', '30', '20'], inorder: [20, 30, 50, 70], height: 3 }
+          },
+          {
+            phase: '插入 40 (第1步)', phaseType: 'info', opLabel: '正在插入 40',
+            title: '插入 40：与根节点 50 比较',
+            desc: '准备插入新节点 <b>40</b>。首先与根节点 <code>50</code> 比较：因为 <code>40 < 50</code>，按照 BST 性质，必须进入 <code>50</code> 的<b>左子树</b>继续寻找空位。',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50], { style: 'active' }),
+              N('30', 30, ...p[30]), N('70', 70, ...p[70]), N('20', 20, ...p[20])
+            ],
+            edges: [E('50', '30', 'active'), E('50', '70'), E('30', '20')],
+            annotations: [{ type: 'bubble', x: 390, y: 22, text: '40 < 50，向左走', color: '#2563eb' }],
+            monitor: { type: 'bst', path: ['50'], inorder: [20, 30, 50, 70], height: 3 }
+          },
+          {
+            phase: '插入 40 (第2步)', phaseType: 'info', opLabel: '正在插入 40',
+            title: '插入 40：与 30 比较并挂为右孩子',
+            desc: '来到节点 <code>30</code>：比较 <code>40 > 30</code>，因此走<b>右子树</b>！此时 <code>30</code> 的右指针为空，直接将 <b>40</b> 挂载为 <code>30</code> 的右孩子。',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50], { style: 'compare' }),
+              N('30', 30, ...p[30], { style: 'active' }),
+              N('70', 70, ...p[70]), N('20', 20, ...p[20]),
+              N('40', 40, ...p[40], { style: 'success' })
+            ],
+            edges: [E('50', '30', 'active'), E('50', '70'), E('30', '20'), E('30', '40', 'success')],
+            annotations: [{ type: 'bubble', x: 215, y: 122, text: '40 > 30，向右挂入', color: '#059669' }],
+            monitor: { type: 'bst', path: ['50', '30', '40'], inorder: [20, 30, 40, 50, 70], height: 3 }
+          },
+          {
+            phase: '建树完成', phaseType: 'success', opLabel: '插入 60、80 完成建树',
+            title: '继续插入 60 和 80，构成完整 7 节点 BST',
+            desc: '同理：<code>60 > 50</code> 且 <code>60 < 70</code>，挂为 <code>70</code> 左孩子；<code>80 > 50</code> 且 <code>80 > 70</code>，挂为 <code>70</code> 右孩子。整棵树高度为 3，形态非常均衡。',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50]), N('30', 30, ...p[30]), N('70', 70, ...p[70]),
+              N('20', 20, ...p[20]), N('40', 40, ...p[40]),
+              N('60', 60, ...p[60], { style: 'success' }), N('80', 80, ...p[80], { style: 'success' })
+            ],
+            edges: [E('50', '30'), E('50', '70'), E('30', '20'), E('30', '40'), E('70', '60', 'success'), E('70', '80', 'success')],
+            monitor: { type: 'bst', path: ['50', '70', '60/80'], inorder: [20, 30, 40, 50, 60, 70, 80], height: 3 }
+          },
+          {
+            phase: '查找演示', phaseType: 'info', opLabel: '正在查找 40',
+            title: '在 BST 中查找目标值 40',
+            desc: '查找过程与二分查找神似：<code>40 < 50</code>（排除整个右子树）→ <code>40 > 30</code>（排除 30 左子树）→ 命中 <b>40</b>！仅需 3 次比较即成功返回，平均时间复杂度 <code>O(log n)</code>。',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50], { style: 'compare' }), N('30', 30, ...p[30], { style: 'compare' }),
+              N('70', 70, ...p[70]), N('20', 20, ...p[20]),
+              N('40', 40, ...p[40], { style: 'success' }), N('60', 60, ...p[60]), N('80', 80, ...p[80])
+            ],
+            edges: [E('50', '30', 'active'), E('50', '70'), E('30', '20'), E('30', '40', 'success'), E('70', '60'), E('70', '80')],
+            annotations: [{ type: 'bubble', x: 305, y: 325, text: '✔ 3次比较命中 40', color: '#059669' }],
+            monitor: { type: 'bst', path: ['50', '30', '40 (命中)'], inorder: [20, 30, 40, 50, 60, 70, 80], height: 3 }
+          },
+          {
+            phase: '中序验证', phaseType: 'success', opLabel: '中序遍历 (左-根-右) 验证',
+            title: 'BST 黄金检验法则：中序遍历必然严格递增',
+            desc: '对整棵树执行<b>中序遍历（左 → 根 → 右）</b>，依次访问：<code>20 → 30 → 40 → 50 → 60 → 70 → 80</code>。<div class="hl-box green">✔ 序列严格单调递增！这也是面试中“验证二叉搜索树”最常用的核心性质。</div>',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50], { style: 'success' }), N('30', 30, ...p[30], { style: 'success' }),
+              N('70', 70, ...p[70], { style: 'success' }), N('20', 20, ...p[20], { style: 'success' }),
+              N('40', 40, ...p[40], { style: 'success' }), N('60', 60, ...p[60], { style: 'success' }),
+              N('80', 80, ...p[80], { style: 'success' })
+            ],
+            edges: [E('50', '30', 'success'), E('50', '70', 'success'), E('30', '20', 'success'), E('30', '40', 'success'), E('70', '60', 'success'), E('70', '80', 'success')],
+            monitor: { type: 'bst', path: ['中序遍历完成'], inorder: [20, 30, 40, 50, 60, 70, 80], height: 3 }
+          }
+        ];
+      }
+
+      if (caseId === 'delete') {
+        const p = {
+          50: [390, 58], 30: [215, 148], 70: [565, 148],
+          20: [125, 248], 40: [305, 248], 60: [475, 248], 80: [655, 248],
+          65: [525, 348]
+        };
+        return [
+          {
+            phase: '初始状态', phaseType: 'info', opLabel: 'BST 删除的 3 种经典情况',
+            title: '初始 BST（含 8 个节点）',
+            desc: '我们将依次演示 BST 删除的三大情形：<br>① <b>删除叶节点 20</b>（最简单）；<br>② <b>删除单孩子节点 60</b>（子承父业）；<br>③ <b>删除双孩子根节点 50</b>（高频考点：中序后继替换法）。',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50]), N('30', 30, ...p[30]), N('70', 70, ...p[70]),
+              N('20', 20, ...p[20]), N('40', 40, ...p[40]), N('60', 60, ...p[60]),
+              N('80', 80, ...p[80]), N('65', 65, ...p[65])
+            ],
+            edges: [E('50', '30'), E('50', '70'), E('30', '20'), E('30', '40'), E('70', '60'), E('70', '80'), E('60', '65')],
+            monitor: { type: 'bst', path: ['准备就绪'], inorder: [20, 30, 40, 50, 60, 65, 70, 80], height: 4 }
+          },
+          {
+            phase: '情况1: 删叶节点', phaseType: 'warn', opLabel: '正在删除叶节点 20',
+            title: '情况一：定位叶节点 20，直接移除',
+            desc: '找到节点 <b>20</b>，检查其左右孩子均为空（度为 0）。只需将父节点 <code>30</code> 的左指针置空 <code>null</code> 并释放 <code>20</code>，不破坏任何 BST 性质。',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50]), N('30', 30, ...p[30], { style: 'compare' }), N('70', 70, ...p[70]),
+              N('20', 20, ...p[20], { style: 'danger' }), N('40', 40, ...p[40]), N('60', 60, ...p[60]),
+              N('80', 80, ...p[80]), N('65', 65, ...p[65])
+            ],
+            edges: [E('50', '30'), E('50', '70'), E('30', '20', 'danger'), E('30', '40'), E('70', '60'), E('70', '80'), E('60', '65')],
+            annotations: [{ type: 'bubble', x: 125, y: 298, text: '无子树，直接删除', color: '#dc2626' }],
+            monitor: { type: 'bst', path: ['50', '30', '20 (待删)'], inorder: [20, 30, 40, 50, 60, 65, 70, 80], height: 4 }
+          },
+          {
+            phase: '情况2: 删单孩子', phaseType: 'warn', opLabel: '正在删除单孩子节点 60',
+            title: '情况二：定位单孩子节点 60，准备“子承父业”',
+            desc: '<code>20</code> 已删除。接下来删除节点 <b>60</b>：它只有<b>一个右孩子 65</b>（度为 1）。<br>处理策略：直接让 <code>60</code> 的父节点 <code>70</code> 的左指针跳过 <code>60</code>，指向 <code>65</code>！',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50]), N('30', 30, ...p[30]), N('70', 70, ...p[70], { style: 'compare' }),
+              N('40', 40, ...p[40]), N('60', 60, ...p[60], { style: 'danger' }),
+              N('80', 80, ...p[80]), N('65', 65, ...p[65], { style: 'active' })
+            ],
+            edges: [E('50', '30'), E('50', '70'), E('30', '40'), E('70', '60', 'danger'), E('70', '80'), E('60', '65', 'active')],
+            annotations: [{ type: 'arc', x1: 525, y1: 325, x2: 482, y2: 268, label: '65 顶替 60', color: '#2563eb' }],
+            monitor: { type: 'bst', path: ['50', '70', '60 (单支待删)'], inorder: [30, 40, 50, 60, 65, 70, 80], height: 4 }
+          },
+          {
+            phase: '情况2: 完成', phaseType: 'success', opLabel: '65 成功接替 60 的位置',
+            title: '65 上移接替 60，树高降为 3',
+            desc: '节点 <code>65</code> 平滑上移成为 <code>70</code> 的左孩子，中序序列变为 <code>[30, 40, 50, 65, 70, 80]</code>，依然严格递增！',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50]), N('30', 30, ...p[30]), N('70', 70, ...p[70]),
+              N('40', 40, ...p[40]), N('65', 65, ...p[60], { style: 'success' }),
+              N('80', 80, ...p[80])
+            ],
+            edges: [E('50', '30'), E('50', '70'), E('30', '40'), E('70', '65', 'success'), E('70', '80')],
+            monitor: { type: 'bst', path: ['删除 60 完成'], inorder: [30, 40, 50, 65, 70, 80], height: 3 }
+          },
+          {
+            phase: '情况3 (步骤1/4)', phaseType: 'danger', opLabel: '重点：删除双孩子根节点 50',
+            title: '情况三：定位双孩子节点 50，左右子树均非空！',
+            desc: '现在删除根节点 <b>50</b>。它同时拥有左子树（30, 40）和右子树（70, 65, 80），不能直接删除，否则整棵树会断成两半。<div class="hl-box">💡 核心思路：找一个“既大于左子树所有值，又小于右子树其余值”的节点来顶替 50 —— 即 <b>中序后继（右子树最小节点）</b>！</div>',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50], { style: 'danger' }), N('30', 30, ...p[30]), N('70', 70, ...p[70]),
+              N('40', 40, ...p[40]), N('65', 65, ...p[60]), N('80', 80, ...p[80])
+            ],
+            edges: [E('50', '30'), E('50', '70'), E('30', '40'), E('70', '65'), E('70', '80')],
+            monitor: { type: 'bst', path: ['50 (双孩子待删)'], inorder: [30, 40, 50, 65, 70, 80], height: 3 }
+          },
+          {
+            phase: '情况3 (步骤2/4)', phaseType: 'info', opLabel: '寻找 50 的中序后继',
+            title: '进入右子树一路向左：70 → 65，锁定中序后继 65',
+            desc: '从 <code>50</code> 进入右孩子 <code>70</code>，然后沿着左指针一路向左走到底，找到右子树中的最小值 <b>65</b>（它的左孩子必为空）。在中序序列 <code>[30, 40, 50, <b>65</b>, 70, 80]</code> 中，<code>65</code> 正好紧挨在 <code>50</code> 后面！',
+            treeType: 'binary',
+            nodes: [
+              N('50', 50, ...p[50], { style: 'danger' }), N('30', 30, ...p[30]), N('70', 70, ...p[70], { style: 'compare' }),
+              N('40', 40, ...p[40]), N('65', 65, ...p[60], { style: 'active' }), N('80', 80, ...p[80])
+            ],
+            edges: [E('50', '30'), E('50', '70', 'active'), E('30', '40'), E('70', '65', 'active'), E('70', '80')],
+            annotations: [{ type: 'bubble', x: 475, y: 298, text: '中序后继 (右子树最小)', color: '#2563eb' }],
+            monitor: { type: 'bst', path: ['50', '70', '65 (中序后继)'], inorder: [30, 40, 50, 65, 70, 80], height: 3 }
+          },
+          {
+            phase: '情况3 (步骤3/4)', phaseType: 'warn', opLabel: '用中序后继 65 替换 50',
+            title: '将中序后继 65 覆盖复制到原根节点 50 的位置',
+            desc: '把 <b>65</b> 的值复制到原 <code>50</code> 节点中（此时树中暂时出现两个 65）。这样一来，原本删除双孩子节点的难题，就巧妙转化为<b>删除原位置的叶子/单支节点 65</b>！',
+            treeType: 'binary',
+            nodes: [
+              N('50', 65, ...p[50], { style: 'success' }), N('30', 30, ...p[30]), N('70', 70, ...p[70]),
+              N('40', 40, ...p[40]), N('65', 65, ...p[60], { style: 'danger' }), N('80', 80, ...p[80])
+            ],
+            edges: [E('50', '30'), E('50', '70'), E('30', '40'), E('70', '65', 'danger'), E('70', '80')],
+            annotations: [{ type: 'arc', x1: 465, y1: 225, x2: 412, y2: 78, label: '后继值 65 覆盖根', color: '#059669' }],
+            monitor: { type: 'bst', path: ['65 覆盖 50', '待删原 65'], inorder: [30, 40, 65, 65, 70, 80], height: 3 }
+          },
+          {
+            phase: '情况3 (步骤4/4)', phaseType: 'success', opLabel: '删除原叶节点 65，大功告成',
+            title: '移除原位置的 65，验证整棵树严格满足 BST 性质',
+            desc: '将原位置的叶节点 <code>65</code> 移除后，新的中序遍历为 <code>[30, 40, 65, 70, 80]</code>，严格递增！<div class="hl-box green">✔ 总结：删除双孩子节点 = 用“中序后继（或中序前驱）”替换值 + 转化为删除叶子/单孩子节点。</div>',
+            treeType: 'binary',
+            nodes: [
+              N('50', 65, ...p[50], { style: 'success' }), N('30', 30, ...p[30]), N('70', 70, ...p[70]),
+              N('40', 40, ...p[40]), N('80', 80, ...p[80])
+            ],
+            edges: [E('50', '30'), E('50', '70'), E('30', '40'), E('70', '80')],
+            monitor: { type: 'bst', path: ['删除 50 全部完成'], inorder: [30, 40, 65, 70, 80], height: 3 }
+          }
+        ];
+      }
+
+      // 案例3：退化为单支链表
+      const p = { 10: [190, 60], 20: [290, 140], 30: [390, 220], 40: [490, 300], 50: [590, 380] };
+      return [
+        {
+          phase: '有序插入', phaseType: 'info', opLabel: '插入递增序列：[10, 20, 30, 40, 50]',
+          title: '插入 10、20、30：树开始严重向右倾斜',
+          desc: '当输入数据本身已经有序（如 <code>10, 20, 30...</code>）时，每个新元素都比当前所有节点大，只能不断挂在最右侧。',
+          treeType: 'binary',
+          nodes: [N('10', 10, ...p[10]), N('20', 20, ...p[20]), N('30', 30, ...p[30], { style: 'active' })],
+          edges: [E('10', '20'), E('20', '30', 'active')],
+          monitor: { type: 'bst', path: ['10', '20', '30'], inorder: [10, 20, 30], height: 3 }
+        },
+        {
+          phase: '完全退化', phaseType: 'danger', opLabel: '插入 40、50 后退化为单支链表',
+          title: '树高飙升至 5，完全退化为单向链表！',
+          desc: '插入 <code>40</code> 和 <code>50</code> 后，所有节点的左子树全为空！BST 彻底失去了“每次比较排除一半数据”的二分优势。',
+          treeType: 'binary',
+          nodes: [
+            N('10', 10, ...p[10], { style: 'danger' }), N('20', 20, ...p[20], { style: 'danger' }),
+            N('30', 30, ...p[30], { style: 'danger' }), N('40', 40, ...p[40], { style: 'danger' }),
+            N('50', 50, ...p[50], { style: 'danger' })
+          ],
+          edges: [E('10', '20', 'danger'), E('20', '30', 'danger'), E('30', '40', 'danger'), E('40', '50', 'danger')],
+          monitor: { type: 'bst', path: ['10', '20', '30', '40', '50'], inorder: [10, 20, 30, 40, 50], height: 5 }
+        },
+        {
+          phase: '最坏查找 O(n)', phaseType: 'danger', opLabel: '在退化树中查找 50',
+          title: '查找 50 需要连续比较 5 次，时间复杂度退化为 O(n)',
+          desc: '查找 <code>50</code> 必须从 <code>10 → 20 → 30 → 40 → 50</code> 逐个扫描。<div class="hl-box red">🔥 这正是引出 <b>AVL 平衡二叉树</b> 与 <b>红黑树</b> 的根本动机：通过自动旋转，强行将树高控制在 O(log n)！</div>',
+          treeType: 'binary',
+          nodes: [
+            N('10', 10, ...p[10], { style: 'compare' }), N('20', 20, ...p[20], { style: 'compare' }),
+            N('30', 30, ...p[30], { style: 'compare' }), N('40', 40, ...p[40], { style: 'compare' }),
+            N('50', 50, ...p[50], { style: 'danger' })
+          ],
+          edges: [E('10', '20', 'danger'), E('20', '30', 'danger'), E('30', '40', 'danger'), E('40', '50', 'danger')],
+          annotations: [{ type: 'bubble', x: 590, y: 335, text: '比较 5 次 = O(n)!', color: '#dc2626' }],
+          monitor: { type: 'bst', path: ['10', '20', '30', '40', '50 (第5次)'], inorder: [10, 20, 30, 40, 50], height: 5 }
+        }
+      ];
+    }
+
+    // ---------- 3.2 平衡二叉树 (AVL树) ----------
+    function buildAvlSteps(caseId) {
+      if (caseId === 'single') {
+        return [
+          {
+            phase: '插入 30, 20', phaseType: 'info', opLabel: '演示 LL型右旋 与 RR型左旋',
+            title: '依次插入 30、20，树处于平衡状态',
+            desc: 'AVL 树要求任意节点的<b>平衡因子 BF = h(左子树) - h(右子树)</b> 满足 <code>|BF| ≤ 1</code>。<br>当前 <code>30</code> 的左高为 1、右高为 0，故 <code>BF = +1</code>，合法。',
+            treeType: 'binary',
+            nodes: [
+              N('30', 30, 420, 90, { h: 2, bf: '+1' }),
+              N('20', 20, 300, 195, { h: 1, bf: '0' })
+            ],
+            edges: [E('30', '20')],
+            monitor: { type: 'avl', rot: '', rows: [{ k: 30, h: 2, bf: '+1' }, { k: 20, h: 1, bf: '0' }] }
+          },
+          {
+            phase: '失衡判定 (LL)', phaseType: 'danger', opLabel: '插入 10 → 触发 LL 型失衡',
+            title: '插入 10 后自底向上回溯：30 的 BF = +2 失衡！',
+            desc: '将 <b>10</b> 插入为 <code>20</code> 的左孩子。沿路径向上更新高度与 BF：<code>10(BF=0) → 20(BF=+1) → 30(BF=+2)</code>！<br>锁定最小不平衡子树根 <b>30</b>，新节点插在 <code>30</code> 的<b>左孩子的左子树（LL型）</b>。',
+            treeType: 'binary',
+            nodes: [
+              N('30', 30, 460, 80, { style: 'danger', h: 3, bf: '+2' }),
+              N('20', 20, 340, 185, { style: 'active', h: 2, bf: '+1' }),
+              N('10', 10, 220, 290, { style: 'compare', h: 1, bf: '0' })
+            ],
+            edges: [E('30', '20', 'danger'), E('20', '10', 'active')],
+            annotations: [
+              { type: 'arc', x1: 430, y1: 65, x2: 495, y2: 165, label: '对 30 右旋 (顺时针)', color: '#dc2626' }
+            ],
+            monitor: { type: 'avl', rot: 'LL', rows: [{ k: 30, h: 3, bf: '+2', warn: true }, { k: 20, h: 2, bf: '+1' }, { k: 10, h: 1, bf: '0' }] }
+          },
+          {
+            phase: 'LL 右旋完成', phaseType: 'success', opLabel: '右旋修复完成：20 成为新根',
+            title: '执行单次右旋：20 上提为根，30 降为 20 右孩子',
+            desc: '以左孩子 <b>20</b> 为轴向右（顺时针）旋转：<code>20</code> 取代 <code>30</code> 成为新根，<code>30</code> 成为 <code>20</code> 的右孩子。<br>重新计算平衡因子：所有节点 <code>BF = 0</code>，且中序依然是 <code>[10, 20, 30]</code>！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 390, 95, { style: 'success', h: 2, bf: '0' }),
+              N('10', 10, 260, 205, { style: 'success', h: 1, bf: '0' }),
+              N('30', 30, 520, 205, { style: 'success', h: 1, bf: '0' })
+            ],
+            edges: [E('20', '10', 'success'), E('20', '30', 'success')],
+            monitor: { type: 'avl', rot: 'LL', rows: [{ k: 20, h: 2, bf: '0' }, { k: 10, h: 1, bf: '0' }, { k: 30, h: 1, bf: '0' }] }
+          },
+          {
+            phase: '失衡判定 (RR)', phaseType: 'danger', opLabel: '继续插入 40、50 → 触发 RR 型失衡',
+            title: '插入 40、50 后回溯：30 的 BF = -2 失衡！',
+            desc: '依次插入 <code>40</code>（挂在 30 右侧，树仍平衡）和 <b>50</b>（挂在 40 右侧）。回溯发现 <b>30</b> 的 <code>BF = 0 - 2 = -2</code>！<br>新节点位于 <code>30</code> 的<b>右孩子的右子树（RR型）</b>，只需对 <code>30</code> 执行一次<b>左旋（逆时针）</b>。',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 290, 75, { h: 4, bf: '-2' }),
+              N('10', 10, 175, 175, { h: 1, bf: '0' }),
+              N('30', 30, 405, 175, { style: 'danger', h: 3, bf: '-2' }),
+              N('40', 40, 515, 270, { style: 'active', h: 2, bf: '-1' }),
+              N('50', 50, 620, 365, { style: 'compare', h: 1, bf: '0' })
+            ],
+            edges: [E('20', '10'), E('20', '30'), E('30', '40', 'danger'), E('40', '50', 'active')],
+            annotations: [
+              { type: 'arc', x1: 435, y1: 160, x2: 365, y2: 255, label: '对 30 左旋 (逆时针)', color: '#dc2626' }
+            ],
+            monitor: { type: 'avl', rot: 'RR', rows: [{ k: 20, h: 4, bf: '-2' }, { k: 30, h: 3, bf: '-2', warn: true }, { k: 40, h: 2, bf: '-1' }, { k: 50, h: 1, bf: '0' }] }
+          },
+          {
+            phase: 'RR 左旋完成', phaseType: 'success', opLabel: '左旋修复完成，全局平衡恢复',
+            title: '对最小不平衡子树 30 左旋：40 上提，全局恢复平衡',
+            desc: '以 <b>40</b> 为轴左旋：<code>40</code> 成为 <code>20</code> 的新右孩子，<code>30</code> 降为 <code>40</code> 的左孩子。<br>注意：因为最小不平衡子树高度从 3 恢复回 2，祖先 <code>20</code> 的 <code>BF</code> 也自动恢复为 <code>-1</code>！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 320, 85, { style: 'success', h: 3, bf: '-1' }),
+              N('10', 10, 185, 195, { h: 1, bf: '0' }),
+              N('40', 40, 470, 195, { style: 'success', h: 2, bf: '0' }),
+              N('30', 30, 375, 310, { style: 'success', h: 1, bf: '0' }),
+              N('50', 50, 565, 310, { style: 'success', h: 1, bf: '0' })
+            ],
+            edges: [E('20', '10'), E('20', '40', 'success'), E('40', '30', 'success'), E('40', '50', 'success')],
+            monitor: { type: 'avl', rot: 'RR', rows: [{ k: 20, h: 3, bf: '-1' }, { k: 40, h: 2, bf: '0' }, { k: 30, h: 1, bf: '0' }, { k: 50, h: 1, bf: '0' }] }
+          }
+        ];
+      }
+
+      if (caseId === 'double') {
+        return [
+          {
+            phase: 'LR型失衡', phaseType: 'danger', opLabel: '前半段：插入 30, 10, 20 触发 LR 型',
+            title: '拐弯失衡 (LR型)：30(BF=+2) 与左孩子 10(BF=-1) 异号',
+            desc: '依次插入 <code>30, 10, 20</code>，形成“左-右”折线形态（<b>LR型</b>）。此时不能直接对 <code>30</code> 右旋，必须先通过<b>对 10 左旋</b>将折线掰直为 LL 型！',
+            treeType: 'binary',
+            nodes: [
+              N('30', 30, 440, 80, { style: 'danger', h: 3, bf: '+2' }),
+              N('10', 10, 290, 185, { style: 'active', h: 2, bf: '-1' }),
+              N('20', 20, 395, 295, { style: 'compare', h: 1, bf: '0' })
+            ],
+            edges: [E('30', '10', 'danger'), E('10', '20', 'active')],
+            annotations: [{ type: 'arc', x1: 315, y1: 170, x2: 245, y2: 265, label: '第1步：先对 10 左旋', color: '#2563eb' }],
+            monitor: { type: 'avl', rot: 'LR', rows: [{ k: 30, h: 3, bf: '+2', warn: true }, { k: 10, h: 2, bf: '-1' }, { k: 20, h: 1, bf: '0' }] }
+          },
+          {
+            phase: 'LR 第1步: 左旋', phaseType: 'warn', opLabel: 'LR型第1步：对 10 左旋',
+            title: '对 10 左旋完成：成功转化为标准 LL 直线型！',
+            desc: '<code>20</code> 上提成为 <code>30</code> 的左孩子，<code>10</code> 降为 <code>20</code> 的左孩子。现在 <code>30 → 20 → 10</code> 已经变成标准的 <b>LL 型</b>，接下来只需对 <code>30</code> 右旋！',
+            treeType: 'binary',
+            nodes: [
+              N('30', 30, 450, 80, { style: 'danger', h: 3, bf: '+2' }),
+              N('20', 20, 330, 185, { style: 'active', h: 2, bf: '+1' }),
+              N('10', 10, 210, 295, { h: 1, bf: '0' })
+            ],
+            edges: [E('30', '20', 'danger'), E('20', '10', 'active')],
+            annotations: [{ type: 'arc', x1: 420, y1: 68, x2: 490, y2: 165, label: '第2步：再对 30 右旋', color: '#dc2626' }],
+            monitor: { type: 'avl', rot: 'LR', rows: [{ k: 30, h: 3, bf: '+2', warn: true }, { k: 20, h: 2, bf: '+1' }, { k: 10, h: 1, bf: '0' }] }
+          },
+          {
+            phase: 'LR 第2步: 右旋', phaseType: 'success', opLabel: 'LR型双旋完成',
+            title: '对 30 右旋完成：20 登顶为新根，全局平衡！',
+            desc: '经过“先左旋、后右旋”两步，中间值 <b>20</b> 升为新根，左 <code>10</code> 右 <code>30</code>，所有节点 <code>BF = 0</code>。',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 390, 95, { style: 'success', h: 2, bf: '0' }),
+              N('10', 10, 260, 210, { style: 'success', h: 1, bf: '0' }),
+              N('30', 30, 520, 210, { style: 'success', h: 1, bf: '0' })
+            ],
+            edges: [E('20', '10', 'success'), E('20', '30', 'success')],
+            monitor: { type: 'avl', rot: 'LR', rows: [{ k: 20, h: 2, bf: '0' }, { k: 10, h: 1, bf: '0' }, { k: 30, h: 1, bf: '0' }] }
+          },
+          {
+            phase: 'RL型失衡 (含子树)', phaseType: 'danger', opLabel: '后半段：插入 40 触发 RL 型 + 子树过继',
+            title: '高频考点 RL型：插入 40 导致根 20 失衡 (BF=-2)',
+            desc: '观察这棵带子树的 AVL 树：在 <code>30</code> 右侧插入 <b>40</b> 后，回溯至根 <code>20</code> 发现 <code>BF = 1 - 3 = -2</code>，而右孩子 <code>50</code> 的 <code>BF = +1</code>，构成 <b>RL 型</b>！<br>注意看 <b>40</b> 是 <code>30</code> 的右孩子，旋转时它将发生经典的“<b>子树过继</b>”！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 310, 65, { style: 'danger', h: 4, bf: '-2' }),
+              N('10', 10, 175, 165, { h: 1, bf: '0' }),
+              N('50', 50, 480, 165, { style: 'active', h: 3, bf: '+1' }),
+              N('30', 30, 375, 265, { style: 'compare', h: 2, bf: '-1' }),
+              N('60', 60, 595, 265, { h: 1, bf: '0' }),
+              N('40', 40, 445, 365, { style: 'active', h: 1, bf: '0' })
+            ],
+            edges: [E('20', '10'), E('20', '50', 'danger'), E('50', '30', 'active'), E('50', '60'), E('30', '40', 'active')],
+            annotations: [{ type: 'arc', x1: 445, y1: 340, x2: 505, y2: 245, label: '第1步：对50右旋，40过继给50做左孩子!', color: '#2563eb' }],
+            monitor: { type: 'avl', rot: 'RL', rows: [{ k: 20, h: 4, bf: '-2', warn: true }, { k: 50, h: 3, bf: '+1' }, { k: 30, h: 2, bf: '-1' }, { k: 40, h: 1, bf: '0' }] }
+          },
+          {
+            phase: 'RL 第1步: 右旋+过继', phaseType: 'warn', opLabel: '对 50 右旋，40 过继给 50 左孩子',
+            title: '对 50 右旋完成：30 上提，40 成功过继为 50 的左孩子',
+            desc: '因为 <code>30</code> 旋转上去后右指针要指向 <code>50</code>，所以 <code>30</code> 原来的右孩子 <b>40</b>（满足 <code>30 < 40 < 50</code>）正好“过继”成为 <code>50</code> 的左孩子！<br>现在 <code>20 → 30 → 50</code> 已转为 RR 型，下一步对 <code>20</code> 左旋！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 290, 65, { style: 'danger', h: 4, bf: '-2' }),
+              N('10', 10, 165, 165, { h: 1, bf: '0' }),
+              N('30', 30, 435, 165, { style: 'active', h: 3, bf: '-2' }),
+              N('50', 50, 550, 265, { style: 'compare', h: 2, bf: '0' }),
+              N('40', 40, 465, 365, { style: 'success', h: 1, bf: '0' }),
+              N('60', 60, 635, 365, { h: 1, bf: '0' })
+            ],
+            edges: [E('20', '10'), E('20', '30', 'danger'), E('30', '50', 'active'), E('50', '40', 'success'), E('50', '60')],
+            annotations: [{ type: 'arc', x1: 325, y1: 55, x2: 250, y2: 145, label: '第2步：再对 20 左旋', color: '#dc2626' }],
+            monitor: { type: 'avl', rot: 'RL', rows: [{ k: 20, h: 4, bf: '-2', warn: true }, { k: 30, h: 3, bf: '-2' }, { k: 50, h: 2, bf: '0' }, { k: 40, h: 1, bf: '0' }] }
+          },
+          {
+            phase: 'RL 第2步: 左旋完成', phaseType: 'success', opLabel: 'RL 双旋完成，30 成为新根',
+            title: '对 20 左旋完成：30 登顶，树高降回 3，完美平衡！',
+            desc: '<code>30</code> 成为全树新根，<code>20</code> 降为左孩子，<code>50</code> 为右孩子（带着过继来的 <code>40</code>）。所有节点 <code>|BF| ≤ 1</code>，中序遍历 <code>[10, 20, 30, 40, 50, 60]</code> 严丝合缝！',
+            treeType: 'binary',
+            nodes: [
+              N('30', 30, 390, 75, { style: 'success', h: 3, bf: '0' }),
+              N('20', 20, 235, 185, { style: 'success', h: 2, bf: '+1' }),
+              N('50', 50, 545, 185, { style: 'success', h: 2, bf: '0' }),
+              N('10', 10, 150, 300, { h: 1, bf: '0' }),
+              N('40', 40, 460, 300, { style: 'success', h: 1, bf: '0' }),
+              N('60', 60, 630, 300, { h: 1, bf: '0' })
+            ],
+            edges: [E('30', '20', 'success'), E('30', '50', 'success'), E('20', '10'), E('50', '40', 'success'), E('50', '60')],
+            monitor: { type: 'avl', rot: 'RL', rows: [{ k: 30, h: 3, bf: '0' }, { k: 20, h: 2, bf: '+1' }, { k: 50, h: 2, bf: '0' }, { k: 40, h: 1, bf: '0' }] }
+          }
+        ];
+      }
+
+      // 案例3：删除引发失衡
+      return [
+        {
+          phase: '初始平衡树', phaseType: 'info', opLabel: '准备删除左子树叶节点 10',
+          title: '初始 AVL 树：左高 2、右高 3，根节点 BF = -1',
+          desc: '这是一棵合法的 AVL 树。注意根 <code>30</code> 的 <code>BF = 2 - 3 = -1</code>，已经处于右倾的临界状态。接下来我们删除左子树底部的 <b>10</b>。',
+          treeType: 'binary',
+          nodes: [
+            N('30', 30, 360, 65, { h: 4, bf: '-1' }),
+            N('20', 20, 210, 165, { h: 2, bf: '+1' }),
+            N('50', 50, 520, 165, { h: 3, bf: '-1' }),
+            N('10', 10, 130, 270, { style: 'danger', h: 1, bf: '0' }),
+            N('40', 40, 430, 270, { h: 1, bf: '0' }),
+            N('60', 60, 610, 270, { h: 2, bf: '-1' }),
+            N('70', 70, 680, 365, { h: 1, bf: '0' })
+          ],
+          edges: [E('30', '20'), E('30', '50'), E('20', '10', 'danger'), E('50', '40'), E('50', '60'), E('60', '70')],
+          monitor: { type: 'avl', rot: '', rows: [{ k: 30, h: 4, bf: '-1' }, { k: 20, h: 2, bf: '+1' }, { k: 50, h: 3, bf: '-1' }] }
+        },
+        {
+          phase: '删除引发失衡', phaseType: 'danger', opLabel: '删除 10 → 根 30 失衡 (BF = -2)',
+          title: '删除 10 后左子树变矮，失衡向上传播至根 30！',
+          desc: '删去 <code>10</code> 后，<code>20</code> 高度从 2 降为 1，导致根 <b>30</b> 的 <code>BF = 1 - 3 = -2</code>！<br>检查较高侧（右孩子 <code>50</code>）的 <code>BF = -1</code>（同号，RR 型），需对 <b>30 执行左旋</b>，且 <code>40</code> 将过继给 <code>30</code> 做右孩子！',
+          treeType: 'binary',
+          nodes: [
+            N('30', 30, 360, 65, { style: 'danger', h: 4, bf: '-2' }),
+            N('20', 20, 210, 165, { h: 1, bf: '0' }),
+            N('50', 50, 520, 165, { style: 'active', h: 3, bf: '-1' }),
+            N('40', 40, 430, 270, { style: 'compare', h: 1, bf: '0' }),
+            N('60', 60, 610, 270, { h: 2, bf: '-1' }),
+            N('70', 70, 680, 365, { h: 1, bf: '0' })
+          ],
+          edges: [E('30', '20'), E('30', '50', 'danger'), E('50', '40', 'active'), E('50', '60'), E('60', '70')],
+          annotations: [{ type: 'arc', x1: 390, y1: 55, x2: 310, y2: 145, label: '对 30 左旋，40过继给30', color: '#dc2626' }],
+          monitor: { type: 'avl', rot: 'RR', rows: [{ k: 30, h: 4, bf: '-2', warn: true }, { k: 20, h: 1, bf: '0' }, { k: 50, h: 3, bf: '-1' }] }
+        },
+        {
+          phase: '旋转修复完成', phaseType: 'success', opLabel: '左旋完成，全树恢复平衡',
+          title: '50 成为新根，树高从 4 降为 3！',
+          desc: '对 <code>30</code> 左旋后，<code>50</code> 成为新根，<code>40</code> 过继为 <code>30</code> 的右孩子。<div class="hl-box">🔥 考研/面试高频对比：AVL <b>插入</b>最多只需旋转 1 次（单旋或双旋）即可恢复全局平衡；而 <b>删除</b>旋转后子树高度可能减少（如本例 4→3），因此可能继续向上触发连锁旋转（最坏 O(log n) 次）！</div>',
+          treeType: 'binary',
+          nodes: [
+            N('50', 50, 390, 75, { style: 'success', h: 3, bf: '0' }),
+            N('30', 30, 235, 185, { style: 'success', h: 2, bf: '0' }),
+            N('60', 60, 545, 185, { style: 'success', h: 2, bf: '-1' }),
+            N('20', 20, 150, 300, { h: 1, bf: '0' }),
+            N('40', 40, 320, 300, { style: 'success', h: 1, bf: '0' }),
+            N('70', 70, 630, 300, { h: 1, bf: '0' })
+          ],
+          edges: [E('50', '30', 'success'), E('50', '60', 'success'), E('30', '20'), E('30', '40', 'success'), E('60', '70')],
+          monitor: { type: 'avl', rot: 'RR', rows: [{ k: 50, h: 3, bf: '0' }, { k: 30, h: 2, bf: '0' }, { k: 60, h: 2, bf: '-1' }] }
+        }
+      ];
+    }
+
+    // ---------- 3.3 红黑树 (RBT) ----------
+    function buildRbtSteps(caseId) {
+      if (caseId === 'basic') {
+        return [
+          {
+            phase: '插20 (根染黑)', phaseType: 'info', opLabel: '插入序列：[20, 10, 30, 5, 2]',
+            title: '插入 20：新节点默认红色 → 违反“根叶黑” → 染黑',
+            desc: '红黑树插入新节点默认染为<b>红色</b>（避免破坏“黑路同”）。因为 <code>20</code> 是根节点，违反“根叶黑”，直接将其染为<b>黑色</b>。此时树黑高 = 2（含 NIL 黑叶）。',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 390, 95, { style: 'black', role: '根(已染黑)' }),
+              N('n1', 'NIL', 310, 185, { style: 'nil' }), N('n2', 'NIL', 470, 185, { style: 'nil' })
+            ],
+            edges: [E('20', 'n1'), E('20', 'n2')],
+            monitor: { type: 'rbt', bh: 2, ok: [1, 1, 1, 1], roles: { N: '20(黑)' } }
+          },
+          {
+            phase: '插10, 30 (黑父)', phaseType: 'success', opLabel: '插入 10、30：父节点为黑，直接结束',
+            title: '插入 10 和 30：父节点 20 为黑色，不违反任何性质',
+            desc: '新插入的 <code>10(红)</code> 和 <code>30(红)</code> 的父节点 <code>20</code> 是黑色，既不违反“不红红”，也不改变黑高，无需任何调整！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 390, 80, { style: 'black' }),
+              N('10', 10, 240, 180, { style: 'red' }), N('30', 30, 540, 180, { style: 'red' }),
+              N('n1', 'NIL', 175, 265, { style: 'nil' }), N('n2', 'NIL', 305, 265, { style: 'nil' }),
+              N('n3', 'NIL', 475, 265, { style: 'nil' }), N('n4', 'NIL', 605, 265, { style: 'nil' })
+            ],
+            edges: [E('20', '10'), E('20', '30'), E('10', 'n1'), E('10', 'n2'), E('30', 'n3'), E('30', 'n4')],
+            monitor: { type: 'rbt', bh: 2, ok: [1, 1, 1, 1], roles: { P: '20(黑)', N: '10/30(红)' } }
+          },
+          {
+            phase: '插5 (红叔冲突)', phaseType: 'danger', opLabel: '插入 5 → 触发“不红红”冲突（红叔情况）',
+            title: '插入 5(红)：出现 10(红)-5(红) 冲突，叔叔 30 为红色！',
+            desc: '标注四大角色：<code>N=5(红)</code>、<code>P=10(红)</code>、<code>G=20(黑)</code>、<code>U=30(红)</code>。<br><b>红叔口诀（只变色不旋转）</b>：将 <code>P(10)</code> 和 <code>U(30)</code> 染黑，将 <code>G(20)</code> 染红，再把 <code>G(20)</code> 当新节点向上检查！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 390, 75, { style: 'black', role: 'G(祖)' }),
+              N('10', 10, 240, 175, { style: 'red', role: 'P(父)' }),
+              N('30', 30, 540, 175, { style: 'red', role: 'U(叔·红)' }),
+              N('5', 5, 160, 285, { style: 'red', role: 'N(新)' }),
+              N('n2', 'NIL', 310, 275, { style: 'nil' }),
+              N('n3', 'NIL', 485, 275, { style: 'nil' }), N('n4', 'NIL', 595, 275, { style: 'nil' })
+            ],
+            edges: [E('20', '10'), E('20', '30'), E('10', '5', 'danger'), E('10', 'n2'), E('30', 'n3'), E('30', 'n4')],
+            monitor: { type: 'rbt', bh: 2, ok: [1, 1, 0, 1], roles: { G: '20(黑)', P: '10(红)', U: '30(红)', N: '5(红)' } }
+          },
+          {
+            phase: '红叔变色完成', phaseType: 'success', opLabel: '红叔变色 + 根 20 染回黑，黑高 +1',
+            title: 'P(10)、U(30) 染黑，G(20) 染红后因是根再染回黑',
+            desc: '变色完成后，<code>20</code> 作为根节点强制染回黑色。观察黑高：从根到任意 NIL 路径上的黑节点数由 2 升为 <b>3</b>（这是红黑树黑高增加的唯一途径！）。',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 390, 75, { style: 'black' }),
+              N('10', 10, 240, 175, { style: 'black' }),
+              N('30', 30, 540, 175, { style: 'black' }),
+              N('5', 5, 160, 285, { style: 'red' }),
+              N('n2', 'NIL', 310, 275, { style: 'nil' }),
+              N('n3', 'NIL', 485, 275, { style: 'nil' }), N('n4', 'NIL', 595, 275, { style: 'nil' })
+            ],
+            edges: [E('20', '10'), E('20', '30'), E('10', '5'), E('10', 'n2'), E('30', 'n3'), E('30', 'n4')],
+            monitor: { type: 'rbt', bh: 3, ok: [1, 1, 1, 1], roles: { G: '20(黑)', P: '10(黑)', U: '30(黑)', N: '5(红)' } }
+          },
+          {
+            phase: '插2 (黑叔LL型)', phaseType: 'danger', opLabel: '插入 2 → 触发“黑叔 LL 直线型”',
+            title: '插入 2(红)：5(红)-2(红) 冲突，且叔叔 NIL 为黑色！',
+            desc: '标注角色：<code>N=2(红)</code>、<code>P=5(红)</code>、<code>G=10(黑)</code>、<code>U=NIL(黑)</code>！<br>路径 <code>G(10)→左P(5)→左N(2)</code> 为 <b>LL 直线型</b>。<br><b>黑叔 LL 口诀</b>：<code>P(5)</code> 染黑，<code>G(10)</code> 染红，再对 <code>G(10)</code> <b>右旋</b>！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 420, 60, { style: 'black' }),
+              N('10', 10, 270, 155, { style: 'black', role: 'G(祖)' }),
+              N('30', 30, 570, 155, { style: 'black' }),
+              N('5', 5, 185, 255, { style: 'red', role: 'P(父)' }),
+              N('n2', 'NIL', 340, 255, { style: 'nil', role: 'U(黑叔)' }),
+              N('2', 2, 110, 355, { style: 'red', role: 'N(新)' })
+            ],
+            edges: [E('20', '10'), E('20', '30'), E('10', '5', 'danger'), E('10', 'n2'), E('5', '2', 'danger')],
+            annotations: [{ type: 'arc', x1: 245, y1: 145, x2: 310, y2: 225, label: '5染黑、10染红 + 对10右旋', color: '#dc2626' }],
+            monitor: { type: 'rbt', bh: 3, ok: [1, 1, 0, 1], roles: { G: '10(黑)', P: '5(红)', U: 'NIL(黑)', N: '2(红)' } }
+          },
+          {
+            phase: '黑叔LL修复完成', phaseType: 'success', opLabel: '染色 + 右旋完成，性质全绿灯！',
+            title: '5(黑) 升为子根，左 2(红)、右 10(红)，黑高依然为 3',
+            desc: '旋转并染色后，子树 <code>5(黑)</code> 完美替代了原 <code>10(黑)</code>，顶部依然是黑色节点，对上方 <code>20</code> 毫无影响，全部 5 条性质恢复绿灯！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 420, 65, { style: 'black' }),
+              N('5', 5, 260, 170, { style: 'black' }),
+              N('30', 30, 570, 170, { style: 'black' }),
+              N('2', 2, 170, 285, { style: 'red' }),
+              N('10', 10, 350, 285, { style: 'red' })
+            ],
+            edges: [E('20', '5', 'success'), E('20', '30'), E('5', '2', 'success'), E('5', '10', 'success')],
+            monitor: { type: 'rbt', bh: 3, ok: [1, 1, 1, 1], roles: { '新子根': '5(黑)', '左': '2(红)', '右': '10(红)' } }
+          }
+        ];
+      }
+
+      if (caseId === 'lr') {
+        return [
+          {
+            phase: '黑叔 LR 冲突', phaseType: 'danger', opLabel: '插入 8 → 触发“黑叔 LR 拐弯型”',
+            title: '插入 8(红)：路径 G(10)→左P(5)→右N(8) 呈拐弯状！',
+            desc: '在 <code>[20, 10, 30, 5]</code> 构成的合法红黑树中插入 <b>8</b>（成为 5 的右孩子）。<br>出现 <code>5(红)-8(红)</code> 冲突，且叔叔 <code>U=NIL(黑)</code>！因为是 <b>LR 拐弯型</b>，第一步必须<b>先对 P(5) 左旋</b>，将其掰直为 LL 型！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 430, 60, { style: 'black' }),
+              N('10', 10, 280, 155, { style: 'black', role: 'G(祖)' }),
+              N('30', 30, 580, 155, { style: 'black' }),
+              N('5', 5, 180, 255, { style: 'red', role: 'P(父)' }),
+              N('n2', 'NIL', 355, 255, { style: 'nil', role: 'U(黑叔)' }),
+              N('8', 8, 255, 355, { style: 'red', role: 'N(新)' })
+            ],
+            edges: [E('20', '10'), E('20', '30'), E('10', '5', 'danger'), E('10', 'n2'), E('5', '8', 'danger')],
+            annotations: [{ type: 'arc', x1: 205, y1: 242, x2: 140, y2: 325, label: '第1步：先对 P(5) 左旋', color: '#2563eb' }],
+            monitor: { type: 'rbt', bh: 3, ok: [1, 1, 0, 1], roles: { G: '10(黑)', P: '5(红)', U: 'NIL(黑)', N: '8(红)' } }
+          },
+          {
+            phase: 'LR 第1步: 对P左旋', phaseType: 'warn', opLabel: '对 P(5) 左旋 → 转化为标准 LL 型',
+            title: '左旋完成：8 上提为新 P，5 降为新 N',
+            desc: '对 <code>5</code> 左旋后，<code>8</code> 升至父位，<code>5</code> 降为 <code>8</code> 的左孩子，成功转化为标准 <b>LL 直线型</b>！<br>接下来执行 LL 规则：<b>新父 8 染黑，祖父 10 染红，并对 10 右旋</b>！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 430, 60, { style: 'black' }),
+              N('10', 10, 280, 155, { style: 'black', role: 'G(祖)' }),
+              N('30', 30, 580, 155, { style: 'black' }),
+              N('8', 8, 190, 255, { style: 'red', role: '新P(父)' }),
+              N('n2', 'NIL', 355, 255, { style: 'nil', role: 'U(黑叔)' }),
+              N('5', 5, 115, 355, { style: 'red', role: '新N' })
+            ],
+            edges: [E('20', '10'), E('20', '30'), E('10', '8', 'danger'), E('10', 'n2'), E('8', '5', 'danger')],
+            annotations: [{ type: 'arc', x1: 255, y1: 142, x2: 320, y2: 225, label: '第2步：8染黑、10染红 + 对10右旋', color: '#dc2626' }],
+            monitor: { type: 'rbt', bh: 3, ok: [1, 1, 0, 1], roles: { G: '10(黑)', '新P': '8(红)', U: 'NIL(黑)', '新N': '5(红)' } }
+          },
+          {
+            phase: 'LR 第2步: 染色右旋', phaseType: 'success', opLabel: 'LR 双旋修复完成！',
+            title: '8(黑) 成为新子根，左 5(红)、右 10(红)，全树合法！',
+            desc: '对 <code>10</code> 右旋并完成染色后，<code>8(黑)</code> 稳坐子根，左右孩子 <code>5(红)</code>、<code>10(红)</code>，全部 5 条性质恢复绿灯，黑高维持 3 不变！',
+            treeType: 'binary',
+            nodes: [
+              N('20', 20, 420, 65, { style: 'black' }),
+              N('8', 8, 260, 170, { style: 'black' }),
+              N('30', 30, 570, 170, { style: 'black' }),
+              N('5', 5, 170, 285, { style: 'red' }),
+              N('10', 10, 350, 285, { style: 'red' })
+            ],
+            edges: [E('20', '8', 'success'), E('20', '30'), E('8', '5', 'success'), E('8', '10', 'success')],
+            monitor: { type: 'rbt', bh: 3, ok: [1, 1, 1, 1], roles: { '新子根': '8(黑)', '左': '5(红)', '右': '10(红)' } }
+          }
+        ];
+      }
+
+      // 案例3：红叔变色引发的向上连锁传播
+      return [
+        {
+          phase: '第1波冲突 (红叔)', phaseType: 'danger', opLabel: '插入 2(红) → 触发第 1 波红叔变色',
+          title: '插入 2(红)：5(红)-2(红) 冲突，叔叔 15 为红色！',
+          desc: '这是一棵 3 层合法红黑树（黑高=3）。插入 <b>2(红)</b> 后，<code>P=5(红)</code>、<code>U=15(红)</code>、<code>G=10(黑)</code>。<br>执行红叔变色：<code>5</code> 和 <code>15</code> 染黑，祖父 <b>10 染红</b>！注意看 <code>10</code> 的父节点 <code>20</code> 本来就是红色的！',
+          treeType: 'binary',
+          nodes: [
+            N('40', 40, 450, 52, { style: 'black' }),
+            N('20', 20, 270, 138, { style: 'red' }),
+            N('60', 60, 620, 138, { style: 'black' }),
+            N('10', 10, 175, 228, { style: 'black', role: 'G(祖)' }),
+            N('30', 30, 365, 228, { style: 'black' }),
+            N('5', 5, 110, 320, { style: 'red', role: 'P(父)' }),
+            N('15', 15, 240, 320, { style: 'red', role: 'U(红叔)' }),
+            N('2', 2, 60, 400, { style: 'red', role: 'N(新)' })
+          ],
+          edges: [E('40', '20'), E('40', '60'), E('20', '10'), E('20', '30'), E('10', '5'), E('10', '15'), E('5', '2', 'danger')],
+          monitor: { type: 'rbt', bh: 3, ok: [1, 1, 0, 1], roles: { G: '10(黑)', P: '5(红)', U: '15(红)', N: '2(红)' } }
+        },
+        {
+          phase: '第2波连锁冲突!', phaseType: 'danger', opLabel: '10 染红后与父 20(红) 再次冲突！',
+          title: '向上传播！新 N=10(红) 与父 P=20(红) 触发黑叔 LL 型',
+          desc: '<code>5, 15</code> 染黑、<code>10</code> 染红后，<b>10(红) 与 20(红) 爆发第二波“不红红”冲突</b>！<br>向上重新标注：<code>N=10(红)</code>、<code>P=20(红)</code>、<code>G=40(黑)</code>、<code>U=60(黑)</code> → 命中<b>黑叔 LL 型</b>！<br>处理：<code>20</code> 染黑、<code>40</code> 染红，对根 <b>40 右旋</b>（<code>30</code> 过继给 <code>40</code> 做左孩子）！',
+          treeType: 'binary',
+          nodes: [
+            N('40', 40, 450, 52, { style: 'black', role: '新G(祖)' }),
+            N('20', 20, 270, 138, { style: 'red', role: '新P(父)' }),
+            N('60', 60, 620, 138, { style: 'black', role: '新U(黑叔)' }),
+            N('10', 10, 175, 228, { style: 'red', role: '新N' }),
+            N('30', 30, 365, 228, { style: 'black' }),
+            N('5', 5, 110, 320, { style: 'black' }),
+            N('15', 15, 240, 320, { style: 'black' }),
+            N('2', 2, 60, 400, { style: 'red' })
+          ],
+          edges: [E('40', '20', 'danger'), E('40', '60'), E('20', '10', 'danger'), E('20', '30'), E('10', '5'), E('10', '15'), E('5', '2')],
+          annotations: [{ type: 'arc', x1: 420, y1: 45, x2: 505, y2: 120, label: '20染黑、40染红 + 对40右旋', color: '#dc2626' }],
+          monitor: { type: 'rbt', bh: 3, ok: [1, 1, 0, 1], roles: { '新G': '40(黑)', '新P': '20(红)', '新U': '60(黑)', '新N': '10(红)' } }
+        },
+        {
+          phase: '连锁修复完成', phaseType: 'success', opLabel: '根 40 右旋完成，20 成为全树新根',
+          title: '20(黑) 登顶为新根，30(黑) 过继给 40(红)，彻底平衡！',
+          desc: '对原根 <code>40</code> 右旋后，<code>20(黑)</code> 成为全树新根，<code>30(黑)</code> 顺理成章过继为 <code>40(红)</code> 的左孩子。<div class="hl-box green">✔ 精髓总结：红黑树插入修复中，红叔变色可能一路向上传播，但一旦遇到黑叔，最多只需 1~2 次旋转即可彻底终结！</div>',
+          treeType: 'binary',
+          nodes: [
+            N('20', 20, 390, 58, { style: 'black' }),
+            N('10', 10, 210, 155, { style: 'red' }),
+            N('40', 40, 560, 155, { style: 'red' }),
+            N('5', 5, 130, 260, { style: 'black' }),
+            N('15', 15, 285, 260, { style: 'black' }),
+            N('30', 30, 470, 260, { style: 'black' }),
+            N('60', 60, 650, 260, { style: 'black' }),
+            N('2', 2, 75, 360, { style: 'red' })
+          ],
+          edges: [E('20', '10', 'success'), E('20', '40', 'success'), E('10', '5'), E('10', '15'), E('40', '30', 'success'), E('40', '60'), E('5', '2')],
+          monitor: { type: 'rbt', bh: 3, ok: [1, 1, 1, 1], roles: { '全树新根': '20(黑)', '过继节点': '30(黑)→40左' } }
+        }
+      ];
+    }
+
+    // ---------- 3.4 B树 (m=3阶) ----------
+    function buildBTreeSteps(caseId) {
+      if (caseId === 'insert') {
+        return [
+          {
+            phase: '插入 10, 20', phaseType: 'info', opLabel: '3阶 B树插入序列：[10, 20, 30, 40, 50, 25]',
+            title: '插入 10、20：根节点关键字数 = 2（未上溢）',
+            desc: '3 阶 B 树（<code>m = 3</code>）规定：每个节点最多有 <code>m - 1 = 2</code> 个关键字，最多 3 个分支；除根外最少 <code>⌈m/2⌉ - 1 = 1</code> 个关键字。当前 <code>[10 | 20]</code> 合法。',
+            treeType: 'btree',
+            nodes: [BN('r1', [10, 20], 390, 170)],
+            edges: [],
+            monitor: { type: 'bt', height: 1, status: '正常 (2/2 键)', op: '插入 10, 20' }
+          },
+          {
+            phase: '根节点上溢!', phaseType: 'danger', opLabel: '插入 30 → 发生上溢 (3 > 2)',
+            title: '插入 30：节点 [10 | 20 | 30] 达到 3 个键，触发分裂！',
+            desc: '关键字数超过上限 2，发生<b>上溢</b>！<br><b>B 树分裂法则</b>：找到正中间关键字 <b>20</b>（下标 <code>⌊3/2⌋ = 1</code>），将其<b>直接上移</b>生成新根，原节点左右裂开为 <code>[10]</code> 和 <code>[30]</code>！',
+            treeType: 'btree',
+            nodes: [BN('r1', [10, 20, 30], 390, 170, { style: 'overflow', hl: { 1: 'mid' } })],
+            edges: [],
+            annotations: [{ type: 'bubble', x: 390, y: 120, text: '上溢！中间键 20 上移生成新根', color: '#dc2626' }],
+            monitor: { type: 'bt', height: 1, status: '⚠️ 上溢 (3 > 2)', op: '准备分裂 [10|20|30]' }
+          },
+          {
+            phase: '分裂长高', phaseType: 'success', opLabel: '根分裂完成：树高 1 → 2',
+            title: '20 上移为新根，B 树树高增至 2',
+            desc: '<code>20</code> 独自成为新根节点（注意原节点中不再保留 20），左指针指向 <code>[10]</code>，右指针指向 <code>[30]</code>。<div class="hl-box">💡 这是 B 树长高的唯一方式：由底向上分裂直至根节点分裂，从而保证所有叶子永远在同一层！</div>',
+            treeType: 'btree',
+            nodes: [
+              BN('root', [20], 390, 100, { style: 'active', hl: { 0: 'mid' } }),
+              BN('c1', [10], 250, 240), BN('c2', [30], 530, 240)
+            ],
+            edges: [{ id: 'e1', from: 'root', to: 'c1', slot: 0 }, { id: 'e2', from: 'root', to: 'c2', slot: 1 }],
+            monitor: { type: 'bt', height: 2, status: '正常 (树高 1→2)', op: '根分裂完成' }
+          },
+          {
+            phase: '插40, 50 上溢', phaseType: 'danger', opLabel: '插入 40、50 → 右叶 [30|40|50] 上溢',
+            title: '右叶 [30 | 40 | 50] 上溢，中间键 40 准备上移',
+            desc: '<code>40</code> 和 <code>50</code> 均大于根 <code>20</code>，落入右叶形成 <code>[30 | 40 | 50]</code> 上溢！<br>将中间键 <b>40</b> 上移并入父节点 <code>[20]</code> 变为 <code>[20 | 40]</code>，原右叶裂为 <code>[30]</code> 和 <code>[50]</code>。',
+            treeType: 'btree',
+            nodes: [
+              BN('root', [20], 390, 100),
+              BN('c1', [10], 230, 240),
+              BN('c2', [30, 40, 50], 540, 240, { style: 'overflow', hl: { 1: 'mid' } })
+            ],
+            edges: [{ id: 'e1', from: 'root', to: 'c1', slot: 0 }, { id: 'e2', from: 'root', to: 'c2', slot: 1 }],
+            annotations: [{ type: 'arc', x1: 540, y1: 215, x2: 425, y2: 118, label: '中间键 40 上移并入根', color: '#dc2626' }],
+            monitor: { type: 'bt', height: 2, status: '⚠️ 右叶上溢', op: '40 上移至父节点' }
+          },
+          {
+            phase: '分裂完成', phaseType: 'success', opLabel: '父节点变为 [20 | 40]，3 个叶子齐平',
+            title: '40 并入根节点 [20 | 40]，叶子裂为 [10]、[30]、[50]',
+            desc: '根节点有 2 个关键字 <code>[20 | 40]</code>，正好对应 3 个子指针区间：<code>(<20)</code>、<code>(20~40)</code>、<code>(>40)</code>。',
+            treeType: 'btree',
+            nodes: [
+              BN('root', [20, 40], 390, 100, { hl: { 1: 'mid' } }),
+              BN('c1', [10], 190, 250), BN('c2', [30], 390, 250), BN('c3', [50], 590, 250)
+            ],
+            edges: [
+              { id: 'e1', from: 'root', to: 'c1', slot: 0 },
+              { id: 'e2', from: 'root', to: 'c2', slot: 1 },
+              { id: 'e3', from: 'root', to: 'c3', slot: 2 }
+            ],
+            monitor: { type: 'bt', height: 2, status: '正常', op: '右叶分裂完成' }
+          },
+          {
+            phase: '插入 25', phaseType: 'success', opLabel: '插入 25 → 精准落入中间叶子',
+            title: '插入 25：20 < 25 < 40，走中间指针落入 [25 | 30]',
+            desc: '在根节点比较：<code>25 > 20</code> 且 <code>25 < 40</code>，沿第 2 个指针进入中间叶子 <code>[30]</code>，有序插入变为 <b>[25 | 30]</b>，未上溢，全部插入完成！',
+            treeType: 'btree',
+            nodes: [
+              BN('root', [20, 40], 390, 100),
+              BN('c1', [10], 190, 250),
+              BN('c2', [25, 30], 390, 250, { style: 'active', hl: { 0: 'new' } }),
+              BN('c3', [50], 590, 250)
+            ],
+            edges: [
+              { id: 'e1', from: 'root', to: 'c1', slot: 0 },
+              { id: 'e2', from: 'root', to: 'c2', slot: 1, style: 'active' },
+              { id: 'e3', from: 'root', to: 'c3', slot: 2 }
+            ],
+            monitor: { type: 'bt', height: 2, status: '正常 (6 键全部插入)', op: '25 落入中间叶子' }
+          }
+        ];
+      }
+
+      // 案例2：B树删除（借键 + 合并 + 降高）
+      return [
+        {
+          phase: '场景A: 删10下溢', phaseType: 'danger', opLabel: '删除 10 → 左叶变空发生下溢',
+          title: '删除 10：左叶关键字数 = 0 < 1，发生下溢！',
+          desc: '删去 <code>10</code> 后左叶变空！检查紧邻的右兄弟 <code>[25 | 30]</code>：它有 2 个关键字（<b>够借！</b>）。<br><b>借键核心规则（父下移 + 兄上移）</b>：不能把 <code>25</code> 直接平移到左叶（会破坏与 20 的大小序），而是把父键 <b>20 下移</b>到左叶，右兄弟最小键 <b>25 上移</b>补位！',
+          treeType: 'btree',
+          nodes: [
+            BN('root', [20, 40], 390, 100, { hl: { 0: 'mid' } }),
+            BN('c1', ['空'], 190, 250, { style: 'underflow' }),
+            BN('c2', [25, 30], 390, 250, { style: 'active', hl: { 0: 'new' } }),
+            BN('c3', [50], 590, 250)
+          ],
+          edges: [
+            { id: 'e1', from: 'root', to: 'c1', slot: 0, style: 'danger' },
+            { id: 'e2', from: 'root', to: 'c2', slot: 1, style: 'active' },
+            { id: 'e3', from: 'root', to: 'c3', slot: 2 }
+          ],
+          annotations: [
+            { type: 'arc', x1: 360, y1: 120, x2: 205, y2: 225, label: '① 父键 20 下移', color: '#dc2626' },
+            { type: 'arc', x1: 375, y1: 225, x2: 370, y2: 125, label: '② 兄键 25 上移', color: '#059669' }
+          ],
+          monitor: { type: 'bt', height: 2, status: '⚠️ 左叶下溢 (右兄够借)', op: '向兄弟借键' }
+        },
+        {
+          phase: '借键完成', phaseType: 'success', opLabel: '借键成功：根 [25 | 40]，左叶 [20]',
+          title: '父下移 + 兄上移完成，全局有序性完美保持',
+          desc: '此时根变为 <code>[25 | 40]</code>，三叶为 <code>[20]</code>、<code>[30]</code>、<code>[50]</code>，树高不变，所有节点满足 1~2 个键的约束！',
+          treeType: 'btree',
+          nodes: [
+            BN('root', [25, 40], 390, 100, { hl: { 0: 'new' } }),
+            BN('c1', [20], 190, 250, { style: 'active' }),
+            BN('c2', [30], 390, 250), BN('c3', [50], 590, 250)
+          ],
+          edges: [
+            { id: 'e1', from: 'root', to: 'c1', slot: 0 },
+            { id: 'e2', from: 'root', to: 'c2', slot: 1 },
+            { id: 'e3', from: 'root', to: 'c3', slot: 2 }
+          ],
+          monitor: { type: 'bt', height: 2, status: '正常', op: '借键修复完成' }
+        },
+        {
+          phase: '场景B: 删50下溢', phaseType: 'danger', opLabel: '删除 50 → 右叶下溢且左兄不够借',
+          title: '删除 50：右叶变空，左兄弟 [30] 仅 1 个键不够借！',
+          desc: '删去 <code>50</code> 后右叶下溢。此时左兄弟 <code>[30]</code> 只有 1 个键（借走它也会下溢）。<br><b>合并法则</b>：将父节点分隔键 <b>40 拉下来</b>，与左兄弟 <code>[30]</code> 合并成新节点 <code>[30 | 40]</code>！',
+          treeType: 'btree',
+          nodes: [
+            BN('root', [25, 40], 390, 100, { hl: { 1: 'mid' } }),
+            BN('c1', [20], 190, 250),
+            BN('c2', [30], 390, 250, { style: 'active' }),
+            BN('c3', ['空'], 590, 250, { style: 'underflow' })
+          ],
+          edges: [
+            { id: 'e1', from: 'root', to: 'c1', slot: 0 },
+            { id: 'e2', from: 'root', to: 'c2', slot: 1 },
+            { id: 'e3', from: 'root', to: 'c3', slot: 2, style: 'danger' }
+          ],
+          annotations: [{ type: 'arc', x1: 415, y1: 120, x2: 425, y2: 225, label: '父键 40 下移与 [30] 合并', color: '#dc2626' }],
+          monitor: { type: 'bt', height: 2, status: '⚠️ 右叶下溢 (不够借)', op: '父键下移合并' }
+        },
+        {
+          phase: '合并完成', phaseType: 'success', opLabel: '合并为 [30 | 40]，父节点剩 [25]',
+          title: '合并完成！接下来再删 40 和 20 演示“合并降高”',
+          desc: '父节点 <code>40</code> 下移后，根剩 <code>[25]</code>，两叶为 <code>[20]</code> 和 <code>[30 | 40]</code>。为了演示 B 树降高，我们先删去 <code>40</code>（右叶剩 <code>[30]</code>），再删去 <b>20</b>！',
+          treeType: 'btree',
+          nodes: [
+            BN('root', [25], 390, 100),
+            BN('c1', [20], 260, 250),
+            BN('c2', [30, 40], 520, 250, { style: 'active', hl: { 1: 'mid' } })
+          ],
+          edges: [
+            { id: 'e1', from: 'root', to: 'c1', slot: 0 },
+            { id: 'e2', from: 'root', to: 'c2', slot: 1 }
+          ],
+          monitor: { type: 'bt', height: 2, status: '正常', op: '合并完成' }
+        },
+        {
+          phase: '场景C: 合并降高!', phaseType: 'danger', opLabel: '删 40 后再删 20 → 根节点变空',
+          title: '删除 20：左叶下溢，根 [25] 下移与 [30] 合并！',
+          desc: '右兄弟 <code>[30]</code> 仅 1 个键不够借，只好把根节点唯一的键 <b>25</b> 拉下来与 <code>[30]</code> 合并为 <code>[25 | 30]</code>！原根节点变空被回收！',
+          treeType: 'btree',
+          nodes: [
+            BN('root', [25], 390, 100, { style: 'underflow', hl: { 0: 'mid' } }),
+            BN('c1', ['空'], 260, 250, { style: 'underflow' }),
+            BN('c2', [30], 520, 250, { style: 'active' })
+          ],
+          edges: [
+            { id: 'e1', from: 'root', to: 'c1', slot: 0, style: 'danger' },
+            { id: 'e2', from: 'root', to: 'c2', slot: 1, style: 'active' }
+          ],
+          annotations: [{ type: 'arc', x1: 390, y1: 122, x2: 495, y2: 225, label: '根 25 下移合并，原根回收!', color: '#dc2626' }],
+          monitor: { type: 'bt', height: 2, status: '⚠️ 根即将变空', op: '触发降高合并' }
+        },
+        {
+          phase: '树高降为 1', phaseType: 'success', opLabel: '原根被回收，树高 2 → 1',
+          title: '合并降高完成：[25 | 30] 成为新根，树高从 2 降为 1',
+          desc: '原空根节点被释放，<code>[25 | 30]</code> 升格为新的根节点。<div class="hl-box green">✔ 总结：B 树长高靠“根分裂”，降高靠“根变空合并”，始终保持绝对平衡！</div>',
+          treeType: 'btree',
+          nodes: [BN('c2', [25, 30], 390, 175, { style: 'active' })],
+          edges: [],
+          monitor: { type: 'bt', height: 1, status: '正常 (树高 2→1)', op: '删除降高完成' }
+        }
+      ];
+    }
+
+    // ---------- 3.5 B+树 (m=3阶) & 范围查询 ----------
+    function buildBPlusTreeSteps(caseId) {
+      if (caseId === 'insert') {
+        return [
+          {
+            phase: '插入 10, 20', phaseType: 'info', opLabel: '3阶 B+树插入序列：[10, 20, 30, 40, 50, 25]',
+            title: '插入 10、20：先写入叶子数据页 [10 | 20]',
+            desc: '故意使用与 B 树<b>完全相同的序列</b>，方便对照差异！当前只有 1 个叶子数据节点 <code>[10 | 20]</code>（绿色表示数据页）。',
+            treeType: 'btree',
+            nodes: [BN('l1', [10, 20], 390, 200, { style: 'leaf', badge: '数据页' })],
+            edges: [], leafLinks: [],
+            monitor: { type: 'bpt', height: 1, leaves: ['[10, 20]'], hits: [] }
+          },
+          {
+            phase: '叶子上溢分裂!', phaseType: 'danger', opLabel: '插入 30 → 叶子 [10|20|30] 上溢',
+            title: '核心差异！B+树叶子分裂：复制 20 上移，且保留在右叶',
+            desc: '叶子 <code>[10 | 20 | 30]</code> 上溢！<div class="hl-box">⚡ 对比 B 树：B 树直接把 20 拿走放到父节点；而 <b>B+树必须把所有数据完整留在叶子层</b>！所以裂成左叶 <code>[10]</code>、右叶 <code>[20 | 30]</code>，同时<b>复制一份 20</b> 上推做父索引！</div>',
+            treeType: 'btree',
+            nodes: [BN('l1', [10, 20, 30], 390, 220, { style: 'overflow', hl: { 1: 'mid' } })],
+            edges: [], leafLinks: [],
+            annotations: [{ type: 'bubble', x: 390, y: 168, text: '复制 20 上推索引，并保留在右叶!', color: '#dc2626' }],
+            monitor: { type: 'bpt', height: 1, leaves: ['[10, 20, 30] (上溢)'], hits: [] }
+          },
+          {
+            phase: '建立索引与链表', phaseType: 'success', opLabel: '生成淡蓝索引根 [20] + 绿色叶子链表',
+            title: '索引根 [20] 生成，叶子层连上绿色有序链表',
+            desc: '上方淡蓝色节点 <code>[20]</code> 是<b>纯索引路标</b>（约定：<code><20</code> 走左，<code>≥20</code> 走右）；下方绿色叶子 <code>[10] → [20 | 30]</code> 用链表指针串联！',
+            treeType: 'btree',
+            nodes: [
+              BN('i1', [20], 390, 100, { style: 'index', badge: '索引' }),
+              BN('l1', [10], 250, 260, { style: 'leaf' }),
+              BN('l2', [20, 30], 530, 260, { style: 'leaf', hl: { 0: 'mid' } })
+            ],
+            edges: [{ id: 'e1', from: 'i1', to: 'l1', slot: 0 }, { id: 'e2', from: 'i1', to: 'l2', slot: 1 }],
+            leafLinks: [{ from: 'l1', to: 'l2', active: true }],
+            monitor: { type: 'bpt', height: 2, leaves: ['[10]', '[20, 30]'], hits: [] }
+          },
+          {
+            phase: '插入 40 分裂', phaseType: 'warn', opLabel: '插入 40 → 右叶 [20|30|40] 分裂',
+            title: '插入 40：右叶裂为 [20] 和 [30 | 40]，复制 30 上推',
+            desc: '<code>40 ≥ 20</code> 走右叶形成 <code>[20 | 30 | 40]</code> 上溢 → 裂为 <code>[20]</code> 和 <code>[30 | 40]</code>，<b>复制 30</b> 上推到索引根变为 <code>[20 | 30]</code>，同步维护叶子链表 <code>[10] → [20] → [30 | 40]</code>。',
+            treeType: 'btree',
+            nodes: [
+              BN('i1', [20, 30], 390, 100, { style: 'index', hl: { 1: 'mid' }, badge: '索引' }),
+              BN('l1', [10], 190, 260, { style: 'leaf' }),
+              BN('l2', [20], 390, 260, { style: 'leaf' }),
+              BN('l3', [30, 40], 590, 260, { style: 'leaf', hl: { 0: 'mid' } })
+            ],
+            edges: [
+              { id: 'e1', from: 'i1', to: 'l1', slot: 0 },
+              { id: 'e2', from: 'i1', to: 'l2', slot: 1 },
+              { id: 'e3', from: 'i1', to: 'l3', slot: 2 }
+            ],
+            leafLinks: [{ from: 'l1', to: 'l2' }, { from: 'l2', to: 'l3', active: true }],
+            monitor: { type: 'bpt', height: 2, leaves: ['[10]', '[20]', '[30, 40]'], hits: [] }
+          },
+          {
+            phase: '非叶索引上溢!', phaseType: 'danger', opLabel: '插入 50 → 触发非叶索引 [20|30|40] 上溢',
+            title: '重点考点！非叶索引节点分裂：直接上移，不保留副本',
+            desc: '插入 <code>50</code> 后右叶裂为 <code>[30]</code> 与 <code>[40 | 50]</code>，复制 <code>40</code> 上推导致父索引变为 <code>[20 | 30 | 40]</code> 上溢！<div class="hl-box red">🔥 高频考点：<b>非叶子索引节点</b>分裂时与 B 树完全一样，中间索引 <b>30 直接上移（不再保留在原索引层）</b>！</div>',
+            treeType: 'btree',
+            nodes: [
+              BN('i1', [20, 30, 40], 390, 95, { style: 'overflow', hl: { 1: 'mid' }, badge: '索引上溢' }),
+              BN('l1', [10], 130, 265, { style: 'leaf' }),
+              BN('l2', [20], 300, 265, { style: 'leaf' }),
+              BN('l3', [30], 470, 265, { style: 'leaf' }),
+              BN('l4', [40, 50], 650, 265, { style: 'leaf' })
+            ],
+            edges: [
+              { id: 'e1', from: 'i1', to: 'l1', slot: 0 },
+              { id: 'e2', from: 'i1', to: 'l2', slot: 1 },
+              { id: 'e3', from: 'i1', to: 'l3', slot: 2 },
+              { id: 'e4', from: 'i1', to: 'l4', slot: 3 }
+            ],
+            leafLinks: [{ from: 'l1', to: 'l2' }, { from: 'l2', to: 'l3' }, { from: 'l3', to: 'l4' }],
+            monitor: { type: 'bpt', height: 2, leaves: ['[10]', '[20]', '[30]', '[40, 50]'], hits: [] }
+          },
+          {
+            phase: '插入 25 完成', phaseType: 'success', opLabel: '索引分裂长高 (3层) + 插入 25',
+            title: '30 登顶新索引根，再插入 25 落入叶子 [20 | 25]',
+            desc: '索引根分裂后树高变为 3（根 <code>[30]</code>，中层索引 <code>[20]</code> 和 <code>[40]</code>）。最后插入 <code>25</code>：<code>25 < 30</code> 走左 → <code>25 ≥ 20</code> 走右 → 落入 <b>[20 | 25]</b>！全部 6 个数据整齐保存在底层绿色链表中。',
+            treeType: 'btree',
+            nodes: [
+              BN('ir', [30], 390, 62, { style: 'index', badge: '根索引' }),
+              BN('il', [20], 220, 175, { style: 'index' }),
+              BN('ir2', [40], 560, 175, { style: 'index' }),
+              BN('l1', [10], 115, 310, { style: 'leaf' }),
+              BN('l2', [20, 25], 295, 310, { style: 'leaf', hl: { 1: 'new' } }),
+              BN('l3', [30], 475, 310, { style: 'leaf' }),
+              BN('l4', [40, 50], 655, 310, { style: 'leaf' })
+            ],
+            edges: [
+              { id: 'e1', from: 'ir', to: 'il', slot: 0, style: 'active' },
+              { id: 'e2', from: 'ir', to: 'ir2', slot: 1 },
+              { id: 'e3', from: 'il', to: 'l1', slot: 0 },
+              { id: 'e4', from: 'il', to: 'l2', slot: 1, style: 'active' },
+              { id: 'e5', from: 'ir2', to: 'l3', slot: 0 },
+              { id: 'e6', from: 'ir2', to: 'l4', slot: 1 }
+            ],
+            leafLinks: [{ from: 'l1', to: 'l2' }, { from: 'l2', to: 'l3' }, { from: 'l3', to: 'l4' }],
+            monitor: { type: 'bpt', height: 3, leaves: ['[10]', '[20, 25]', '[30]', '[40, 50]'], hits: [] }
+          }
+        ];
+      }
+
+      // 案例2：B+树范围查询 [20, 45]
+      return [
+        {
+          phase: '第1步: 定位起点', phaseType: 'info', opLabel: '范围查询：SELECT * WHERE key BETWEEN 20 AND 45',
+          title: '从根索引 [30] 出发，二分向下精准定位起点 20',
+          desc: '执行范围查询 <code>[20, 45]</code>：首先在根索引比较 <code>20 < 30</code> 走左分支来到 <code>[20]</code>；再比较 <code>20 ≥ 20</code> 走右分支，一次定位直达叶子页 <b>[20 | 25]</b>！',
+          treeType: 'btree',
+          nodes: [
+            BN('ir', [30], 390, 62, { style: 'active', badge: '根索引' }),
+            BN('il', [20], 220, 175, { style: 'active' }),
+            BN('ir2', [40], 560, 175, { style: 'index' }),
+            BN('l1', [10], 115, 310, { style: 'leaf' }),
+            BN('l2', [20, 25], 295, 310, { style: 'hit', hl: { 0: 'hit', 1: 'hit' } }),
+            BN('l3', [30], 475, 310, { style: 'leaf' }),
+            BN('l4', [40, 50], 655, 310, { style: 'leaf' })
+          ],
+          edges: [
+            { id: 'e1', from: 'ir', to: 'il', slot: 0, style: 'active' },
+            { id: 'e2', from: 'ir', to: 'ir2', slot: 1 },
+            { id: 'e3', from: 'il', to: 'l1', slot: 0 },
+            { id: 'e4', from: 'il', to: 'l2', slot: 1, style: 'active' },
+            { id: 'e5', from: 'ir2', to: 'l3', slot: 0 },
+            { id: 'e6', from: 'ir2', to: 'l4', slot: 1 }
+          ],
+          leafLinks: [{ from: 'l1', to: 'l2' }, { from: 'l2', to: 'l3' }, { from: 'l3', to: 'l4' }],
+          annotations: [{ type: 'bubble', x: 295, y: 365, text: '命中起点：收集 20, 25', color: '#059669' }],
+          monitor: { type: 'bpt', height: 3, leaves: ['[10]', '[20, 25]', '[30]', '[40, 50]'], hits: [20, 25] }
+        },
+        {
+          phase: '第2步: 链表顺扫', phaseType: 'success', opLabel: '高光时刻：沿绿色叶子链表高速向右扫描！',
+          title: '完全不回溯父节点！沿叶子链表顺序收集 30 → 40',
+          desc: '收集完 <code>20, 25</code> 后，<b>完全不需要再回到上层索引节点</b>！直接沿着叶子层的绿色链表指针向右高速顺序滑动：<br><code>→ [30]</code>（收集 <b>30</b>）<code>→ [40 | 50]</code>（收集 <b>40</b>，遇到 <code>50 > 45</code> 立即停止）！<div class="hl-box green">🏆 为什么 MySQL InnoDB 选 B+树而非 B 树？<br>若是 B 树查 [20, 45]，必须在非叶节点与叶节点间反复中序回溯，触发大量随机磁盘 I/O；而 B+树只需“一次定位 + 顺序扫链表”，性能碾压！</div>',
+          treeType: 'btree',
+          nodes: [
+            BN('ir', [30], 390, 62, { style: 'index', badge: '无需回溯' }),
+            BN('il', [20], 220, 175, { style: 'index' }),
+            BN('ir2', [40], 560, 175, { style: 'index' }),
+            BN('l1', [10], 115, 310, { style: 'leaf' }),
+            BN('l2', [20, 25], 295, 310, { style: 'hit', hl: { 0: 'hit', 1: 'hit' } }),
+            BN('l3', [30], 475, 310, { style: 'hit', hl: { 0: 'hit' } }),
+            BN('l4', [40, 50], 655, 310, { style: 'hit', hl: { 0: 'hit', 1: 'del' } })
+          ],
+          edges: [
+            { id: 'e1', from: 'ir', to: 'il', slot: 0 },
+            { id: 'e2', from: 'ir', to: 'ir2', slot: 1 },
+            { id: 'e3', from: 'il', to: 'l1', slot: 0 },
+            { id: 'e4', from: 'il', to: 'l2', slot: 1 },
+            { id: 'e5', from: 'ir2', to: 'l3', slot: 0 },
+            { id: 'e6', from: 'ir2', to: 'l4', slot: 1 }
+          ],
+          leafLinks: [
+            { from: 'l1', to: 'l2' },
+            { from: 'l2', to: 'l3', active: true },
+            { from: 'l3', to: 'l4', active: true }
+          ],
+          annotations: [{ type: 'bubble', x: 475, y: 368, text: '⚡ 沿链表顺序扫描，遇到 50>45 终止', color: '#059669' }],
+          monitor: { type: 'bpt', height: 3, leaves: ['[10]', '[20, 25]', '[30]', '[40, 50]'], hits: [20, 25, 30, 40] }
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 4. 原理提示与图例配置
+    // =========================================================================
+    const THEORY_HTML = {
+      bst: `<ul>
+        <li><b>核心性质：</b>左子树所有节点 &lt; 根 &lt; 右子树所有节点；<b>中序遍历必为严格递增序列</b>。</li>
+        <li><b>删除双孩子节点：</b>用“中序后继（右子树最小）”或“中序前驱（左子树最大）”覆盖原值，再删原后继节点。</li>
+        <li><b>致命缺陷：</b>插入有序序列会退化成单支链表，查找从 <code>O(log n)</code> 退化为 <code>O(n)</code>。</li>
+      </ul>`,
+      avl: `<ul>
+        <li><b>平衡因子：</b><code>BF = h(左) - h(右)</code>，任何节点必须满足 <code>|BF| ≤ 1</code>。</li>
+        <li><b>四种旋转：</b>LL 右旋、RR 左旋、LR 先左后右、RL 先右后左；旋转时注意中间子树的“过继”转移。</li>
+        <li><b>插入 vs 删除：</b>插入最多旋转 1 次（单/双旋）；删除可能使子树变矮，向上引发 <code>O(log n)</code> 次连锁旋转。</li>
+      </ul>`,
+      rbt: `<ul>
+        <li><b>四大口诀：</b>① 左根右（BST）；② 根叶黑；③ 不红红（红节点孩子必黑）；④ 黑路同（任意路径黑节点数相同）。</li>
+        <li><b>插入修复：</b>新节点默认红。黑父直插；<b>红叔只变色</b>（P、U黑，G红并上溯）；<b>黑叔旋转+染色</b>（最多2次旋转终结）。</li>
+        <li><b>为何工程常用：</b>相比 AVL 牺牲少量查询平衡度，换取插入/删除时极少的旋转次数（适合写多读多，如 TreeMap、epoll）。</li>
+      </ul>`,
+      bt: `<ul>
+        <li><b>m阶 B 树规则：</b>每节点最多 <code>m-1</code> 个键、<code>m</code> 个分支；除根外最少 <code>⌈m/2⌉-1</code> 个键；所有叶子在同一层。</li>
+        <li><b>插入上溢：</b>中间键直接上移，原节点裂为左右两半（根分裂是树长高的唯一途径）。</li>
+        <li><b>删除下溢：</b>兄弟够借 → 父下移 + 兄上移；兄弟不够借 → 父分隔键下移与兄弟合并（可能引发根变空降高）。</li>
+      </ul>`,
+      bpt: `<ul>
+        <li><b>全量数据在叶子：</b>非叶节点仅作纯索引路标，单磁盘页可存更多键（扇出大、树极矮）。</li>
+        <li><b>分裂差异：</b>叶子分裂中间键<b>复制上移且保留在叶子</b>；非叶索引分裂则直接上移不保留。</li>
+        <li><b>范围查询神器：</b>叶子由有序链表串联，范围查询只需一次定位起点 + 顺序扫链表，是 MySQL InnoDB 的底层核心！</li>
+      </ul>`
+    };
+
+    const LEGENDS = {
+      bst: [
+        { shape: 'dot', bg: '#ffffff', bd: '#64748b', txt: '普通节点' },
+        { shape: 'dot', bg: '#fef3c7', bd: '#d97706', txt: '比较路径' },
+        { shape: 'dot', bg: '#dbeafe', bd: '#2563eb', txt: '当前操作' },
+        { shape: 'dot', bg: '#d1fae5', bd: '#059669', txt: '命中/完成' },
+        { shape: 'dot', bg: '#fee2e2', bd: '#dc2626', txt: '待删/退化' }
+      ],
+      avl: [
+        { shape: 'dot', bg: '#ffffff', bd: '#64748b', txt: '平衡节点' },
+        { shape: 'dot', bg: '#fee2e2', bd: '#dc2626', txt: '失衡根 (|BF|=2)' },
+        { shape: 'dot', bg: '#dbeafe', bd: '#2563eb', txt: '旋转轴心' },
+        { shape: 'dot', bg: '#d1fae5', bd: '#059669', txt: '修复/过继' }
+      ],
+      rbt: [
+        { shape: 'dot', bg: '#dc2626', bd: '#991b1b', txt: '红节点' },
+        { shape: 'dot', bg: '#1e293b', bd: '#0f172a', txt: '黑节点' },
+        { shape: 'rect', bg: '#334155', bd: '#0f172a', txt: 'NIL 黑叶' }
+      ],
+      bt: [
+        { shape: 'rect', bg: '#ffffff', bd: '#475569', txt: '正常节点' },
+        { shape: 'rect', bg: '#fee2e2', bd: '#dc2626', txt: '上溢/下溢' },
+        { shape: 'rect', bg: '#dbeafe', bd: '#2563eb', txt: '当前操作' }
+      ],
+      bpt: [
+        { shape: 'rect', bg: '#eff6ff', bd: '#3b82f6', txt: '非叶纯索引' },
+        { shape: 'rect', bg: '#ecfdf5', bd: '#10b981', txt: '叶子数据页' },
+        { shape: 'rect', bg: '#d1fae5', bd: '#059669', txt: '范围查询命中' }
+      ]
+    };
+
+    // =========================================================================
+    // 5. 平滑位移动画引擎 (requestAnimationFrame + easeInOutCubic)
+    // =========================================================================
+    const state = {
+      treeId: 'bst',
+      caseId: 'build',
+      steps: [],
+      stepIdx: 0,
+      playing: false,
+      timer: null,
+      speed: 1600,
+      prevPos: {}, // { nodeId: {x, y} }
+      rafId: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    function animateToStep(step, instant = false) {
+      if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+
+      const startPos = {};
+      step.nodes.forEach(n => {
+        if (!instant && state.prevPos[n.id]) {
+          startPos[n.id] = { x: state.prevPos[n.id].x, y: state.prevPos[n.id].y };
+        } else {
+          startPos[n.id] = { x: n.x, y: instant ? n.y : n.y - 16 };
+        }
+      });
+
+      const duration = instant ? 0 : 450;
+      const t0 = performance.now();
+
+      function frame(now) {
+        const raw = duration === 0 ? 1 : Math.min(1, (now - t0) / duration);
+        const k = easeInOutCubic(raw);
+        const curPos = {};
+        step.nodes.forEach(n => {
+          const sp = startPos[n.id];
+          curPos[n.id] = {
+            x: sp.x + (n.x - sp.x) * k,
+            y: sp.y + (n.y - sp.y) * k
+          };
+        });
+        drawSvgFrame(step, curPos, raw);
+        if (raw < 1) {
+          state.rafId = requestAnimationFrame(frame);
+        } else {
+          state.prevPos = {};
+          step.nodes.forEach(n => state.prevPos[n.id] = { x: n.x, y: n.y });
+          state.rafId = null;
+        }
+      }
+      state.rafId = requestAnimationFrame(frame);
+    }
+
+    // 渲染单帧 SVG
+    function drawSvgFrame(step, posMap, progress) {
+      const nodeMap = {};
+      step.nodes.forEach(n => nodeMap[n.id] = n);
+
+      let edgesHtml = '';
+      let linksHtml = '';
+      let nodesHtml = '';
+      let annHtml = '';
+
+      if (step.treeType === 'binary') {
+        const R = 23;
+        // 1. 连线
+        (step.edges || []).forEach(e => {
+          const u = posMap[e.from], v = posMap[e.to];
+          if (!u || !v) return;
+          const color = e.style === 'active' ? '#2563eb' : e.style === 'danger' ? '#dc2626' : e.style === 'success' ? '#059669' : '#94a3b8';
+          const sw = e.style === 'default' ? 2.2 : 3.4;
+          edgesHtml += `<line x1="${u.x.toFixed(1)}" y1="${u.y.toFixed(1)}" x2="${v.x.toFixed(1)}" y2="${v.y.toFixed(1)}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`;
+        });
+
+        // 2. 节点
+        const STYLE_MAP = {
+          default: { fill: '#ffffff', stroke: '#475569', txt: '#0f172a', sw: 2.3 },
+          active:  { fill: '#dbeafe', stroke: '#2563eb', txt: '#1e3a8a', sw: 3.4 },
+          compare: { fill: '#fef3c7', stroke: '#d97706', txt: '#92400e', sw: 3.0 },
+          success: { fill: '#d1fae5', stroke: '#059669', txt: '#065f46', sw: 3.0 },
+          danger:  { fill: '#fee2e2', stroke: '#dc2626', txt: '#991b1b', sw: 3.5 },
+          red:     { fill: '#dc2626', stroke: '#991b1b', txt: '#ffffff', sw: 2.8 },
+          black:   { fill: '#1e293b', stroke: '#0f172a', txt: '#ffffff', sw: 2.8 }
+        };
+
+        step.nodes.forEach(n => {
+          const p = posMap[n.id];
+          if (n.style === 'nil') {
+            nodesHtml += `
+              <g transform="translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})">
+                <rect x="-15" y="-10" width="30" height="20" rx="5" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+                <text text-anchor="middle" dy="3.8" font-size="9.5" font-weight="700" fill="#f8fafc" class="mono">NIL</text>
+                ${n.role ? `<rect x="-32" y="13" width="64" height="17" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/><text text-anchor="middle" y="25" font-size="10" font-weight="700" fill="#92400e">${n.role}</text>` : ''}
+              </g>`;
+            return;
+          }
+          const st = STYLE_MAP[n.style] || STYLE_MAP.default;
+          const isWarn = n.style === 'danger';
+          nodesHtml += `
+            <g transform="translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})">
+              <circle r="${R}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${st.sw}" class="${isWarn ? 'svg-pulse' : ''}"/>
+              <text text-anchor="middle" dy="5.5" font-size="15.5" font-weight="800" fill="${st.txt}">${n.label}</text>
+              ${n.bf !== undefined ? `
+                <rect x="18" y="-26" width="54" height="19" rx="6" fill="${Math.abs(parseInt(n.bf)) >= 2 ? '#fee2e2' : '#f8fafc'}" stroke="${Math.abs(parseInt(n.bf)) >= 2 ? '#dc2626' : '#cbd5e1'}" stroke-width="1.1"/>
+                <text x="45" y="-13" text-anchor="middle" font-size="10" font-weight="700" class="mono" fill="${Math.abs(parseInt(n.bf)) >= 2 ? '#b91c1c' : '#334155'}">h:${n.h} BF:${n.bf}</text>
+              ` : ''}
+              ${n.role ? `
+                <rect x="-34" y="-44" width="68" height="18" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="1.1"/>
+                <text text-anchor="middle" y="-31.5" font-size="10.5" font-weight="800" fill="#92400e">${n.role}</text>
+              ` : ''}
+            </g>`;
+        });
+      } else {
+        // B树 / B+树多路渲染
+        // 1. 父子槽位连线
+        (step.edges || []).forEach(e => {
+          const uNode = nodeMap[e.from], vNode = nodeMap[e.to];
+          const u = posMap[e.from], v = posMap[e.to];
+          if (!u || !v || !uNode || !vNode) return;
+          const kCount = uNode.keys.length;
+          const slotX = u.x - uNode.w / 2 + 7 + e.slot * 38;
+          const y1 = u.y + uNode.h / 2;
+          const y2 = v.y - vNode.h / 2 - 4;
+          const color = e.style === 'active' ? '#2563eb' : e.style === 'danger' ? '#dc2626' : '#64748b';
+          const marker = e.style === 'active' ? 'url(#arr-blue)' : e.style === 'danger' ? 'url(#arr-red)' : 'url(#arr-gray)';
+          edgesHtml += `<line x1="${slotX.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${v.x.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${e.style ? 2.8 : 2}" marker-end="${marker}"/>`;
+        });
+
+        // 2. B+树绿色叶子链表箭头
+        (step.leafLinks || []).forEach(lk => {
+          const uNode = nodeMap[lk.from], vNode = nodeMap[lk.to];
+          const u = posMap[lk.from], v = posMap[lk.to];
+          if (!u || !v) return;
+          const x1 = u.x + uNode.w / 2 + 2;
+          const x2 = v.x - vNode.w / 2 - 6;
+          const y = (u.y + v.y) / 2;
+          linksHtml += `<line x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#059669" stroke-width="${lk.active ? 3.5 : 2.2}" ${lk.active ? '' : 'stroke-dasharray="5,3"'} marker-end="url(#arr-green)"/>`;
+        });
+
+        // 3. 多键矩形节点
+        step.nodes.forEach(n => {
+          const p = posMap[n.id];
+          const kw = 38;
+          const left = -n.w / 2, top = -n.h / 2;
+          let bg = '#ffffff', bd = '#475569', dash = '';
+          if (n.style === 'index')     { bg = '#eff6ff'; bd = '#3b82f6'; }
+          if (n.style === 'leaf')      { bg = '#ecfdf5'; bd = '#10b981'; }
+          if (n.style === 'hit')       { bg = '#d1fae5'; bd = '#059669'; }
+          if (n.style === 'active')    { bg = '#dbeafe'; bd = '#2563eb'; }
+          if (n.style === 'overflow')  { bg = '#fef2f2'; bd = '#dc2626'; }
+          if (n.style === 'underflow') { bg = '#fef2f2'; bd = '#dc2626'; dash = '5,4'; }
+
+          let cells = '';
+          n.keys.forEach((k, idx) => {
+            const cx = left + 7 + idx * kw;
+            const hlType = n.hl && n.hl[idx];
+            let cFill = 'transparent', cTxt = '#0f172a';
+            if (hlType === 'mid') { cFill = '#fee2e2'; cTxt = '#b91c1c'; }
+            if (hlType === 'new') { cFill = '#dbeafe'; cTxt = '#1d4ed8'; }
+            if (hlType === 'hit') { cFill = '#a7f3d0'; cTxt = '#065f46'; }
+            if (hlType === 'del') { cFill = '#f1f5f9'; cTxt = '#94a3b8'; }
+            cells += `
+              <rect x="${cx}" y="${top + 4}" width="${kw - 2}" height="${n.h - 8}" rx="5" fill="${cFill}"/>
+              ${idx > 0 ? `<line x1="${cx - 1}" y1="${top + 5}" x2="${cx - 1}" y2="${top + n.h - 5}" stroke="${bd}" stroke-width="1" opacity="0.4"/>` : ''}
+              <text x="${cx + (kw - 2) / 2}" y="5" text-anchor="middle" font-size="14" font-weight="800" class="mono" fill="${cTxt}">${k}</text>
+            `;
+          });
+
+          nodesHtml += `
+            <g transform="translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})">
+              <rect x="${left}" y="${top}" width="${n.w}" height="${n.h}" rx="9" fill="${bg}" stroke="${bd}" stroke-width="${n.style === 'overflow' || n.style === 'hit' ? 3 : 2.2}" ${dash ? `stroke-dasharray="${dash}"` : ''} class="${n.style === 'overflow' || n.style === 'underflow' ? 'svg-pulse' : ''}"/>
+              ${cells}
+              ${n.badge ? `
+                <rect x="-28" y="${top - 20}" width="56" height="16" rx="6" fill="${n.style === 'overflow' ? '#dc2626' : '#2563eb'}"/>
+                <text text-anchor="middle" y="${top - 9}" font-size="9.5" font-weight="700" fill="#ffffff">${n.badge}</text>
+              ` : ''}
+            </g>`;
+        });
+      }
+
+      // 4. 动态辅助标注（弧形引导箭头与浮动气泡，在动画后半段平滑淡入）
+      const annOpacity = Math.min(1, progress * 1.5);
+      (step.annotations || []).forEach(a => {
+        if (a.type === 'bubble') {
+          const bw = Math.max(96, a.text.length * 10.5 + 20);
+          annHtml += `
+            <g transform="translate(${a.x}, ${a.y})" opacity="${annOpacity.toFixed(2)}">
+              <rect x="${-bw / 2}" y="-13" width="${bw}" height="26" rx="13" fill="${a.color || '#2563eb'}"/>
+              <text text-anchor="middle" dy="4.2" font-size="11.5" font-weight="700" fill="#ffffff">${a.text}</text>
+            </g>`;
+        } else if (a.type === 'arc') {
+          const mx = (a.x1 + a.x2) / 2;
+          const my = Math.min(a.y1, a.y2) - 28;
+          const marker = a.color === '#dc2626' ? 'url(#arr-red)' : a.color === '#059669' ? 'url(#arr-green)' : 'url(#arr-blue)';
+          annHtml += `
+            <g opacity="${annOpacity.toFixed(2)}">
+              <path d="M ${a.x1} ${a.y1} Q ${mx} ${my} ${a.x2} ${a.y2}" fill="none" stroke="${a.color}" stroke-width="2.6" stroke-dasharray="6,4" marker-end="${marker}"/>
+              <rect x="${mx - a.label.length * 5.6 - 8}" y="${my - 14}" width="${a.label.length * 11.2 + 16}" height="22" rx="7" fill="#ffffff" stroke="${a.color}" stroke-width="1.3"/>
+              <text x="${mx}" y="${my + 1}" text-anchor="middle" font-size="11" font-weight="800" fill="${a.color}">${a.label}</text>
+            </g>`;
+        }
+      });
+
+      $('svgEdges').innerHTML = edgesHtml;
+      $('svgLeafLinks').innerHTML = linksHtml;
+      $('svgNodes').innerHTML = nodesHtml;
+      $('svgAnnotations').innerHTML = annHtml;
+    }
+
+    // =========================================================================
+    // 6. 右侧实时监控区渲染
+    // =========================================================================
+    function renderMonitor(m) {
+      const el = $('monitorPanel');
+      if (!m) { el.innerHTML = ''; return; }
+
+      if (m.type === 'bst') {
+        el.innerHTML = `
+          <div class="monitor-block">
+            <div class="monitor-label">当前比较 / 操作路径</div>
+            <div class="chip-row">${m.path.map(x => `<span class="chip blue mono">${x}</span>`).join('<span style="color:#94a3b8">→</span>')}</div>
+          </div>
+          <div class="monitor-block">
+            <div class="monitor-label">中序遍历结果（验证严格递增） · 当前树高：<b>${m.height}</b></div>
+            <div class="chip-row">${m.inorder.map(x => `<span class="chip green mono">${x}</span>`).join('')}</div>
+          </div>`;
+      } else if (m.type === 'avl') {
+        const rots = [
+          { k: 'LL', txt: 'LL型：对失衡根单次右旋' },
+          { k: 'RR', txt: 'RR型：对失衡根单次左旋' },
+          { k: 'LR', txt: 'LR型：先左子左旋，再根右旋' },
+          { k: 'RL', txt: 'RL型：先右子右旋，再根左旋' }
+        ];
+        el.innerHTML = `
+          <div class="monitor-block">
+            <div class="monitor-label">关注节点高度 h 与平衡因子 BF = h(左) - h(右)</div>
+            <table class="mini-table mono">
+              <thead><tr><th>节点</th><th>高度 h</th><th>平衡因子 BF</th><th>状态</th></tr></thead>
+              <tbody>
+                ${m.rows.map(r => `<tr class="${r.warn ? 'warn-row' : ''}"><td>${r.k}</td><td>${r.h}</td><td>${r.bf}</td><td>${r.warn ? '⚠️ 失衡' : '✔ 平衡'}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="monitor-block">
+            <div class="monitor-label">AVL 四种旋转口诀速查</div>
+            <div class="avl-rot-grid">
+              ${rots.map(r => `<div class="avl-rot-item ${m.rot === r.k ? 'active' : ''}">${r.txt}</div>`).join('')}
+            </div>
+          </div>`;
+      } else if (m.type === 'rbt') {
+        const names = ['① 左根右 (BST)', '② 根叶黑', '③ 不红红', '④ 黑路同'];
+        el.innerHTML = `
+          <div class="monitor-block">
+            <div class="monitor-label">红黑树性质合规指示灯 · 当前黑高 (bh)：<b>${m.bh}</b></div>
+            <div class="rbt-lights">
+              ${names.map((nm, i) => `<div class="rbt-light ${m.ok[i] ? '' : 'fail'}"><span class="light-dot"></span>${nm}</div>`).join('')}
+            </div>
+          </div>
+          <div class="monitor-block">
+            <div class="monitor-label">当前关注角色 (G / P / U / N)</div>
+            <div class="chip-row">
+              ${Object.entries(m.roles || {}).map(([k, v]) => `<span class="chip amber mono">${k}: ${v}</span>`).join('')}
+            </div>
+          </div>`;
+      } else if (m.type === 'bt') {
+        el.innerHTML = `
+          <div class="monitor-block">
+            <div class="monitor-label">3 阶 B 树规则约束（m = 3）</div>
+            <div class="chip-row">
+              <span class="chip">关键字数：1 ~ 2</span>
+              <span class="chip red">上溢阈值：3</span>
+              <span class="chip red">下溢阈值：0</span>
+            </div>
+          </div>
+          <div class="monitor-block">
+            <div class="monitor-label">实时状态</div>
+            <div class="chip-row">
+              <span class="chip blue">树高：${m.height}</span>
+              <span class="chip amber">${m.status}</span>
+              <span class="chip green">${m.op}</span>
+            </div>
+          </div>`;
+      } else if (m.type === 'bpt') {
+        el.innerHTML = `
+          <div class="monitor-block">
+            <div class="monitor-label">底层绿色有序叶子链表 · 当前树高：<b>${m.height}</b></div>
+            <div class="chip-row">${m.leaves.map(x => `<span class="chip green mono">${x}</span>`).join('<span style="color:#059669;font-weight:800">→</span>')}</div>
+          </div>
+          ${m.hits && m.hits.length ? `
+            <div class="monitor-block">
+              <div class="monitor-label">范围查询 [20, 45] 命中结果</div>
+              <div class="chip-row">${m.hits.map(x => `<span class="chip blue mono">${x}</span>`).join('')}</div>
+            </div>` : ''}
+          <div class="monitor-block">
+            <div class="monitor-label">B树 vs B+树 核心速览（点击顶部按钮展开完整对比）</div>
+            <table class="mini-table">
+              <thead><tr><th>维度</th><th>B树</th><th>B+树</th></tr></thead>
+              <tbody>
+                <tr><td>数据位置</td><td>所有节点</td><td><b>仅叶子节点</b></td></tr>
+                <tr><td>叶子链表</td><td>无</td><td><b>有序链表串联</b></td></tr>
+                <tr><td>范围查询</td><td>中序回溯慢</td><td><b>链表顺扫极快</b></td></tr>
+              </tbody>
+            </table>
+          </div>`;
+      }
+    }
+
+    // =========================================================================
+    // 7. 导航、播放控制与事件绑定
+    // =========================================================================
+    function stopPlay() {
+      state.playing = false;
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      $('btnPlay').textContent = '▶ 播放';
+    }
+
+    function renderNavigation() {
+      $('mainTabs').innerHTML = TREES.map(t => `
+        <button class="tab-btn ${state.treeId === t.id ? 'active' : ''}" data-tree="${t.id}">${t.name}</button>
+      `).join('');
+      $('mainTabs').querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.treeId = btn.dataset.tree;
+          state.caseId = CASES[state.treeId][0].id;
+          renderNavigation();
+          loadScenario();
+        });
+      });
+
+      $('caseList').innerHTML = CASES[state.treeId].map(c => `
+        <button class="case-btn ${state.caseId === c.id ? 'active' : ''}" data-case="${c.id}">
+          <span class="${c.type === 'normal' ? 'badge-normal' : 'badge-special'}">${c.type === 'normal' ? '普通例子' : '重要特例'}</span>
+          <span>${c.label}</span>
+        </button>
+      `).join('');
+      $('caseList').querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.caseId = btn.dataset.case;
+          renderNavigation();
+          loadScenario();
+        });
+      });
+
+      $('btnOpenCompare').classList.toggle('show', state.treeId === 'bpt');
+
+      $('legendInline').innerHTML = (LEGENDS[state.treeId] || []).map(it => `
+        <span class="legend-item">
+          <span class="${it.shape === 'dot' ? 'legend-dot' : 'legend-rect'}" style="background:${it.bg};border-color:${it.bd};"></span>
+          <span>${it.txt}</span>
+        </span>
+      `).join('');
+
+      $('theoryPanel').innerHTML = THEORY_HTML[state.treeId] || '';
+    }
+
+    function loadScenario() {
+      stopPlay();
+      state.prevPos = {};
+      state.steps = buildSteps(state.treeId, state.caseId);
+      state.stepIdx = 0;
+      $('stepSlider').max = Math.max(0, state.steps.length - 1);
+      renderStep(true);
+    }
+
+    function renderStep(instant = false) {
+      const step = state.steps[state.stepIdx];
+      if (!step) return;
+      const total = state.steps.length;
+
+      $('stepCounter').textContent = `第 ${state.stepIdx + 1} / ${total} 步`;
+      $('stepSlider').value = state.stepIdx;
+      $('btnPrev').disabled = state.stepIdx === 0;
+      $('btnNext').disabled = state.stepIdx === total - 1;
+
+      $('opPill').textContent = step.opLabel || '';
+      const pb = $('phaseBadge');
+      pb.textContent = step.phase || '';
+      pb.className = `phase-badge ${step.phaseType || ''}`;
+      $('stepTitle').textContent = step.title || '';
+      $('stepDesc').innerHTML = step.desc || '';
+
+      renderMonitor(step.monitor);
+      animateToStep(step, instant);
+    }
+
+    // 播放控制事件
+    $('btnReset').addEventListener('click', () => { stopPlay(); state.stepIdx = 0; renderStep(false); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); if (state.stepIdx > 0) { state.stepIdx--; renderStep(false); } });
+    $('btnNext').addEventListener('click', () => { stopPlay(); if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; renderStep(false); } });
+
+    $('btnPlay').addEventListener('click', () => {
+      if (state.playing) {
+        stopPlay();
+      } else {
+        if (state.stepIdx >= state.steps.length - 1) state.stepIdx = 0;
+        state.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderStep(false);
+        state.timer = setInterval(() => {
+          if (state.stepIdx < state.steps.length - 1) {
+            state.stepIdx++;
+            renderStep(false);
+          } else {
+            stopPlay();
+          }
+        }, state.speed);
+      }
+    });
+
+    $('speedSelect').addEventListener('change', (e) => {
+      state.speed = Number(e.target.value);
+      if (state.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+
+    $('stepSlider').addEventListener('input', (e) => {
+      stopPlay();
+      state.stepIdx = Number(e.target.value);
+      renderStep(false);
+    });
+
+    // 键盘快捷键
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+    });
+
+    // 对比模态框控制
+    $('btnOpenCompare').addEventListener('click', () => $('compareModal').classList.add('open'));
+    $('btnCloseCompare').addEventListener('click', () => $('compareModal').classList.remove('open'));
+    $('compareModal').addEventListener('click', (e) => {
+      if (e.target === $('compareModal')) $('compareModal').classList.remove('open');
+    });
+
+    // 初始化启动
+    window.onload = () => {
+      renderNavigation();
+      loadScenario();
+    };
+  </script>
+</body>
+</html>

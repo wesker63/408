@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>计算机网络核心知识结构图 · 网络层全景与链路层衔接</title>
+  <style>
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+
+      /* 四类知识标签语义色 */
+      --orig-bd: #94A3B8;
+      --orig-bg: #F8FAFC;
+      --orig-txt: #475569;
+
+      --must-bd: #F59E0B;
+      --must-bg: #FFFBEB;
+      --must-txt: #B45309;
+
+      --warn-bd: #EF4444;
+      --warn-bg: #FEF2F2;
+      --warn-txt: #B91C1C;
+
+      --supp-bd: #6366F1;
+      --supp-bg: #EEF2FF;
+      --supp-txt: #4338CA;
+
+      --primary: #2563EB;
+      --primary-bg: #EFF6FF;
+      --primary-bd: #BFDBFE;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+      min-height: 100vh;
+      padding-bottom: 64px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* ==================== 顶部极简控制栏 ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-xs);
+    }
+    .header-wrap {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563EB, #4F46E5);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; color: var(--text-main); letter-spacing: -0.01em; }
+    .brand p  { font-size: 11px; color: var(--text-muted); }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-input {
+      width: 210px;
+      padding: 6px 28px 6px 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+      transition: all 0.18s;
+    }
+    .search-input:focus {
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      width: 245px;
+    }
+    .search-icon {
+      position: absolute;
+      left: 9px;
+      font-size: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-clear {
+      position: absolute;
+      right: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 14px;
+      display: none;
+    }
+    .search-clear.show { display: block; }
+
+    .ctrl-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); color: var(--text-main); background: var(--bg-soft); }
+    .ctrl-btn.act-blue { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .ctrl-btn.act-focus { background: #DC2626; border-color: #DC2626; color: #fff; }
+    .ctrl-btn.act-supp { background: #4F46E5; border-color: #4F46E5; color: #fff; }
+
+    /* 模块切换 Tab + 图例 */
+    .sub-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .module-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .mod-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .mod-tab:hover { background: var(--bg-soft); color: var(--text-main); }
+    .mod-tab.active {
+      background: var(--primary-bg);
+      color: var(--primary);
+      border-color: var(--primary-bd);
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1.5px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .tag-orig { background: var(--orig-bg); color: var(--orig-txt); border: 1px solid var(--border-strong); }
+    .tag-must { background: var(--must-bg); color: var(--must-txt); border: 1px solid #FCD34D; }
+    .tag-warn { background: var(--warn-bg); color: var(--warn-txt); border: 1px solid #FCA5A5; }
+    .tag-supp { background: var(--supp-bg); color: var(--supp-txt); border: 1px dashed #818CF8; }
+
+    /* ==================== 主内容与模块容器 ==================== */
+    main {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 20px 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .module-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .module-card.hidden-mod { display: none; }
+
+    .module-header {
+      padding: 14px 20px;
+      background: #FAFCFF;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .module-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mod-num {
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fff;
+      background: var(--primary);
+    }
+    .module-title h2 { font-size: 16px; font-weight: 800; color: var(--text-main); }
+    .module-sub { font-size: 12px; color: var(--text-muted); }
+
+    /* ==================== 横向树形结构图容器 ==================== */
+    .tree-scroll {
+      overflow-x: auto;
+      padding: 24px 22px;
+      background-color: #FFFFFF;
+      background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .tree-stage {
+      position: relative;
+      display: inline-block;
+      min-width: 100%;
+    }
+    .tree-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    /* 递归树布局：父节点在左，子节点列在右 */
+    .t-branch {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 44px;
+    }
+    .t-children {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .t-branch[data-depth="0"] > .t-children { gap: 20px; }
+    .t-branch[data-depth="1"] > .t-children { gap: 11px; }
+    .t-branch[data-depth="2"] > .t-children { gap: 8px; }
+
+    /* 节点卡片样式 */
+    .t-node {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 9px 13px;
+      box-shadow: var(--shadow-xs);
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .t-node.clickable { cursor: pointer; }
+    .t-node.clickable:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* 不同层级的宽度与视觉区分 */
+    .t-node.depth-0 {
+      width: 175px;
+      background: linear-gradient(135deg, #1E293B, #334155);
+      border-color: #1E293B;
+      color: #FFFFFF;
+      padding: 13px 15px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+    .t-node.depth-0 .n-title { color: #FFFFFF; font-size: 14.5px; justify-content: center; }
+    .t-node.depth-0 .n-sub { color: #CBD5E1; font-size: 11px; margin-top: 4px; }
+
+    .t-node.depth-1 {
+      width: 215px;
+      border-left: 4px solid var(--primary);
+      background: #FFFFFF;
+    }
+    .t-node.depth-2 {
+      width: 265px;
+    }
+    .t-node.depth-3 {
+      width: 340px;
+    }
+
+    /* 补充节点虚线边框特征 */
+    .t-node.is-supp {
+      border-style: dashed;
+      border-color: #818CF8;
+      background: #FAFBFF;
+    }
+    .t-node.is-warn {
+      border-color: #FCA5A5;
+      background: #FFFAFA;
+    }
+    .t-node.is-must {
+      border-color: #FCD34D;
+    }
+
+    .n-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .n-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.4;
+    }
+    .n-toggle {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-soft);
+      border-radius: 5px;
+      padding: 1px 5px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .n-brief {
+      font-size: 11.8px;
+      color: var(--text-sub);
+      margin-top: 4px;
+      line-height: 1.48;
+    }
+    .n-detail {
+      display: none;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 11.8px;
+      color: var(--text-sub);
+      line-height: 1.58;
+    }
+    .t-node.expanded .n-detail { display: block; }
+    .n-detail code {
+      background: #F1F5F9;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-family: ui-monospace, monospace;
+      font-size: 11.2px;
+      color: #0F172A;
+      font-weight: 600;
+    }
+
+    /* 聚焦必考与易错模式 */
+    body.focus-mode .t-node:not(.depth-0):not(.is-must):not(.is-warn) {
+      opacity: 0.28;
+    }
+    body.focus-mode .t-node.is-must {
+      box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.28);
+    }
+    body.focus-mode .t-node.is-warn {
+      box-shadow: 0 0 0 2.5px rgba(239, 68, 68, 0.30);
+    }
+
+    /* 隐藏补充考点模式 */
+    body.hide-supp .branch-supp {
+      display: none !important;
+    }
+
+    /* 搜索高亮 */
+    .t-node.search-hit {
+      border-color: #2563EB !important;
+      background: #EFF6FF !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28) !important;
+      opacity: 1 !important;
+    }
+
+    /* ==================== 精华速查对比表 ==================== */
+    .table-section {
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--border);
+      background: #FAFCFF;
+    }
+    .table-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    table.ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #FFFFFF;
+    }
+    table.ref-table th, table.ref-table td {
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.ref-table th {
+      background: #F1F5F9;
+      color: var(--text-main);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    table.ref-table td:first-child {
+      font-weight: 800;
+      color: var(--primary);
+      background: #F8FAFC;
+      white-space: nowrap;
+    }
+
+    /* ==================== 右下角回到顶部轻按钮 ==================== */
+    #btnTop {
+      position: fixed;
+      right: 22px;
+      bottom: 24px;
+      z-index: 80;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--text-main);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s;
+    }
+    #btnTop:hover { background: var(--primary); color: #fff; border-color: var(--primary); transform: translateY(-2px); }
+    #btnTop.show { display: flex; }
+
+    /* 打印友好样式 */
+    @media print {
+      header, #btnTop { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .module-card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; margin-bottom: 16px; }
+      .n-detail { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部极简控制栏 ==================== -->
+  <header>
+    <div class="header-wrap">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-logo">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/>
+              <path d="M7.5 11 16.5 6M7.5 13 16.5 18"/>
+            </svg>
+          </div>
+          <div>
+            <h1>计算机网络核心知识结构图 · 网络层全景与链路层衔接</h1>
+            <p>忠实整合手写笔记 + 408 遗漏高频考点系统补充 + 易错纠偏标注</p>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input id="searchInput" class="search-input" type="text" placeholder="搜索 418 / TTL / CIDR / OSPF / PPP..." />
+            <button id="searchClear" class="search-clear" title="清空">×</button>
+          </div>
+          <button id="btnExpandAll" class="ctrl-btn">📖 详细展开</button>
+          <button id="btnFocus" class="ctrl-btn">🎯 高亮必考与易错</button>
+          <button id="btnToggleSupp" class="ctrl-btn">🧩 隐藏补充考点</button>
+        </div>
+      </div>
+
+      <div class="sub-bar">
+        <nav id="moduleTabs" class="module-tabs" aria-label="模块分类切换"></nav>
+        <div class="legend-bar">
+          <span>图例：</span>
+          <span class="tag tag-orig">原图</span>
+          <span class="tag tag-must">★ 必考</span>
+          <span class="tag tag-warn">⚠ 易错/纠偏</span>
+          <span class="tag tag-supp">＋ 补充</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主体 6 大模块结构图 ==================== -->
+  <main id="mainContainer"></main>
+
+  <!-- 右下角回到顶部轻按钮 -->
+  <button id="btnTop" title="回到顶部">↑</button>
+
+  <script>
+    // =========================================================================
+    // 1. 六大模块完整树形知识数据（严格覆盖全部 6 张手写图 + 补充 + 纠偏）
+    // =========================================================================
+    const MODULES = [
+      {
+        id: 'm1',
+        tab: '一、网络层与IPv4分组',
+        num: '模块一',
+        title: '网络层总览与 IPv4 分组',
+        sub: '网络层三大功能、SDN解耦、IPv4首部字段、418单位口诀与分片/TTL纠偏',
+        accent: '#2563EB',
+        tree: {
+          title: '网络层总览与\nIPv4 分组',
+          sub: '控制平面 + 数据平面',
+          children: [
+            {
+              title: '1. 网络层功能',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '异构网络互联',
+                  tags: ['orig'],
+                  brief: '路由器将不同物理/链路层网络连成统一逻辑网络'
+                },
+                {
+                  title: '路由与转发',
+                  tags: ['orig', 'must'],
+                  brief: '区分控制平面（构造路由表）与数据平面（查转发表）',
+                  detail: '• <b>路由选择</b>：控制平面，运行路由协议构造路由表（软件，较慢）。<br>• <b>分组转发</b>：数据平面，按转发表将分组从输入口送至输出口（硬件，极快）。'
+                },
+                {
+                  title: '拥塞控制',
+                  tags: ['orig', 'supp'],
+                  brief: '全局性问题 vs 流量控制（点对点）；开环 vs 闭环',
+                  detail: '• <b>拥塞控制</b>：全局性过程，防止注入网络的数据量超过处理能力。<br>• <b>流量控制</b>：点对点，控制发送端速率使接收端来得及收。<br>• 分为<b>开环控制</b>（静态设计预防）与<b>闭环控制</b>（基于反馈动态调整）。'
+                },
+                {
+                  title: 'SDN（软件定义网络）',
+                  tags: ['supp'],
+                  brief: '控制与数据平面解耦，逻辑集中控制器下发「流表」',
+                  detail: '控制器通过南向接口（如 <code>OpenFlow</code>）向路由器下发<b>流表（匹配 + 动作 + 统计）</b>，实现广义转发。'
+                }
+              ]
+            },
+            {
+              title: '2. IPv4 分组（数据报）',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '核心单位口诀：418，首总偏',
+                  tags: ['orig', 'must'],
+                  brief: '首部长度 4B · 总长度 1B · 片偏移 8B',
+                  detail: '408 计算题绝对核心：<code>首部长度</code>（4位，单位 <b>4B</b>，范围 5~15 即 20~60B）；<code>总长度</code>（16位，单位 <b>1B</b>，最大 65535B）；<code>片偏移</code>（13位，单位 <b>8B</b>）。'
+                },
+                {
+                  title: 'IP 数据报首部（固定20B+可选0~40B）',
+                  tags: ['orig', 'supp'],
+                  brief: '版本/首长/总长/标识/标志/片偏移/TTL/协议/检验和/IP',
+                  detail: '• <b>标识(16b)</b>：同一数据报各分片相同。<br>• <b>标志(3b)</b>：<code>DF=0</code> 允许分片，<code>MF=1</code> 后面还有分片。<br>• <b>协议(8b)</b>：ICMP=<code>1</code>、IGMP=<code>2</code>、TCP=<code>6</code>、UDP=<code>17</code>、OSPF=<code>89</code>。<br>• <b>首部检验和(16b)</b>：<b>只检验首部不检数据</b>，每跳因 TTL 减 1 必须重算。<br>• <b>源/目的 IP</b>：各 32b。'
+                },
+                {
+                  title: '分片与 MTU',
+                  tags: ['orig', 'must'],
+                  brief: '以太网 MTU=1500B，最大载荷 1480B（8的整数倍）',
+                  detail: '• <b>分片规则</b>：除最后一片外，每片数据长度必须是 <b>8B 的整数倍</b>。<br>• <b>重组位置</b>：<b>路由器分片，仅目的主机重组</b>。<br>• <b>分片三要素</b>：标识、标志（DF/MF）、片偏移。'
+                },
+                {
+                  title: 'TTL（生存时间）',
+                  tags: ['orig', 'warn'],
+                  brief: '纠偏：TTL是防环字段而非分片字段，单位是跳数',
+                  detail: '⚠️ <b>温馨纠偏</b>：原笔记写在分片下，实际 TTL 用于防止分组在网络中兜圈。<br>• 单位是<b>跳数</b>（不是秒），每经路由器减 1，减为 0 时丢弃并回送 <b>ICMP 时间超过报文</b>。'
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        id: 'm2',
+        tab: '二、IPv4编址与NAT',
+        num: '模块二',
+        title: 'IPv4 编址演进（分类IP → 子网划分 → CIDR → NAT）',
+        sub: '分类编址、特殊IP、三级子网、CIDR与最长前缀匹配、全0/全1精准辨析、NAT与传输层',
+        accent: '#059669',
+        tree: {
+          title: 'IPv4 编址演进\n与 NAT',
+          sub: '分类 → 子网 → CIDR → NAT',
+          children: [
+            {
+              title: '1. 最初的 IPv4 地址（分类）',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '单播(A/B/C)、多播(D)、保留(E)',
+                  tags: ['orig', 'supp'],
+                  brief: 'A(1~126) / B(128~191) / C(192~223) / D(224~239)',
+                  detail: '• <b>A类</b>：前1位<code>0</code>，网号8b（减全0与127共126个），主机24b。<br>• <b>B类</b>：前2位<code>10</code>，网号16b，主机16b。<br>• <b>C类</b>：前3位<code>110</code>，网号24b，主机8b。<br>• <b>D类</b>：<code>1110</code> 多播；<b>E类</b>：<code>1111</code> 保留。可用主机数均减 2（<code>2^h - 2</code>）。'
+                },
+                {
+                  title: '特殊 IP 地址',
+                  tags: ['orig', 'must', 'supp'],
+                  brief: '0.0.0.0 / 255.255.255.255 / 127.x / 主机全0与全1',
+                  detail: '• <code>0.0.0.0</code>：本网本主机（仅作源，如 DHCP）。<br>• <code>255.255.255.255</code>：受限广播（仅作目的，路由器不转发）。<br>• <b>主机号全0</b>：网络地址；<b>主机号全1</b>：直接广播地址。<br>• <code>127.x.x.x</code>：环回测试地址（不出本机）。'
+                },
+                {
+                  title: '路由器转发表与转发原理',
+                  tags: ['orig', 'supp'],
+                  brief: '表项(目的网络, 下一跳/接口)，类似交换表',
+                  detail: '匹配顺序：① 直接交付（同网段）→ ② 特定主机路由 → ③ 目的网络路由 → ④ 默认路由 → ⑤ 丢弃并回送 ICMP 终点不可达。'
+                }
+              ]
+            },
+            {
+              title: '2. 子网划分（三级IP）',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '三级结构与子网掩码',
+                  tags: ['orig', 'must'],
+                  brief: '<网络号, 子网号, 主机号>；目的IP逐位与(AND)掩码',
+                  detail: '默认子网掩码：A类 <code>255.0.0.0 (/8)</code>、B类 <code>255.255.0.0 (/16)</code>、C类 <code>255.255.255.0 (/24)</code>。'
+                },
+                {
+                  title: '默认路由',
+                  tags: ['orig'],
+                  brief: '0.0.0.0/0，置于转发表末尾作为兜底路由'
+                }
+              ]
+            },
+            {
+              title: '3. CIDR（无分类域间路由）',
+              tags: ['orig', 'must'],
+              children: [
+                {
+                  title: '原理：<不定长网络前缀, 主机号>',
+                  tags: ['orig'],
+                  brief: '消除传统 A/B/C 类界限，采用斜线记法 IP/n'
+                },
+                {
+                  title: '定长 & 变长子网划分（哈夫曼树）',
+                  tags: ['orig', 'must'],
+                  brief: 'VLSM 按主机数需求从大到小分配，防地址碎片',
+                  detail: '定长子网各块大小相等；变长子网（VLSM）借助二叉树/哈夫曼树思想，先分配需求最大的子网块。'
+                },
+                {
+                  title: '全 0 与全 1 精准辨析',
+                  tags: ['orig', 'warn'],
+                  brief: '纠偏：主机号绝不可全0/全1；现代CIDR子网号允许！',
+                  detail: '⚠️ <b>重要纠偏</b>：原笔记写“子网不能取全0和全1，2^n-2”。<br>• <b>主机号</b>：绝对不能取全0（网络地址）和全1（广播地址），可用主机数恒为 <code>2^h - 2</code>。<br>• <b>子网号</b>：在现代 CIDR 中<b>允许</b>取全0和全1（仅早期分类子网或题干明确要求时才减 2）。'
+                },
+                {
+                  title: '路由聚合 → 最长前缀匹配原则',
+                  tags: ['orig', 'must'],
+                  brief: '取共同前缀构成超网；查表匹配多项时选掩码最长者',
+                  detail: '路由聚合能大幅缩小路由表规模；注意聚合时切忌把无关网段包进来导致“路由黑洞”。'
+                }
+              ]
+            },
+            {
+              title: '4. NAT（网络地址转换）',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '私有 IP（内网）vs 全球 IP（公网）',
+                  tags: ['orig', 'must', 'supp'],
+                  brief: '必背三段：10/8、172.16~31/12、192.168/16',
+                  detail: '私有 IP 只能在局域网内使用，互联网路由器一律不转发目的地址为私有 IP 的分组。'
+                },
+                {
+                  title: 'NAT 路由器四大要点（含传输层）',
+                  tags: ['orig', 'warn'],
+                  brief: '①转IP/端口 ②维护NAT表 ③改IP重算检验和 ④涉传输层',
+                  detail: '⚠️ <b>高频易错</b>：普通路由器只工作到网络层，但 <b>NAPT 路由器必须查看/修改传输层端口号</b>并重算 TCP/UDP 检验和！此外，外网主机不能主动向内网私有 IP 发起连接。'
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        id: 'm3',
+        tab: '三、配套协议与IPv6',
+        num: '模块三',
+        title: '网络层配套协议（ARP / DHCP / ICMP）与 IPv6',
+        sub: 'ARP请求广播响应单播、DHCP四步全广播、ICMP差错与Ping/Traceroute、IPv6压缩与过渡',
+        accent: '#7C3AED',
+        tree: {
+          title: '配套协议\n与 IPv6',
+          sub: 'ARP · DHCP · ICMP · IPv6',
+          children: [
+            {
+              title: '1. ARP（地址解析协议）',
+              tags: ['orig', 'must'],
+              children: [
+                {
+                  title: '作用与 ARP 高速缓存表',
+                  tags: ['orig', 'warn'],
+                  brief: '已知 IP 找 MAC；仅限同一局域网，跨网解析网关 MAC',
+                  detail: 'ARP 表缓存 IP 与 MAC 映射（动态老化）。跨网段通信（无 NAT）时：<b>IP 全程不变，MAC 逐跳改变</b>。'
+                },
+                {
+                  title: '过程：请求广播 → 响应单播',
+                  tags: ['orig', 'must'],
+                  brief: 'ARP请求(广播 FF-FF-FF-FF-FF-FF) → ARP响应(单播)',
+                  detail: '<b>封装归属</b>（补充）：ARP 归属网络层，但<b>直接封装在以太网 MAC 帧中</b>（不封装在 IP 数据报里）。'
+                }
+              ]
+            },
+            {
+              title: '2. DHCP（动态主机配置协议）',
+              tags: ['orig', 'must'],
+              children: [
+                {
+                  title: '作用、对象与层次',
+                  tags: ['orig', 'supp'],
+                  brief: '分配IP/掩码/网关/DNS；应用层协议，基于UDP(67/68)',
+                  detail: '对象：DHCP 客户（UDP 68）与 DHCP 服务器（UDP 67），跨网段需中继代理。'
+                },
+                {
+                  title: '四步流程：发现 → 提供 → 请求 → 确认',
+                  tags: ['orig', 'warn'],
+                  brief: 'Discover → Offer → Request → ACK（408常考全广播）',
+                  detail: '⚠️ <b>高频考法</b>：四步报文目的 IP 均为广播 <code>255.255.255.255</code>；客户发出的 <code>Discover</code> 与 <code>Request</code> 源 IP 均为 <code>0.0.0.0</code>。'
+                }
+              ]
+            },
+            {
+              title: '3. ICMP（网际控制报文协议）',
+              tags: ['orig', 'must'],
+              children: [
+                {
+                  title: '层次封装与两大类型',
+                  tags: ['orig', 'supp'],
+                  brief: '网络层，封装于 IP 数据报(协议=1)；差错报告 + 询问',
+                  detail: '• <b>差错报告报文</b>：终点不可达、时间超过(TTL=0)、参数问题、改变路由(重定向)。<br>• <b>询问报文</b>：回送请求/回答、时间戳请求/回答。'
+                },
+                {
+                  title: '不必反馈（不发差错报文）的 4 种情况',
+                  tags: ['orig', 'must', 'supp'],
+                  brief: 'ICMP差错本身 / 后续分片 / 多播地址 / 127.0.0.0与0.0.0.0',
+                  detail: '① 对 ICMP 差错报文不再发差错；② 对分片数据报的<b>后续分片</b>不发；③ 对<b>多播地址</b>不发；④ 对特殊地址（<code>127.0.0.0</code>、<code>0.0.0.0</code>）不发。'
+                },
+                {
+                  title: '典型应用：Ping 与 traceroute',
+                  tags: ['orig', 'warn'],
+                  brief: 'Ping直接调ICMP(不走TCP/UDP)；traceroute用UDP+ICMP',
+                  detail: '• <b>Ping</b>：应用层直接调用网络层 ICMP 回送请求/回答，<b>不经过传输层</b>。<br>• <b>traceroute</b>：逐次发 TTL=1,2,3... 的非法端口 UDP，沿途回 <b>ICMP 时间超过</b>，终点回 <b>ICMP 终点不可达（端口不可达）</b>。'
+                }
+              ]
+            },
+            {
+              title: '4. IPv6',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '128位地址与压缩记法',
+                  tags: ['orig', 'warn'],
+                  brief: '16位一段分8段；去前导0，双冒号 :: 最多出现一次',
+                  detail: '⚠️ <b>易错点</b>：连续全 0 段可用 <code>::</code> 压缩，但整个地址中 <code>::</code> <b>最多只能出现一次</b>，否则无法唯一还原。'
+                },
+                {
+                  title: '地址类型与即插即用',
+                  tags: ['orig', 'must'],
+                  brief: '单播 / 多播 / 任播(取消广播)；支持CIDR与无状态自配置',
+                  detail: 'IPv6 彻底<b>取消广播</b>（用多播替代）；支持无状态自动配置（即插即用，无需 DHCP）。'
+                },
+                {
+                  title: '首部变化与过渡技术',
+                  tags: ['supp'],
+                  brief: '固定40B首部、去校验和、路由器不分片；双栈 & 隧道',
+                  detail: '• 固定 <b>40B 基本首部</b> + 扩展首部；<b>取消首部校验和</b>；<b>中间路由器不可分片</b>（仅源主机分片）。<br>• IPv4→IPv6 过渡技术：<b>双协议栈</b> &amp; <b>隧道技术</b>。'
+                }
+              ]
+            }
+          ]
+        },
+        table: {
+          title: '📋 速查表：ARP / DHCP / ICMP / IGMP 所属层次与封装方式',
+          headers: ['协议', '所属层次', '封装位置 / 传输层协议', '核心作用与高频考点'],
+          rows: [
+            ['ARP', '网络层（常考）', '直接封装在以太网 MAC 帧中（不走 IP）', '已知 IP 找 MAC；请求广播、响应单播；仅限本局域网'],
+            ['DHCP', '应用层', '封装在 UDP 中（客户 68 / 服务器 67）', '动态分配 IP/掩码/网关/DNS；四步 Discover/Offer/Request/ACK 全广播'],
+            ['ICMP', '网络层', '封装在 IP 数据报中（协议字段 = 1）', '差错报告与询问；Ping 直接调 ICMP；traceroute 用 UDP+ICMP'],
+            ['IGMP', '网络层', '封装在 IP 数据报中（协议字段 = 2）', '路由器与本地主机之间管理多播组成员加入/退出']
+          ]
+        }
+      },
+      {
+        id: 'm4',
+        tab: '四、路由算法与三大协议',
+        num: '模块四',
+        title: '路由算法与三大路由协议（RIP / OSPF / BGP）',
+        sub: '静态与动态算法、AS与IGP/EGP、RIP跳数15、OSPF洪泛与LSDB、BGP路径向量与防环',
+        accent: '#D97706',
+        tree: {
+          title: '路由算法与\n三大路由协议',
+          sub: 'IGP (RIP/OSPF) · EGP (BGP)',
+          children: [
+            {
+              title: '1. 路由算法与协议总览',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '路由算法分类',
+                  tags: ['orig'],
+                  brief: '静态（非自适应）vs 动态（距离向量/链路状态/路径向量）'
+                },
+                {
+                  title: '自治系统 AS 与 IGP / EGP',
+                  tags: ['orig'],
+                  brief: 'IGP(AS内：RIP/OSPF) · EGP(AS间：BGP)；含AS号与边界路由器'
+                }
+              ]
+            },
+            {
+              title: '2. RIP（距离向量 · IGP）',
+              tags: ['orig', 'must'],
+              children: [
+                {
+                  title: '层次、报文与路由表',
+                  tags: ['orig'],
+                  brief: '应用层基于 UDP(520)；Request/Response；<net, 跳数, 下一跳>'
+                },
+                {
+                  title: '工作原理（三要点）',
+                  tags: ['orig', 'supp'],
+                  brief: '仅和相邻交换、交换整个路由表、每 30 秒定期交换',
+                  detail: '距离向量更新规则：收到邻表跳数 +1、下一跳改为该邻居，再按“<b>无则加、同下一跳必更、异下一跳小更</b>”更新。'
+                },
+                {
+                  title: '优缺点',
+                  tags: ['orig', 'must', 'supp'],
+                  brief: '简单开销小；但最大跳数 15（16不可达）、坏消息传得慢',
+                  detail: '仅适用于小型网络；出现故障时存在<b>慢收敛（坏消息传得慢）</b>问题。'
+                }
+              ]
+            },
+            {
+              title: '3. OSPF（链路状态 · IGP）',
+              tags: ['orig', 'must'],
+              children: [
+                {
+                  title: '层次、算法与洪泛法',
+                  tags: ['orig'],
+                  brief: '网络层直接封装 IP(89)；Dijkstra；带权有向图；洪泛法',
+                  detail: '向本 AS 所有路由器洪泛与自身相邻的链路状态，仅在<b>链路状态变化</b>时发送。路由表项：<code>&lt;目的, 下一跳, 距离/代价&gt;</code>，支持<b>分区（主干区 Area 0）</b>。'
+                },
+                {
+                  title: '同步与 5 种分组类型',
+                  tags: ['orig', 'supp'],
+                  brief: 'LSI → LSA → LSDB（全网一致）；Hello/DD/LSR/LSU/LSAck',
+                  detail: '5 种分组：<b>Hello</b>(问候维护邻居)、<b>DD</b>(数据库描述)、<b>LSR</b>(链路状态请求)、<b>LSU</b>(链路状态更新)、<b>LSAck</b>(链路状态确认)。收敛快、无环路。'
+                }
+              ]
+            },
+            {
+              title: '4. BGP（路径向量 · EGP）',
+              tags: ['orig', 'must'],
+              children: [
+                {
+                  title: '层次、邻居与策略目标',
+                  tags: ['orig'],
+                  brief: '应用层基于 TCP(179)；eBGP(跨AS)/iBGP(AS内)；追求较好路径',
+                  detail: '初次交换完整路由表，后续仅增量更新；受政治/经济策略影响，寻找<b>策略可达的较好路径</b>而非绝对最短。'
+                },
+                {
+                  title: '路径属性与 4 种报文',
+                  tags: ['orig', 'must', 'supp'],
+                  brief: 'CIDR / AS-PATH(防环!) / NEXT-HOP；OPEN/UPDATE/KEEPALIVE/NOTIFICATION',
+                  detail: '★ <b>AS-PATH</b> 记录经过的 AS 序列，若收到路由包含自身 AS 号则直接丢弃，<b>彻底防止 AS 间路由环路</b>。'
+                }
+              ]
+            }
+          ]
+        },
+        table: {
+          title: '⚖️ 核心对比表：RIP vs OSPF vs BGP',
+          headers: ['对比维度', 'RIP', 'OSPF', 'BGP'],
+          rows: [
+            ['所属层次 / 传输', '应用层 / UDP (端口 520)', '网络层 / 直接封装 IP (协议号 89)', '应用层 / TCP (端口 179)'],
+            ['核心算法', '距离向量算法 (Bellman-Ford)', '链路状态算法 (Dijkstra)', '路径向量算法'],
+            ['交换对象', '仅与相邻路由器交换', '向本 AS 所有路由器（洪泛法）', '与相邻 BGP 发言人 (eBGP/iBGP)'],
+            ['交换内容', '自己的整个路由表', '与本路由器相邻的链路状态', '初次全量，后续仅增量变化'],
+            ['交换时机', '定期（每 30 秒）', '仅当链路状态发生变化时', '链路或策略发生变化时'],
+            ['防环 / 收敛', '最大跳数 15，坏消息传得慢（慢收敛）', '全网 LSDB 一致，收敛快、无环路', '靠 AS-PATH 属性防 AS 间环路'],
+            ['适用范围', '小型网络（IGP）', '中大型网络，支持分区（IGP）', '自治系统 AS 之间（EGP）']
+          ]
+        }
+      },
+      {
+        id: 'm5',
+        tab: '五、多播、移动IP与路由器',
+        num: '模块五',
+        title: 'IP 多播、移动 IP 与网络层设备（路由器结构）',
+        sub: 'IGMP与多播路由协议、32:1多播MAC映射、移动IP三角路由、路由器控制/数据层与交换结构',
+        accent: '#0891B2',
+        tree: {
+          title: '多播、移动 IP\n与路由器',
+          sub: '特殊路由与核心硬件',
+          children: [
+            {
+              title: '1. IP 多播',
+              tags: ['orig', 'must'],
+              children: [
+                {
+                  title: '两大协议分工',
+                  tags: ['orig'],
+                  brief: '多播路由协议（路由器间） vs IGMP（路由器与本地主机间）',
+                  detail: '• <b>多播路由协议</b>：路由器之间构建多播转发生成树。<br>• <b>IGMP</b>：路由器与本地主机之间管理成员加入/退出（封装在 IP 中）。'
+                },
+                {
+                  title: '概念模型与地址规则（类比 QQ 群）',
+                  tags: ['orig'],
+                  brief: 'D类(224~239)只作目的地址，绝不作源；不发ICMP差错',
+                  detail: '一发多收、主机可加入多个多播组、发消息不必在组内；尽最大努力交付。'
+                },
+                {
+                  title: 'IP 多播 → 以太网多播 MAC 映射',
+                  tags: ['supp', 'must'],
+                  brief: '高25位固定 01-00-5E-0，低23位照搬；32个IP映1个MAC',
+                  detail: '中间丢弃 5 位，故 <code>2^5 = 32</code> 个 IP 多播地址映射到同一个多播 MAC，接收方需在 IP 层软件二次过滤。'
+                }
+              ]
+            },
+            {
+              title: '2. 移动 IP',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '作用与四大核心角色',
+                  tags: ['orig'],
+                  brief: '漫游保持原IP不断网；永久地址/转交地址、归属代理/外地代理'
+                },
+                {
+                  title: '通信过程（三角路由）',
+                  tags: ['orig', 'must', 'supp'],
+                  brief: '注册CoA → 归属代理隧道(IP-in-IP)转发 → 回程直发通信者',
+                  detail: '① 到外地网获转交地址(CoA)并向归属代理注册；② 通信者发给永久地址→抵归属代理；③ 归属代理用<b>隧道技术(IP-in-IP)</b>发往 CoA/外地代理；④ 外地代理拆封交移动节点；<b>回程直接发给通信者</b>（不经归属代理）。'
+                }
+              ]
+            },
+            {
+              title: '3. 网络层设备（路由器结构）',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '控制层（控制平面）',
+                  tags: ['orig'],
+                  brief: '路由选择处理机 + 路由表（软件运行路由协议，较慢）'
+                },
+                {
+                  title: '数据层（数据平面）',
+                  tags: ['orig'],
+                  brief: '转发表 + 输入端口（查表排队）+ 输出端口（排队发送）'
+                },
+                {
+                  title: '核心补充：交换结构与两域隔离',
+                  tags: ['supp', 'must'],
+                  brief: '经存储器/经总线/经纵横交换网；防队头阻塞(HOL)；隔两域',
+                  detail: '• <b>交换结构（Switching Fabric）</b>连接输入与输出端口，3种方式：经存储器、经总线、经纵横交换网。<br>• 输入排队可能发生<b>队头阻塞（HOL）</b>。<br>• 路由器同时<b>隔离冲突域 + 隔离广播域</b>。'
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        id: 'm6',
+        tab: '六、广域网PPP与交换机',
+        num: '模块六',
+        title: '链路层衔接——广域网（PPP协议）与以太网交换机',
+        sub: '完整覆盖图1：广域网点对点与PPP六大分支、以太网交换机特点/自学习/直通与存储转发',
+        accent: '#0D9488',
+        tree: {
+          title: '广域网 PPP\n与交换机',
+          sub: '链路层核心衔接（图1）',
+          children: [
+            {
+              title: '1. 广域网与 PPP 协议',
+              tags: ['orig'],
+              children: [
+                {
+                  title: '广域网三要素 → 引出 PPP',
+                  tags: ['orig'],
+                  brief: '网状拓扑 · 结点交换机(网络层) · 点对点链路 → PPP协议'
+                },
+                {
+                  title: '对等层传数据与子协议（LCP / NCP）',
+                  tags: ['orig', 'must'],
+                  brief: '封装IP成帧；LCP建链路+认证，NCP配网络层(分IP)',
+                  detail: '• <b>LCP</b>：建立、配置、测试、终止数据链路 + 身份认证（PAP/CHAP）。<br>• <b>NCP</b>：配置网络层参数（如 IPCP 动态分配 IP）。'
+                },
+                {
+                  title: 'PPP 帧与透明传输',
+                  tags: ['orig', 'must', 'supp'],
+                  brief: '7E-FF-03-协议2B-信息≤1500B-FCS2B-7E；字节/零比特填充',
+                  detail: '• <b>异步链路（字节填充）</b>：<code>7E → 7D 5E</code>，<code>7D → 7D 5D</code>。<br>• <b>同步链路（零比特填充）</b>：每 5 个连续 <code>1</code> 后插入 1 个 <code>0</code>。'
+                },
+                {
+                  title: '工作原理（6态）与特点',
+                  tags: ['orig', 'warn', 'supp'],
+                  brief: '静止→建立→鉴别→网络层→打开→终止；不可靠、全双工',
+                  detail: '⚠️ <b>高频易错</b>：PPP <b>不可靠</b>（无序号、无确认、不重传、无流量控制），只做 CRC 检错错则直接丢弃；只支持<b>点对点全双工</b>，支持多种网络层协议。'
+                }
+              ]
+            },
+            {
+              title: '2. 以太网交换机',
+              tags: ['orig', 'must'],
+              children: [
+                {
+                  title: '特点（链路层多接口网桥）',
+                  tags: ['orig', 'must', 'supp'],
+                  brief: '隔离冲突域、不隔广播域、即插即用、全双工独享带宽'
+                },
+                {
+                  title: '自学习（交换表 + 数据传递）',
+                  tags: ['orig', 'must'],
+                  brief: '表项<MAC,接口,有效时间>；查源写入，查目的转发/泛洪/丢弃',
+                  detail: '• <b>查源写入</b>：记录源 MAC 与入接口，设老化时间防拓扑变更。<br>• <b>查目的转发</b>：表中有且异口→<b>单播转发</b>；表中有且同口→<b>直接丢弃</b>；表中无或广播 MAC→除入接口外<b>泛洪广播</b>。'
+                },
+                {
+                  title: '两种交换方式：直通 vs 存储转发',
+                  tags: ['orig'],
+                  brief: '直通查前6B快但不检错；存储转发收完CRC检错且支持变速',
+                  detail: '• <b>直通交换</b>：仅查前 6B 目的 MAC 即转发，时延小，但会转发坏帧、不支持不同速率端口。<br>• <b>存储转发</b>：收完整个帧做 CRC 检错再转发，滤除坏帧、支持不同速率端口，时延较大（主流）。'
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. DOM 树递归渲染器 + 动态 SVG 贝塞尔连线引擎
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+    let activeMod = 'all';
+    let allExpanded = false;
+    let nodeCounter = 0;
+
+    function tagHtml(t) {
+      if (t === 'orig') return '<span class="tag tag-orig">原图</span>';
+      if (t === 'must') return '<span class="tag tag-must">★ 必考</span>';
+      if (t === 'warn') return '<span class="tag tag-warn">⚠ 易错/纠偏</span>';
+      if (t === 'supp') return '<span class="tag tag-supp">＋ 补充</span>';
+      return '';
+    }
+
+    function renderTreeNode(node, depth, modId) {
+      const nid = `nd-${modId}-${++nodeCounter}`;
+      const tags = node.tags || [];
+      const isSuppOnly = tags.includes('supp') && !tags.includes('orig');
+      const isMust = tags.includes('must');
+      const isWarn = tags.includes('warn');
+      const hasDetail = !!node.detail;
+
+      const nodeClasses = [
+        't-node',
+        `depth-${depth}`,
+        hasDetail ? 'clickable' : '',
+        isSuppOnly ? 'is-supp' : '',
+        isMust ? 'is-must' : '',
+        isWarn ? 'is-warn' : ''
+      ].filter(Boolean).join(' ');
+
+      const branchClasses = ['t-branch', isSuppOnly ? 'branch-supp' : ''].filter(Boolean).join(' ');
+
+      let childrenHtml = '';
+      if (node.children && node.children.length) {
+        childrenHtml = `<div class="t-children">${node.children.map(c => renderTreeNode(c, depth + 1, modId)).join('')}</div>`;
+      }
+
+      const titleText = node.title.replace(/\n/g, '<br>');
+      return `
+        <div class="${branchClasses}" data-depth="${depth}" data-node-id="${nid}">
+          <div id="${nid}" class="${nodeClasses}" data-search="${(node.title + ' ' + (node.brief || '') + ' ' + (node.detail || '')).replace(/<[^>]+>/g, '').toLowerCase()}">
+            <div class="n-head">
+              <div class="n-title">
+                <span>${titleText}</span>
+                ${tags.map(tagHtml).join('')}
+              </div>
+              ${hasDetail ? '<span class="n-toggle">详情 ▾</span>' : ''}
+            </div>
+            ${node.sub ? `<div class="n-sub">${node.sub}</div>` : ''}
+            ${node.brief ? `<div class="n-brief">${node.brief}</div>` : ''}
+            ${hasDetail ? `<div class="n-detail">${node.detail}</div>` : ''}
+          </div>
+          ${childrenHtml}
+        </div>
+      `;
+    }
+
+    function renderAllModules() {
+      // 1. 顶部模块 Tab
+      const tabsHtml = `<button class="mod-tab active" data-mod="all">📚 全部模块全景</button>` +
+        MODULES.map(m => `<button class="mod-tab" data-mod="${m.id}">${m.tab}</button>`).join('');
+      $('moduleTabs').innerHTML = tabsHtml;
+
+      $('moduleTabs').querySelectorAll('.mod-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeMod = btn.dataset.mod;
+          $('moduleTabs').querySelectorAll('.mod-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('.module-card').forEach(card => {
+            card.classList.toggle('hidden-mod', activeMod !== 'all' && card.dataset.mod !== activeMod);
+          });
+          requestAnimationFrame(redrawAllSvgs);
+        });
+      });
+
+      // 2. 渲染 6 个模块卡片
+      $('mainContainer').innerHTML = MODULES.map(m => `
+        <section class="module-card" data-mod="${m.id}" id="sec-${m.id}">
+          <div class="module-header">
+            <div class="module-title">
+              <span class="mod-num" style="background:${m.accent};">${m.num}</span>
+              <div>
+                <h2>${m.title}</h2>
+                <div class="module-sub">${m.sub}</div>
+              </div>
+            </div>
+          </div>
+          <div class="tree-scroll">
+            <div class="tree-stage" id="stage-${m.id}" data-accent="${m.accent}">
+              <svg class="tree-svg" id="svg-${m.id}"></svg>
+              ${renderTreeNode(m.tree, 0, m.id)}
+            </div>
+          </div>
+          ${m.table ? `
+            <div class="table-section">
+              <div class="table-title">${m.table.title}</div>
+              <div class="table-wrap">
+                <table class="ref-table">
+                  <thead><tr>${m.table.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+                  <tbody>${m.table.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+                </table>
+              </div>
+            </div>` : ''}
+        </section>
+      `).join('');
+
+      // 3. 绑定单节点点击展开/收起
+      document.querySelectorAll('.t-node.clickable').forEach(node => {
+        node.addEventListener('click', () => {
+          const exp = node.classList.toggle('expanded');
+          const tog = node.querySelector('.n-toggle');
+          if (tog) tog.textContent = exp ? '收起 ▴' : '详情 ▾';
+          requestAnimationFrame(redrawAllSvgs);
+        });
+      });
+
+      // 4. ResizeObserver 监听每个树形舞台尺寸变化，实时重绘连线
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => requestAnimationFrame(redrawAllSvgs));
+        MODULES.forEach(m => {
+          const st = $(`stage-${m.id}`);
+          if (st) ro.observe(st);
+        });
+      }
+    }
+
+    // 绘制单个模块的平滑 SVG 贝塞尔连线
+    function drawModuleSvg(modId) {
+      const stage = $(`stage-${modId}`);
+      const svg = $(`svg-${modId}`);
+      const card = $(`sec-${modId}`);
+      if (!stage || !svg || !card || card.classList.contains('hidden-mod')) return;
+
+      const sr = stage.getBoundingClientRect();
+      if (sr.width === 0 || sr.height === 0) return;
+
+      const accent = stage.dataset.accent || '#2563EB';
+      let paths = '';
+
+      stage.querySelectorAll('.t-branch').forEach(branch => {
+        const parentNode = branch.firstElementChild;
+        const childrenWrap = branch.querySelector(':scope > .t-children');
+        if (!parentNode || !childrenWrap) return;
+
+        const pr = parentNode.getBoundingClientRect();
+        if (pr.width === 0) return;
+        const x1 = pr.right - sr.left;
+        const y1 = pr.top + pr.height / 2 - sr.top;
+        const depth = Number(branch.dataset.depth || 0);
+
+        childrenWrap.querySelectorAll(':scope > .t-branch').forEach(cBranch => {
+          if (getComputedStyle(cBranch).display === 'none') return;
+          const childNode = cBranch.firstElementChild;
+          if (!childNode) return;
+          const cr = childNode.getBoundingClientRect();
+          if (cr.width === 0) return;
+
+          const x2 = cr.left - sr.left;
+          const y2 = cr.top + cr.height / 2 - sr.top;
+          const mx = x1 + (x2 - x1) * 0.52;
+          const isSupp = childNode.classList.contains('is-supp');
+          const stroke = depth === 0 ? accent : (isSupp ? '#818CF8' : '#94A3B8');
+          const sw = depth === 0 ? 2.2 : 1.5;
+
+          paths += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${mx.toFixed(1)} ${y1.toFixed(1)}, ${mx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${isSupp ? 'stroke-dasharray="4,3"' : ''} opacity="0.82"/>`;
+          paths += `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="2.8" fill="${stroke}"/>`;
+        });
+      });
+
+      svg.innerHTML = paths;
+    }
+
+    function redrawAllSvgs() {
+      MODULES.forEach(m => drawModuleSvg(m.id));
+    }
+
+    // =========================================================================
+    // 3. 顶部交互工具：展开/收起、聚焦必考、隐藏补充、实时搜索、回到顶部
+    // =========================================================================
+    $('btnExpandAll').addEventListener('click', () => {
+      allExpanded = !allExpanded;
+      $('btnExpandAll').classList.toggle('act-blue', allExpanded);
+      $('btnExpandAll').textContent = allExpanded ? '🗂️ 精简骨架' : '📖 详细展开';
+      document.querySelectorAll('.t-node.clickable').forEach(n => {
+        n.classList.toggle('expanded', allExpanded);
+        const tog = n.querySelector('.n-toggle');
+        if (tog) tog.textContent = allExpanded ? '收起 ▴' : '详情 ▾';
+      });
+      requestAnimationFrame(redrawAllSvgs);
+    });
+
+    $('btnFocus').addEventListener('click', () => {
+      const on = document.body.classList.toggle('focus-mode');
+      $('btnFocus').classList.toggle('act-focus', on);
+    });
+
+    $('btnToggleSupp').addEventListener('click', () => {
+      const hide = document.body.classList.toggle('hide-supp');
+      $('btnToggleSupp').classList.toggle('act-supp', hide);
+      $('btnToggleSupp').textContent = hide ? '🧩 显示补充考点' : '🧩 隐藏补充考点';
+      requestAnimationFrame(redrawAllSvgs);
+    });
+
+    // 实时关键词搜索
+    function handleSearch() {
+      const q = $('searchInput').value.trim().toLowerCase();
+      $('searchClear').classList.toggle('show', q.length > 0);
+      let firstHit = null;
+
+      document.querySelectorAll('.t-node').forEach(node => {
+        node.classList.remove('search-hit');
+        if (!q) return;
+        const hay = node.dataset.search || '';
+        if (hay.includes(q)) {
+          node.classList.add('search-hit');
+          if (node.classList.contains('clickable')) {
+            node.classList.add('expanded');
+            const tog = node.querySelector('.n-toggle');
+            if (tog) tog.textContent = '收起 ▴';
+          }
+          if (!firstHit) firstHit = node;
+        }
+      });
+
+      if (q && activeMod !== 'all') {
+        // 搜索时自动切回全部模块，确保跨模块命中可见
+        activeMod = 'all';
+        $('moduleTabs').querySelectorAll('.mod-tab').forEach(b => b.classList.toggle('active', b.dataset.mod === 'all'));
+        document.querySelectorAll('.module-card').forEach(c => c.classList.remove('hidden-mod'));
+      }
+
+      requestAnimationFrame(() => {
+        redrawAllSvgs();
+        if (firstHit) firstHit.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      });
+    }
+
+    $('searchInput').addEventListener('input', handleSearch);
+    $('searchClear').addEventListener('click', () => {
+      $('searchInput').value = '';
+      handleSearch();
+    });
+
+    // 回到顶部按钮
+    window.addEventListener('scroll', () => {
+      $('btnTop').classList.toggle('show', window.scrollY > 360);
+    });
+    $('btnTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    window.addEventListener('resize', () => requestAnimationFrame(redrawAllSvgs));
+
+    // 初始化启动
+    window.onload = () => {
+      renderAllModules();
+      requestAnimationFrame(redrawAllSvgs);
+    };
+  </script>
+</body>
+</html>

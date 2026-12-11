@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>计算机网络：三大核心路由算法可视化教学动画（RIP / OSPF / BGP）</title>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+
+      --rip: #2563eb;
+      --rip-bg: #eff6ff;
+      --rip-bd: #bfdbfe;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-bd: #fde68a;
+
+      --ospf: #059669;
+      --ospf-bg: #ecfdf5;
+      --ospf-bd: #a7f3d0;
+      --cyan: #0891b2;
+
+      --bgp: #4f46e5;
+      --bgp-bg: #eef2ff;
+      --bgp-bd: #c7d2fe;
+      --purple: #9333ea;
+
+      --danger: #e11d48;
+      --danger-bg: #fff1f2;
+      --danger-bd: #fecdd3;
+
+      --radius-lg: 16px;
+      --radius-md: 11px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.55;
+      padding-bottom: 110px; /* 防止底部悬浮控制栏遮挡 */
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* ==================== 顶部导航栏 ==================== */
+    header {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 11px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .brand h1 { font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p  { font-size: 11.5px; color: var(--text-muted); }
+
+    .algo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .algo-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .algo-tab:hover { color: var(--text-main); background: rgba(255,255,255,0.65); }
+    .algo-tab.act-rip  { background: var(--rip); color: #fff; box-shadow: 0 2px 8px rgba(37,99,235,0.28); }
+    .algo-tab.act-ospf { background: var(--ospf); color: #fff; box-shadow: 0 2px 8px rgba(5,150,105,0.28); }
+    .algo-tab.act-bgp  { background: var(--bgp); color: #fff; box-shadow: 0 2px 8px rgba(79,70,229,0.28); }
+
+    .btn-compare {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--bgp-bd);
+      background: var(--bgp-bg);
+      color: var(--bgp);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .btn-compare:hover { background: #e0e7ff; transform: translateY(-1px); }
+
+    /* ==================== 案例切换条 ==================== */
+    .case-bar {
+      background: #edf2f8;
+      border-bottom: 1px solid var(--border);
+    }
+    .case-bar-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 9px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+    }
+    .case-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .case-btn:hover { border-color: var(--rip); background: #f8fafc; }
+    .case-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: var(--shadow-sm);
+    }
+    .c-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+    }
+    .c-badge.norm { background: #dbeafe; color: #1d4ed8; }
+    .c-badge.spec { background: #ffe4e6; color: #be123c; }
+    .case-btn.active .c-badge.norm { background: #3b82f6; color: #fff; }
+    .case-btn.active .c-badge.spec { background: #f43f5e; color: #fff; }
+
+    /* ==================== 主体响应式双栏 ==================== */
+    main {
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 20px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(350px, 1fr);
+      gap: 18px;
+      align-items: start;
+      flex: 1;
+    }
+    @media (max-width: 1060px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* 左侧 SVG 拓扑舞台卡片 */
+    .canvas-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .canvas-top {
+      padding: 10px 16px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .principle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--rip-bg);
+      color: var(--rip);
+      border: 1px solid var(--rip-bd);
+    }
+    .principle-pill.ospf { background: var(--ospf-bg); color: var(--ospf); border-color: var(--ospf-bd); }
+    .principle-pill.bgp  { background: var(--bgp-bg); color: var(--bgp); border-color: var(--bgp-bd); }
+
+    .btn-replay {
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-replay:hover { border-color: var(--rip); color: var(--rip); background: var(--rip-bg); }
+
+    .svg-stage {
+      width: 100%;
+      background-color: #ffffff;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      position: relative;
+      user-select: none;
+    }
+    #topoSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .canvas-legend {
+      padding: 9px 16px;
+      background: var(--bg-soft);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 11.5px;
+      color: var(--text-sub);
+    }
+    .lg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .lg-dot  { width: 11px; height: 11px; border-radius: 50%; border: 2px solid transparent; display: inline-block; }
+    .lg-line { width: 18px; height: 3.5px; border-radius: 2px; display: inline-block; }
+
+    /* ==================== 右侧教学解说与数据结构监控区 ==================== */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 15px 17px;
+    }
+    .step-card {
+      border-left: 4px solid var(--rip);
+    }
+    .step-card.ospf { border-left-color: var(--ospf); }
+    .step-card.bgp  { border-left-color: var(--bgp); }
+    .step-card.danger { border-left-color: var(--danger); }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .panel-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .phase-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--rip-bg);
+      color: var(--rip);
+    }
+    .phase-tag.ospf   { background: var(--ospf-bg); color: var(--ospf); }
+    .phase-tag.bgp    { background: var(--bgp-bg); color: var(--bgp); }
+    .phase-tag.warn   { background: var(--amber-bg); color: var(--amber); }
+    .phase-tag.danger { background: var(--danger-bg); color: var(--danger); }
+
+    .step-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      line-height: 1.38;
+    }
+    .step-desc {
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.65;
+    }
+    .step-desc code {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .formula-box {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12.2px;
+      line-height: 1.6;
+    }
+    .formula-box .f-hl { color: #34d399; font-weight: 800; }
+    .formula-box .f-warn { color: #fbbf24; font-weight: 800; }
+    .formula-box .f-err { color: #fb7185; font-weight: 800; }
+
+    .tip-strip {
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-bd);
+      color: #92400e;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .tip-strip.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-bd);
+      color: #9f1239;
+    }
+
+    /* 数据结构表格通用样式 */
+    .ds-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ds-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.8px;
+      text-align: center;
+      margin-bottom: 10px;
+      background: #ffffff;
+    }
+    .ds-table:last-child { margin-bottom: 0; }
+    .ds-table th, .ds-table td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+    }
+    .ds-table th {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 800;
+    }
+    .cell-add  { background: #ecfdf5 !important; color: #065f46; font-weight: 800; }
+    .cell-upd  { background: #eff6ff !important; color: #1d4ed8; font-weight: 800; }
+    .cell-warn { background: #fffbeb !important; color: #b45309; font-weight: 800; }
+    .cell-err  { background: #fff1f2 !important; color: #be123c; font-weight: 800; }
+    .cell-dim  { color: #94a3b8; }
+    .cell-pick { background: #fef3c7 !important; color: #92400e; font-weight: 800; outline: 2px solid #f59e0b; outline-offset: -2px; }
+    .old-val   { text-decoration: line-through; color: #e11d48; margin-right: 4px; font-weight: 600; }
+
+    .progress-bar-bg {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #059669, #0891b2);
+      transition: width 0.35s ease;
+    }
+
+    .bgp-pkt-card {
+      background: var(--bgp-bg);
+      border: 1.5px solid var(--bgp-bd);
+      border-radius: 11px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .bgp-pkt-card.blocked {
+      background: var(--danger-bg);
+      border-color: var(--danger-bd);
+    }
+    .as-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: #4f46e5;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      margin-right: 3px;
+    }
+    .as-pill.err { background: #e11d48; }
+
+    /* ==================== 悬浮可拖拽控制胶囊栏 ==================== */
+    .floating-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.91);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+      border-radius: 999px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #f8fafc;
+      user-select: none;
+      max-width: calc(100vw - 20px);
+    }
+    .floating-dock.collapsed .dock-extra { display: none; }
+    .drag-handle {
+      cursor: grab;
+      padding: 5px 4px;
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      touch-action: none;
+    }
+    .drag-handle:active { cursor: grabbing; color: #f8fafc; }
+
+    .dock-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.88);
+      color: #f1f5f9;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .dock-btn:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.96);
+      border-color: rgba(148, 163, 184, 0.55);
+      transform: translateY(-1px);
+    }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-main {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      border-color: rgba(129, 140, 248, 0.65);
+      color: #fff;
+      padding: 8px 17px;
+      min-width: 94px;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+    }
+    .dock-btn.next-hi {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #ffffff;
+    }
+    .dock-btn.next-hi:hover:not(:disabled) { background: #e0e7ff; color: #1e1b4b; }
+    .dock-btn.icon-sm { padding: 7px 9px; font-size: 12px; color: #cbd5e1; }
+
+    .dock-prog {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 4px;
+    }
+    .dock-step { font-size: 12px; font-weight: 800; color: #e2e8f0; min-width: 58px; text-align: center; }
+    .dock-slider { width: 110px; accent-color: #6366f1; cursor: pointer; }
+    @media (max-width: 820px) {
+      .dock-slider { width: 65px; }
+      .floating-dock { border-radius: 18px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; }
+    }
+
+    /* ==================== 全景对比模态框 ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 1020px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+      border: 1px solid var(--border);
+    }
+    .modal-head {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      z-index: 2;
+    }
+    .modal-body { padding: 16px 22px 22px; overflow-x: auto; }
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .cmp-table th, .cmp-table td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .cmp-table th { background: #f1f5f9; font-weight: 800; color: #0f172a; }
+    .cmp-table td:first-child { font-weight: 800; background: #f8fafc; color: #1e293b; white-space: nowrap; }
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+      color: #475569;
+    }
+    .close-btn:hover { background: #e2e8f0; color: #0f172a; }
+
+    /* SVG 脉冲动画 */
+    @keyframes svgPulse {
+      0%, 100% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.35; }
+    }
+    .edge-pulse { animation: svgPulse 1.1s infinite ease-in-out; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部导航栏 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/>
+            <path d="M7.5 11 16.5 6M7.5 13 16.5 18"/>
+          </svg>
+        </div>
+        <div>
+          <h1>三大核心路由算法可视化动画</h1>
+          <p>原理推演 · 普通案例 · 高频特例 · 考点速记（RIP / OSPF &amp; Dijkstra / BGP-4）</p>
+        </div>
+      </div>
+
+      <nav id="algoTabs" class="algo-tabs" aria-label="路由算法切换"></nav>
+
+      <button id="btnOpenCompare" class="btn-compare">📊 三大算法全景对比表</button>
+    </div>
+  </header>
+
+  <!-- ==================== 案例切换条 ==================== -->
+  <section class="case-bar">
+    <div id="caseBar" class="case-bar-inner"></div>
+  </section>
+
+  <!-- ==================== 主体工作区 ==================== -->
+  <main>
+    <!-- 左侧 SVG 动态拓扑画布 -->
+    <div class="canvas-card">
+      <div class="canvas-top">
+        <span id="principlePill" class="principle-pill">Bellman-Ford 距离向量</span>
+        <button id="btnReplay" class="btn-replay" title="重新播放本步骤的数据包飞行动画">↻ 重播本步包动画</button>
+      </div>
+      <div class="svg-stage">
+        <svg id="topoSvg" viewBox="0 0 760 440" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563eb"/>
+            </marker>
+            <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#059669"/>
+            </marker>
+            <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#e11d48"/>
+            </marker>
+            <marker id="arr-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#4f46e5"/>
+            </marker>
+          </defs>
+          <g id="layerZones"></g>
+          <g id="layerEdges"></g>
+          <g id="layerNodes"></g>
+          <g id="layerBubbles"></g>
+          <g id="layerPackets"></g>
+        </svg>
+      </div>
+      <div id="canvasLegend" class="canvas-legend"></div>
+    </div>
+
+    <!-- 右侧教学解说与数据结构实时监控区 -->
+    <div class="side-col">
+      <!-- 1. 当前步骤详细解说卡 -->
+      <div id="stepCard" class="panel-card step-card">
+        <div class="panel-head">
+          <span class="panel-kicker">📖 当前步骤详尽解说</span>
+          <span id="phaseTag" class="phase-tag">阶段</span>
+        </div>
+        <h2 id="stepTitle" class="step-title"></h2>
+        <div id="stepDesc" class="step-desc"></div>
+        <div id="formulaBox" class="formula-box mono"></div>
+        <div id="tipStrip" class="tip-strip"></div>
+      </div>
+
+      <!-- 2. 动态数据结构监控面板 -->
+      <div class="panel-card">
+        <div class="panel-head">
+          <span class="panel-kicker">🟢 实时数据结构与路由表监控</span>
+          <span id="dsSubTag" class="mono" style="font-size:11px;color:#64748b;font-weight:700;"></span>
+        </div>
+        <div id="dsPanel"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 悬浮可拖拽控制胶囊栏 ==================== -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住拖动到屏幕任意位置">⋮⋮</div>
+    <button id="btnReset" class="dock-btn dock-extra" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn dock-extra" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-main" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-prog dock-extra">
+      <span id="dockStep" class="dock-step mono">步骤 1/1</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="0" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-extra mono" title="切换播放倍速">1.0x</button>
+    <button id="btnCenter" class="dock-btn icon-sm dock-extra" title="悬浮栏居中复位">⌖</button>
+    <button id="btnCollapse" class="dock-btn icon-sm" title="折叠/展开控制栏">▾</button>
+  </div>
+
+  <!-- ==================== 三大算法全景对比模态框 ==================== -->
+  <div id="compareModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="font-size:16.5px;font-weight:800;color:#0f172a;">📊 三大核心路由算法全景对比表（408 必背）</h3>
+        <button id="btnCloseCompare" class="close-btn" title="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th style="color:#2563eb;">RIP（距离向量 DV）</th>
+              <th style="color:#059669;">OSPF（链路状态 LS）</th>
+              <th style="color:#4f46e5;">BGP-4（路径向量 PV）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1. 协议类型</td><td>内部网关协议 (IGP)</td><td>内部网关协议 (IGP)</td><td>外部网关协议 (EGP)</td></tr>
+            <tr><td>2. 层次与封装</td><td>应用层 · 封装在 <b>UDP (端口 520)</b></td><td>网络层 · 直接封装在 <b>IP (协议号 89)</b></td><td>应用层 · 封装在 <b>TCP (端口 179)</b></td></tr>
+            <tr><td>3. 核心算法</td><td>Bellman-Ford 距离向量算法</td><td>Dijkstra 最短路径算法</td><td>路径向量 + 商业策略路由选择</td></tr>
+            <tr><td>4. 交换对象</td><td>仅与直接相邻路由器交换</td><td>向本区域所有路由器（可靠洪泛法）</td><td>BGP 发言人（边界路由器 eBGP/iBGP）</td></tr>
+            <tr><td>5. 交换内容</td><td>本路由器的<b>完整路由表</b></td><td>本路由器直连的<b>链路状态 LSA</b></td><td>可达前缀 CIDR + <b>AS-PATH</b> + <b>NEXT-HOP</b></td></tr>
+            <tr><td>6. 交换时机</td><td>周期性（每 <b>30 秒</b>）交换</td><td>仅当<b>链路状态发生变化</b>时触发</td><td>首次全量，之后仅变化时<b>增量更新</b></td></tr>
+            <tr><td>7. 度量与上限</td><td>跳数，最大 <b>15</b>，<b>16</b> 表示不可达</td><td>代价 Cost（与带宽成反比，恒为正）</td><td>商业策略优先 (Local-Pref) → 最短 AS-PATH</td></tr>
+            <tr><td>8. 环路与收敛</td><td>坏消息传得慢，易现无穷计数环路</td><td>全网 LSDB 一致，<b>收敛快、无环路</b></td><td>靠 <b>AS-PATH</b> 包含自身即丢弃，天然防环</td></tr>
+            <tr>
+              <td>9. 408 秒记口诀</td>
+              <td colspan="3" style="background:#fffbeb;color:#92400e;font-weight:800;">
+                💡 “RIP 传表找邻居，16 不可达坏消息慢；OSPF 洪泛建地图，分区 Area 0 迪杰算；BGP 跨 AS 走 TCP，策略优先防环看路径！”
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 算法与案例元数据
+    // =========================================================================
+    const ALGOS = [
+      { id: 'rip',  name: '① 距离向量 (DV / RIP)',          pill: 'Bellman-Ford · UDP 520 · 跳数上限 15 (16不可达)' },
+      { id: 'ospf', name: '② 链路状态 (LS / OSPF & Dijkstra)', pill: '可靠洪泛建 LSDB + Dijkstra 最短路径树 · IP 协议号 89' },
+      { id: 'bgp',  name: '③ 路径向量 (PV / BGP-4)',        pill: 'AS 间策略路由 · TCP 179 · AS-PATH 天然防环' }
+    ];
+
+    const CASES = {
+      rip: [
+        { id: 'normal', type: 'norm', label: 'RIP 路由表更新“三步法”全景拆解（全 4 种分支）' },
+        { id: 'loop',   type: 'spec', label: '好消息传得快，坏消息传得慢（无穷计数与路由环路）' }
+      ],
+      ospf: [
+        { id: 'dijkstra', type: 'norm', label: 'LSA 全网洪泛 + Dijkstra 逐步松弛建树' },
+        { id: 'area',     type: 'spec', label: 'OSPF 层次化分区（Area 0 骨干区 + ABR 隔离）' },
+        { id: 'neg',      type: 'spec', label: 'Dijkstra 算法的“负权边失效”经典反例' }
+      ],
+      bgp: [
+        { id: 'normal', type: 'norm', label: 'eBGP / iBGP 跨 AS 路由通告与优选决策' },
+        { id: 'policy', type: 'spec', label: 'AS-PATH 天然防环 + “拒绝免费中转”商业策略' }
+      ]
+    };
+
+    const LEGENDS = {
+      rip: [
+        { type: 'dot', bg: '#eff6ff', bd: '#2563eb', txt: '活跃路由器' },
+        { type: 'dot', bg: '#fffbeb', bd: '#d97706', txt: '发送方 / 预处理' },
+        { type: 'dot', bg: '#fff1f2', bd: '#e11d48', txt: '断链 / 环路告警' },
+        { type: 'line', bg: '#2563eb', txt: 'RIP Response 报文' }
+      ],
+      ospf: [
+        { type: 'dot', bg: '#ecfdf5', bd: '#059669', txt: '已确定集合 S' },
+        { type: 'dot', bg: '#fffbeb', bd: '#d97706', txt: '当前选中最小 D(v)' },
+        { type: 'dot', bg: '#ffffff', bd: '#64748b', txt: '未确定集合 U' },
+        { type: 'line', bg: '#059669', txt: '最短路径树 (SPT) 边' }
+      ],
+      bgp: [
+        { type: 'dot', bg: '#eef2ff', bd: '#4f46e5', txt: 'eBGP 边界发言人' },
+        { type: 'dot', bg: '#f5f3ff', bd: '#9333ea', txt: 'iBGP 内部路由器' },
+        { type: 'line', bg: '#4f46e5', txt: 'eBGP 跨 AS 通告' },
+        { type: 'line', bg: '#e11d48', txt: '防环拦截 / 策略拦截' }
+      ]
+    };
+
+    // =========================================================================
+    // 2. 确定性步骤帧生成器 (All 7 Cases)
+    // =========================================================================
+    function buildScenario(algoId, caseId) {
+      if (algoId === 'rip')  return caseId === 'normal' ? buildRipNormal() : buildRipLoop();
+      if (algoId === 'ospf') return caseId === 'dijkstra' ? buildOspfDijkstra() : (caseId === 'area' ? buildOspfArea() : buildOspfNeg());
+      return caseId === 'normal' ? buildBgpNormal() : buildBgpPolicy();
+    }
+
+    // ---------- 2.1 RIP 普通案例：三步法全 4 种分支 ----------
+    function buildRipNormal() {
+      const nodes = [
+        { id: 'N1', x: 80,  y: 120, kind: 'net', label: 'N1' },
+        { id: 'R1', x: 215, y: 200, kind: 'r',   label: 'R1' },
+        { id: 'N2', x: 355, y: 110, kind: 'net', label: 'N2' },
+        { id: 'R2', x: 470, y: 200, kind: 'r',   label: 'R2' },
+        { id: 'R3', x: 215, y: 345, kind: 'r',   label: 'R3' },
+        { id: 'R4', x: 470, y: 345, kind: 'r',   label: 'R4' },
+        { id: 'N5', x: 645, y: 200, kind: 'net', label: 'N5' },
+        { id: 'N3', x: 645, y: 345, kind: 'net', label: 'N3/N4' }
+      ];
+      const edges = [
+        { id: 'e1', u: 'N1', v: 'R1' }, { id: 'e2', u: 'R1', v: 'N2' }, { id: 'e3', u: 'N2', v: 'R2' },
+        { id: 'e4', u: 'R1', v: 'R2', w: '直连' }, { id: 'e5', u: 'R1', v: 'R3' }, { id: 'e6', u: 'R3', v: 'R4' },
+        { id: 'e7', u: 'R2', v: 'R4' }, { id: 'e8', u: 'R2', v: 'N5' }, { id: 'e9', u: 'R4', v: 'N3' }
+      ];
+      const r2Raw = [
+        { net: 'N1', hop: 2 }, { net: 'N2', hop: 1 }, { net: 'N3', hop: 2 }, { net: 'N4', hop: 4 }, { net: 'N5', hop: 1 }
+      ];
+      const r2Pre = [
+        { net: 'N1', hop: 3, nh: 'R2' }, { net: 'N2', hop: 2, nh: 'R2' }, { net: 'N3', hop: 3, nh: 'R2' },
+        { net: 'N4', hop: 5, nh: 'R2' }, { net: 'N5', hop: 2, nh: 'R2' }
+      ];
+      const r1Init = [
+        { net: 'N1', hop: '1', nh: '直连' }, { net: 'N2', hop: '1', nh: '直连' },
+        { net: 'N3', hop: '4', nh: 'R3' },   { net: 'N4', hop: '3', nh: 'R2' }
+      ];
+
+      return {
+        nodes, edges,
+        frames: [
+          {
+            phase: '1. 初始状态', phaseType: '',
+            title: 'R1 初始路由表与邻居 R2 待发送的 RIP 报文',
+            desc: 'RIP 采用 <b>Bellman-Ford</b> 距离向量思想，直连网络跳数记为 <code>1</code>（部分考题约定为 0，更新逻辑完全一致）。右侧展示 <code>R1</code> 当前路由表，以及邻居 <code>R2</code> 准备发来的完整距离向量。',
+            formula: 'D_x(y) = min_v { c(x, v) + D_v(y) }  （RIP 中每跳 c = 1）',
+            tip: '🎯 考点：RIP 是应用层协议，基于 UDP 520 端口，仅与直接相邻路由器每 30 秒交换完整路由表。',
+            nodeSt: { R1: 'active', R2: 'warn' }, edgeSt: {},
+            ds: { type: 'rip', r1: r1Init, r2: r2Raw, r2Mode: 'raw' }
+          },
+          {
+            phase: '2. 报文传输', phaseType: '',
+            title: '邻居 R2 向 R1 发送 RIP Response 报文',
+            desc: '<code>R2</code> 的 30 秒周期定时器到期，将自己的完整路由表打包为 <code>RIP Response</code> 报文，经直连链路发往 <code>R1</code>。',
+            formula: 'R2 ──[RIP Response: N1:2, N2:1, N3:2, N4:4, N5:1]──▶ R1',
+            tip: '🎯 提示：点击画布右上角「↻ 重播本步包动画」可随时重看发光数据包飞行轨迹。',
+            nodeSt: { R1: 'active', R2: 'warn' }, edgeSt: { e4: 'active' },
+            packets: [{ from: 'R2', to: 'R1', text: 'RIP Resp', color: '#2563eb' }],
+            ds: { type: 'rip', r1: r1Init, r2: r2Raw, r2Mode: 'raw' }
+          },
+          {
+            phase: '3. 报文预处理', phaseType: 'warn',
+            title: '关键步骤 1：对 R2 报文统一执行「跳数 +1，下一跳改 R2」',
+            desc: '<code>R1</code> 收到 <code>R2</code> 的报文后，不急着比对，而是先对每一项做统一预处理：<br>① <b>所有距离（跳数）+ 1</b>（因为从 R1 到 R2 要多走 1 跳）；<br>② <b>所有下一跳统一改写为 <code>R2</code></b>。',
+            formula: '预处理：<span class="f-warn">hop = hop + 1</span>，且 <span class="f-warn">NextHop = R2</span>（若超过16则封顶16）',
+            tip: '🎯 408 答题第一铁律：任何 RIP 路由表更新计算题，第一步务必先写出“+1 改下一跳”后的中间表！',
+            nodeSt: { R1: 'warn' }, edgeSt: { e4: 'active' },
+            bubbles: [{ node: 'R1', text: '预处理: 全员跳数+1, 下一跳=R2', color: '#d97706' }],
+            ds: { type: 'rip', r1: r1Init, r2: r2Pre, r2Mode: 'pre' }
+          },
+          {
+            phase: '4. 分支① 新网络', phaseType: 'ospf',
+            title: '逐项比对 — 分支①：原表无 N5，直接添加新表项！',
+            desc: '考察中间表中的 <code>(N5, 2, R2)</code>：查 <code>R1</code> 原表发现<b>没有目的网络 N5</b>，说明发现了新大陆，直接将其写入 <code>R1</code> 路由表！',
+            formula: '比对 N5：原表无 N5 ⇒ <span class="f-hl">直接添加 (N5, 2, R2)</span>',
+            tip: '🎯 规则 1：原路由表中没有的目的网络，直接添加。',
+            nodeSt: { R1: 'active', N5: 'done' }, edgeSt: { e4: 'active', e8: 'done' },
+            bubbles: [{ node: 'R1', text: '新增 N5: 2跳/R2', color: '#059669' }],
+            ds: {
+              type: 'rip', r2: r2Pre, r2Mode: 'pre', r2Hl: 4,
+              r1: [...r1Init, { net: 'N5', hop: '2', nh: 'R2', st: 'add' }]
+            }
+          },
+          {
+            phase: '5. 分支② 更近替换', phaseType: '',
+            title: '逐项比对 — 分支②：下一跳不同但距离更短，择优替换 N3！',
+            desc: '考察 <code>(N3, 3, R2)</code>：查 <code>R1</code> 原表有 <code>(N3, 4, R3)</code>。两者下一跳不同（<code>R2 ≠ R3</code>），但新距离 <code>3 &lt; 4</code> 更短，因此<b>替换为更优路径</b>！',
+            formula: '比对 N3：原(4, R3) vs 新(3, R2) ⇒ 3 &lt; 4 ⇒ <span class="f-hl">替换为 (N3, 3, R2)</span>',
+            tip: '🎯 规则 2：下一跳不同，若新距离更小，则用新项目替换原项目。',
+            nodeSt: { R1: 'active', R2: 'done' }, edgeSt: { e4: 'done', e7: 'done' },
+            bubbles: [{ node: 'R1', text: 'N3 更近: 4→3 (改走R2)', color: '#2563eb' }],
+            ds: {
+              type: 'rip', r2: r2Pre, r2Mode: 'pre', r2Hl: 2,
+              r1: [
+                r1Init[0], r1Init[1],
+                { net: 'N3', oldHop: '4', hop: '3', oldNh: 'R3', nh: 'R2', st: 'upd' },
+                r1Init[3], { net: 'N5', hop: '2', nh: 'R2' }
+              ]
+            }
+          },
+          {
+            phase: '6. 分支③ 同下一跳!', phaseType: 'danger',
+            title: '🔥 高频必考坑点 — 分支③：下一跳相同，变大也必须无条件更新 N4！',
+            desc: '考察 <code>(N4, 5, R2)</code>：查 <code>R1</code> 原表为 <code>(N4, 3, R2)</code>。虽然新跳数 <b>5 &gt; 3 变大了</b>，但因为<b>下一跳都是 R2</b>，说明 <code>R2</code> 后方链路变长了，<code>R2</code> 的最新消息最具权威，<b>必须无条件更新为 5</b>！',
+            formula: '比对 N4：原(3, R2) vs 新(5, R2) ⇒ <span class="f-err">下一跳相同(都是R2) ⇒ 无条件改为 5！</span>',
+            tip: '⚠️ 408 超级高频坑：绝不能因为 5 > 3 就保留旧的 3！下一跳相同必须无条件以最新报文为准！',
+            tipType: 'danger',
+            nodeSt: { R1: 'danger', R2: 'warn' }, edgeSt: { e4: 'danger' },
+            bubbles: [{ node: 'R1', text: '⚠️ 同下一跳R2: 3→5 无条件更新!', color: '#e11d48' }],
+            ds: {
+              type: 'rip', r2: r2Pre, r2Mode: 'pre', r2Hl: 3,
+              r1: [
+                r1Init[0], r1Init[1],
+                { net: 'N3', hop: '3', nh: 'R2' },
+                { net: 'N4', oldHop: '3', hop: '5', nh: 'R2', st: 'err' },
+                { net: 'N5', hop: '2', nh: 'R2' }
+              ]
+            }
+          },
+          {
+            phase: '7. 分支④ 更远忽略', phaseType: '',
+            title: '逐项比对 — 分支④：下一跳不同且更远，忽略 N1 与 N2',
+            desc: '考察 <code>(N1, 3, R2)</code> 与 <code>(N2, 2, R2)</code>：<code>R1</code> 原表到 <code>N1、N2</code> 均为直连 <code>1</code> 跳，下一跳不同且新跳数更大（<code>3 &gt; 1, 2 &gt; 1</code>），保持原表不变，直接丢弃！',
+            formula: 'N1: 3 &gt; 1 (忽略) | N2: 2 &gt; 1 (忽略) ⇒ 保持直连 1 跳',
+            tip: '🎯 规则 4：下一跳不同且新距离 ≥ 原距离，什么都不做。',
+            nodeSt: { R1: 'done', N1: 'done', N2: 'done' }, edgeSt: { e1: 'done', e2: 'done' },
+            ds: {
+              type: 'rip', r2: r2Pre, r2Mode: 'pre', r2Hl: 0,
+              r1: [
+                { net: 'N1', hop: '1', nh: '直连', st: 'dim' },
+                { net: 'N2', hop: '1', nh: '直连', st: 'dim' },
+                { net: 'N3', hop: '3', nh: 'R2' },
+                { net: 'N4', hop: '5', nh: 'R2' },
+                { net: 'N5', hop: '2', nh: 'R2' }
+              ]
+            }
+          },
+          {
+            phase: '8. 收敛完成', phaseType: 'ospf',
+            title: 'R1 路由表更新完成，全网进入收敛稳态',
+            desc: '经过“预处理 → 4 分支逐项比对”，<code>R1</code> 获得了最新的最优路由表：直连 <code>N1/N2(1)</code>，经 <code>R2</code> 达 <code>N5(2)、N3(3)、N4(5)</code>。',
+            formula: '✔ RIP 4 分支口诀：无则加、同跳必更、异跳小更、否则不变',
+            tip: '🎯 记牢这 16 字口诀，所有 RIP 路由表更新大题 100% 拿满分！',
+            nodeSt: { R1: 'done', R2: 'done', R3: 'done', R4: 'done' },
+            edgeSt: { e1: 'done', e2: 'done', e4: 'done', e8: 'done' },
+            ds: {
+              type: 'rip', r2: r2Pre, r2Mode: 'pre',
+              r1: [
+                { net: 'N1', hop: '1', nh: '直连', st: 'add' },
+                { net: 'N2', hop: '1', nh: '直连', st: 'add' },
+                { net: 'N3', hop: '3', nh: 'R2', st: 'add' },
+                { net: 'N4', hop: '5', nh: 'R2', st: 'add' },
+                { net: 'N5', hop: '2', nh: 'R2', st: 'add' }
+              ]
+            }
+          }
+        ]
+      };
+    }
+
+    // ---------- 2.2 RIP 高频特例：坏消息传得慢与无穷计数环路 ----------
+    function buildRipLoop() {
+      const nodes = [
+        { id: 'N1', x: 95,  y: 220, kind: 'net', label: 'N1' },
+        { id: 'R1', x: 265, y: 220, kind: 'r',   label: 'R1' },
+        { id: 'R2', x: 465, y: 220, kind: 'r',   label: 'R2' },
+        { id: 'R3', x: 650, y: 220, kind: 'r',   label: 'R3' }
+      ];
+      const edges = [
+        { id: 'e1', u: 'N1', v: 'R1' },
+        { id: 'e2', u: 'R1', v: 'R2' },
+        { id: 'e3', u: 'R2', v: 'R3' }
+      ];
+      const mkTbl = (h1, nh1, h2, nh2, h3, nh3, st1='', st2='') => ({
+        type: 'rip_loop',
+        rows: [
+          { r: 'R1', net: 'N1', hop: h1, nh: nh1, st: st1 },
+          { r: 'R2', net: 'N1', hop: h2, nh: nh2, st: st2 },
+          { r: 'R3', net: 'N1', hop: h3, nh: nh3 }
+        ]
+      });
+
+      return {
+        nodes, edges,
+        frames: [
+          {
+            phase: '1. 正常稳态', phaseType: 'ospf',
+            title: '正常稳态：R1 → R2 → R3 到 N1 跳数依次为 1、2、3',
+            desc: '在线性拓扑 <code>N1 — R1 — R2 — R3</code> 中，三台路由器均已收敛：<code>R1</code> 直连 <code>N1</code> (1跳)，<code>R2</code> 经 <code>R1</code> 到 <code>N1</code> (2跳)，<code>R3</code> 经 <code>R2</code> 到 <code>N1</code> (3跳)。',
+            formula: '稳态：R1(1, 直连) · R2(2, R1) · R3(3, R2)',
+            tip: '🎯 当某链路正常恢复时（好消息），每次 30s 广播就会迅速向全网传播，称为“好消息传得快”。',
+            nodeSt: { N1: 'done', R1: 'done', R2: 'done', R3: 'done' },
+            edgeSt: { e1: 'done', e2: 'done', e3: 'done' },
+            ds: mkTbl('1', '直连', '2', 'R1', '3', 'R2')
+          },
+          {
+            phase: '2. 突发断链!', phaseType: 'danger',
+            title: '突发故障：N1—R1 链路断开，R1 置为 16（不可达）',
+            desc: '<code>N1</code> 与 <code>R1</code> 之间的物理链路突然断裂！<code>R1</code> 立刻检测到故障，将自己到 <code>N1</code> 的距离改为 <b><code>16</code>（不可达）</b>，等待下次发包通知 <code>R2</code>。',
+            formula: 'R1 检测到断链 ⇒ <span class="f-err">R1: (N1, 16, 不可达)</span>',
+            tip: '🎯 RIP 规定最大有效跳数为 15，16 即代表无穷大（不可达）。',
+            tipType: 'danger',
+            nodeSt: { N1: 'danger', R1: 'danger', R2: 'warn' },
+            edgeSt: { e1: 'broken', e2: 'default', e3: 'default' },
+            bubbles: [{ node: 'R1', text: 'N1 断了! 置为 16', color: '#e11d48' }],
+            ds: mkTbl('16 (不可达)', '-', '2', 'R1', '3', 'R2', 'err', '')
+          },
+          {
+            phase: '3. 异步时序悲剧', phaseType: 'warn',
+            title: 'R1 还没来得及发包，R2 的定时器先到期发来旧消息！',
+            desc: '在 <code>R1</code> 发出“N1 不可达”之前，蒙在鼓里的 <code>R2</code> 周期定时器先到期，兴冲冲地给 <code>R1</code> 发来旧路由：<b>“我到 N1 只要 2 跳！”</b>',
+            formula: 'R2 ──[旧报文: N1 仅 2 跳]──▶ R1',
+            tip: '⚠️ 悲剧根源：距离向量协议只传“距离”，不传“完整路径”，R1 根本不知道 R2 是绕回自己去 N1 的！',
+            nodeSt: { R1: 'danger', R2: 'warn' },
+            edgeSt: { e1: 'broken', e2: 'active' },
+            packets: [{ from: 'R2', to: 'R1', text: 'N1: 2跳', color: '#d97706' }],
+            ds: mkTbl('16 (不可达)', '-', '2', 'R1', '3', 'R2', 'err', 'warn')
+          },
+          {
+            phase: '4. 环路诞生!', phaseType: 'danger',
+            title: '🔥 路由环路形成！R1 误信 R2，更新为 (N1, 3, R2)',
+            desc: '<code>R1</code> 预处理 <code>2 + 1 = 3</code>，一看 <code>3 &lt; 16</code>，竟以为 <code>R2</code> 有另一条路能去 <code>N1</code>！于是将表项改为 <code>(N1, 3, R2)</code>！<br>此刻 <code>R1</code> 指向 <code>R2</code>，<code>R2</code> 又指向 <code>R1</code>，<b>致命的双向路由环路诞生</b>！',
+            formula: 'R1 误算：2 + 1 = 3 &lt; 16 ⇒ <span class="f-err">R1 ⇄ R2 形成路由环路！</span>',
+            tip: '⚠️ 此时若有数据包发往 N1，将在 R1 和 R2 之间来回乒乓，直到 IP 首部 TTL 减为 0 被丢弃！',
+            tipType: 'danger',
+            nodeSt: { R1: 'danger', R2: 'danger' },
+            edgeSt: { e1: 'broken', e2: 'loop' },
+            bubbles: [{ node: 'R1', text: '误信! 改为 3跳/R2', color: '#e11d48' }],
+            ds: mkTbl('3', 'R2', '2', 'R1', '3', 'R2', 'err', 'err')
+          },
+          {
+            phase: '5. 互相推高 (3→4)', phaseType: 'danger',
+            title: 'R1 发给 R2 (N1:3) → R2 同下一跳被迫更新为 4！',
+            desc: '<code>R1</code> 将最新表项 <code>(N1, 3)</code> 发给 <code>R2</code>。<code>R2</code> 一看下一跳正是 <code>R1</code>（同下一跳无条件更新规则），只好将自己到 <code>N1</code> 的距离改为 <code>3 + 1 = 4</code>！',
+            formula: 'R1(3) ──▶ R2 ⇒ 同下一跳无条件更新：<span class="f-err">R2 = 3 + 1 = 4</span>',
+            tip: '🎯 看到没？普通案例中的“同下一跳必更”规则，在这里一步步把跳数推高！',
+            nodeSt: { R1: 'danger', R2: 'danger' },
+            edgeSt: { e1: 'broken', e2: 'loop' },
+            packets: [{ from: 'R1', to: 'R2', text: 'N1: 3跳', color: '#e11d48' }],
+            ds: mkTbl('3', 'R2', '4', 'R1', '3', 'R2', 'err', 'err')
+          },
+          {
+            phase: '6. 恶性拉锯 (5…15)', phaseType: 'danger',
+            title: '无穷计数：R1 与 R2 互相报数，跳数一路飙升至 14 → 15',
+            desc: '<code>R2</code> 再把 <code>4</code> 传回 <code>R1</code>，<code>R1</code> 改为 <code>5</code>；<code>R1</code> 传回 <code>R2</code> 改为 <code>6</code>……如此循环往复，每 30 秒才加 1，耗费数分钟一路数到 <b>14、15</b>！',
+            formula: '恶性拉锯：3 → 4 → 5 → 6 → ... → <span class="f-err">14 → 15</span>（耗时数分钟！）',
+            tip: '🎯 这就是 408 必考的“好消息传得快，坏消息传得慢（无穷计数问题）”。',
+            tipType: 'danger',
+            nodeSt: { R1: 'danger', R2: 'danger' },
+            edgeSt: { e1: 'broken', e2: 'loop' },
+            packets: [
+              { from: 'R2', to: 'R1', text: 'N1: 14', color: '#e11d48' },
+              { from: 'R1', to: 'R2', text: 'N1: 15', color: '#d97706', delay: 260 }
+            ],
+            ds: mkTbl('15', 'R2', '14', 'R1', '14', 'R2', 'err', 'err')
+          },
+          {
+            phase: '7. 触顶 16 破环', phaseType: 'ospf',
+            title: '终于触顶 16！15 + 1 = 16 判定不可达，环路彻底瓦解',
+            desc: '当 <code>R1</code> 将 <code>15</code> 传给 <code>R2</code> 时，<code>15 + 1 = 16</code>（不可达），随后 <code>R2</code> 通知 <code>R1</code> 也置为 <code>16</code>，两台路由器终于确认 <code>N1</code> 不可达！',
+            formula: '15 + 1 = <span class="f-hl">16 (不可达)</span> ⇒ 环路终于解除',
+            tip: '🎯 优化破环三大法宝：① <b>水平分割</b>（从哪个口学来就不从哪个口发回去）；② <b>毒性逆转</b>（发回去时直接填 16）；③ <b>触发更新</b>（断链立刻发包不等 30s）。',
+            nodeSt: { N1: 'danger', R1: 'done', R2: 'done', R3: 'done' },
+            edgeSt: { e1: 'broken', e2: 'done', e3: 'done' },
+            bubbles: [{ node: 'R2', text: '✔ 15+1=16 确认不可达', color: '#059669' }],
+            ds: mkTbl('16 (不可达)', '-', '16 (不可达)', '-', '16 (不可达)', '-', 'add', 'add')
+          }
+        ]
+      };
+    }
+
+    // ---------- 2.3 OSPF 普通案例：LSA 洪泛 + Dijkstra 完整推演 ----------
+    function buildOspfDijkstra() {
+      const nodes = [
+        { id: 'u', x: 95,  y: 220, kind: 'r', label: 'u' },
+        { id: 'v', x: 260, y: 100, kind: 'r', label: 'v' },
+        { id: 'x', x: 260, y: 340, kind: 'r', label: 'x' },
+        { id: 'w', x: 455, y: 100, kind: 'r', label: 'w' },
+        { id: 'y', x: 455, y: 340, kind: 'r', label: 'y' },
+        { id: 'z', x: 645, y: 220, kind: 'r', label: 'z' }
+      ];
+      const edges = [
+        { id: 'uv', u: 'u', v: 'v', w: '2' }, { id: 'uw', u: 'u', v: 'w', w: '5', off: -12 },
+        { id: 'ux', u: 'u', v: 'x', w: '1' }, { id: 'vw', u: 'v', v: 'w', w: '3' },
+        { id: 'vx', u: 'v', v: 'x', w: '2' }, { id: 'wx', u: 'w', v: 'x', w: '3', off: 12 },
+        { id: 'wy', u: 'w', v: 'y', w: '1' }, { id: 'wz', u: 'w', v: 'z', w: '5' },
+        { id: 'xy', u: 'x', v: 'y', w: '1' }, { id: 'yz', u: 'y', v: 'z', w: '2' }
+      ];
+
+      return {
+        nodes, edges,
+        frames: [
+          {
+            phase: '阶段一: Hello问候', phaseType: 'ospf',
+            title: '1. 互发 Hello 问候分组，发现直连邻居与链路代价',
+            desc: 'OSPF 直接封装在 IP 数据报中（协议号 <code>89</code>）。各路由器启动后先互发 <code>Hello</code> 分组确认邻居存活，并测得每条直连链路的代价 <code>Cost</code>（与带宽成反比）。',
+            formula: '链路代价 Cost = 参考带宽 / 接口带宽（恒为正数）',
+            tip: '🎯 OSPF 5 种分组：Hello(问候)、DD(数据库描述)、LSR(请求)、LSU(更新)、LSAck(确认)。',
+            nodeSt: { u: 'done', v: 'active', x: 'active' }, edgeSt: { uv: 'active', ux: 'active', uw: 'active' },
+            packets: [
+              { from: 'u', to: 'v', text: 'Hello', color: '#059669' },
+              { from: 'u', to: 'x', text: 'Hello', color: '#059669' },
+              { from: 'u', to: 'w', text: 'Hello', color: '#059669' }
+            ],
+            ds: { type: 'lsdb', pct: 25, desc: '各路由器仅知自己直连链路，准备封装 LSA 洪泛。' }
+          },
+          {
+            phase: '阶段一: LSA洪泛', phaseType: 'ospf',
+            title: '2. 可靠洪泛法广播 LSA，全网同步一致的 LSDB 带权图！',
+            desc: '每台路由器将自身直连链路状态打包为 <code>LSA</code>，向所有相邻端口泛洪；邻居收到后继续向其他端口转发（相同序号 LSA 自动去重防风暴）。很快全网所有路由器获得<b>完全一致的全网拓扑地图 LSDB</b>！',
+            formula: 'LSI (链路状态信息) → LSA (通告) → 全网同步 LSDB (带权有向图)',
+            tip: '🎯 OSPF 仅在链路状态发生变化时才洪泛 LSA，不像 RIP 每 30 秒周期广播。',
+            nodeSt: { u: 'done', v: 'done', w: 'done', x: 'done', y: 'done', z: 'done' },
+            edgeSt: { uv: 'done', ux: 'done', xy: 'done', wy: 'done', yz: 'done' },
+            packets: [
+              { from: 'u', to: 'x', text: 'LSA', color: '#0891b2' },
+              { from: 'x', to: 'y', text: 'LSA', color: '#0891b2', delay: 160 },
+              { from: 'y', to: 'z', text: 'LSA', color: '#0891b2', delay: 300 },
+              { from: 'w', to: 'z', text: 'LSA', color: '#0891b2', delay: 200 }
+            ],
+            ds: { type: 'lsdb', pct: 100, desc: '✔ 全网 6 台路由器 LSDB 100% 同步！接下来以 u 为源点独立运行 Dijkstra。' }
+          },
+          {
+            phase: '阶段二: 初始化', phaseType: 'ospf',
+            title: '3. Dijkstra 初始化：S = {u}，扫描 u 的直连边',
+            desc: '以源点 <code>u</code> 为根开始建树：已确定集合 <code>S = {u}</code>，未确定集合 <code>U = {v, w, x, y, z}</code>。用 <code>u</code> 的直连边初始化距离：<code>D(v)=2, D(w)=5, D(x)=1, D(y)=∞, D(z)=∞</code>。',
+            formula: 'S = {u} | 初始最小候选：<span class="f-warn">x (D=1)</span>',
+            tip: '🎯 Dijkstra 每轮从 U 中选 D(v) 最小的顶点加入 S，并尝试松弛其邻居。',
+            nodeSt: { u: 'done', v: 'active', w: 'active', x: 'warn' },
+            edgeSt: { uv: 'active', uw: 'active', ux: 'active' },
+            ds: {
+              type: 'dijkstra', S: ['u'], U: ['v', 'w', 'x', 'y', 'z'],
+              cols: [
+                { n: 'v', d: '2, u' }, { n: 'w', d: '5, u' }, { n: 'x', d: '1, u', st: 'pick' },
+                { n: 'y', d: '∞' }, { n: 'z', d: '∞' }
+              ]
+            }
+          },
+          {
+            phase: '第1轮选点: x', phaseType: 'warn',
+            title: '4. 选中 x (D=1) 加入 S，松弛更新 w(5→4) 与 y(∞→2)！',
+            desc: '将最小节点 <b><code>x (1)</code></b> 锁定加入 <code>S</code>，边 <code>u—x</code> 成为最短路径树边！检查 <code>x</code> 的邻居：<br>• <code>v</code>: <code>1+2=3 &gt; 2</code>（不变）<br>• <code>w</code>: <code>1+3=4 &lt; 5</code> ⇒ <b>松弛成功！</b>前驱改 <code>x</code><br>• <code>y</code>: <code>1+1=2 &lt; ∞</code> ⇒ <b>松弛成功！</b>前驱 <code>x</code>',
+            formula: 'D(w): <span class="f-hl">5 → 4 (经x)</span> | D(y): <span class="f-hl">∞ → 2 (经x)</span>',
+            tip: '🎯 注意看 w 已经从直连的 5 被优化为经由 x 的 4！',
+            nodeSt: { u: 'done', x: 'done', w: 'active', y: 'warn', v: 'warn' },
+            edgeSt: { ux: 'done', wx: 'active', xy: 'active' },
+            bubbles: [{ node: 'w', text: '松弛 5→4!', color: '#059669' }, { node: 'y', text: '松弛 ∞→2!', color: '#059669' }],
+            ds: {
+              type: 'dijkstra', S: ['u', 'x'], U: ['v', 'w', 'y', 'z'],
+              cols: [
+                { n: 'v', d: '2, u' },
+                { n: 'w', old: '5', d: '4, x', st: 'upd' },
+                { n: 'x', d: '1, u', st: 'done' },
+                { n: 'y', old: '∞', d: '2, x', st: 'pick' },
+                { n: 'z', d: '∞' }
+              ]
+            }
+          },
+          {
+            phase: '第2轮选点: y', phaseType: 'warn',
+            title: '5. 选中 y (D=2) 加入 S，再次松弛 w(4→3) 与 z(∞→4)！',
+            desc: '<code>U</code> 中最小为 <code>v(2)</code> 与 <code>y(2)</code>（并列任选其一，选 <b><code>y</code></b> 加入 <code>S</code>）。检查 <code>y</code> 的邻居：<br>• <code>w</code>: <code>2+1=3 &lt; 4</code> ⇒ <b>二次松弛成功！<code>w</code> 优化为 3（前驱改 y）</b><br>• <code>z</code>: <code>2+2=4 &lt; ∞</code> ⇒ <b>松弛成功！<code>z</code> 更新为 4（前驱 y）</b>',
+            formula: 'D(w): <span class="f-hl">4 → 3 (经y)</span> | D(z): <span class="f-hl">∞ → 4 (经y)</span>',
+            tip: '🎯 w 经历了 5 → 4 → 3 两次松弛，证明“跳数多不一定代价大”（3跳总代价仅3）！',
+            nodeSt: { u: 'done', x: 'done', y: 'done', v: 'warn', w: 'active', z: 'active' },
+            edgeSt: { ux: 'done', xy: 'done', wy: 'active', yz: 'active' },
+            bubbles: [{ node: 'w', text: '再松弛 4→3!', color: '#059669' }, { node: 'z', text: '松弛 ∞→4!', color: '#059669' }],
+            ds: {
+              type: 'dijkstra', S: ['u', 'x', 'y'], U: ['v', 'w', 'z'],
+              cols: [
+                { n: 'v', d: '2, u', st: 'pick' },
+                { n: 'w', old: '4', d: '3, y', st: 'upd' },
+                { n: 'x', d: '1, u', st: 'done' },
+                { n: 'y', d: '2, x', st: 'done' },
+                { n: 'z', old: '∞', d: '4, y', st: 'upd' }
+              ]
+            }
+          },
+          {
+            phase: '第3~5轮收尾', phaseType: 'ospf',
+            title: '6. 依次将 v(2)、w(3)、z(4) 纳入 S，全部节点收敛！',
+            desc: '随后依次锁定 <code>v(2)</code>（<code>2+3=5 &gt; 3</code> 不更新）、<code>w(3)</code>（<code>3+5=8 &gt; 4</code> 不更新）与 <code>z(4)</code>，全部 6 个节点均进入已确定集合 <code>S</code>！',
+            formula: 'S = {u, x, y, v, w, z}，U = ∅ ⇒ 最短路径树 SPT 构建完毕！',
+            tip: '🎯 Dijkstra 时间复杂度 O(V²)（优先队列优化 O(E log V)）。',
+            nodeSt: { u: 'done', v: 'done', x: 'done', y: 'done', w: 'done', z: 'done' },
+            edgeSt: { uv: 'done', ux: 'done', xy: 'done', wy: 'done', yz: 'done' },
+            ds: {
+              type: 'dijkstra', S: ['u', 'x', 'y', 'v', 'w', 'z'], U: [],
+              cols: [
+                { n: 'v', d: '2, u', st: 'done' }, { n: 'w', d: '3, y', st: 'done' },
+                { n: 'x', d: '1, u', st: 'done' }, { n: 'y', d: '2, x', st: 'done' },
+                { n: 'z', d: '4, y', st: 'done' }
+              ]
+            }
+          },
+          {
+            phase: '提取路由表', phaseType: 'ospf',
+            title: '7. 终极成果：沿最短路径树提取 u 的 OSPF 下一跳路由表',
+            desc: '观察右侧生成的 <code>u</code> 的最终路由表：虽然到 <code>w</code> 的完整路径是 <code>u → x → y → w</code>，但路由表<b>只需记录第一跳（下一跳 = x）和总代价 3</b>！',
+            formula: 'u→x→y→w ⇒ 路由表项：<span class="f-hl">(目的: w, 下一跳: x, 代价: 3)</span>',
+            tip: '🎯 408 必考细节：路由表只存“目的、下一跳、代价”，绝不存整条完整路径！',
+            nodeSt: { u: 'done', v: 'done', x: 'done', y: 'done', w: 'done', z: 'done' },
+            edgeSt: { uv: 'done', ux: 'done', xy: 'done', wy: 'done', yz: 'done' },
+            ds: {
+              type: 'ospf_rt',
+              rows: [
+                { dst: 'v', nh: 'v (直连)', cost: 2, path: 'u → v' },
+                { dst: 'x', nh: 'x (直连)', cost: 1, path: 'u → x' },
+                { dst: 'y', nh: 'x', cost: 2, path: 'u → x → y' },
+                { dst: 'w', nh: 'x', cost: 3, path: 'u → x → y → w' },
+                { dst: 'z', nh: 'x', cost: 4, path: 'u → x → y → z' }
+              ]
+            }
+          }
+        ]
+      };
+    }
+
+    // ---------- 2.4 OSPF 高频特例 A：Area 0 分区 ----------
+    function buildOspfArea() {
+      const zones = [
+        { x: 25,  y: 65, width: 215, height: 310, label: '区域 Area 1', bg: '#eff6ff', bd: '#3b82f6' },
+        { x: 270, y: 65, width: 220, height: 310, label: '骨干区域 Area 0 (必经中枢)', bg: '#ecfdf5', bd: '#059669' },
+        { x: 520, y: 65, width: 215, height: 310, label: '区域 Area 2', bg: '#f5f3ff', bd: '#7c3aed' }
+      ];
+      const nodes = [
+        { id: 'R1',   x: 85,  y: 165, kind: 'r', label: 'R1' },
+        { id: 'R2',   x: 85,  y: 295, kind: 'r', label: 'R2' },
+        { id: 'ABR1', x: 245, y: 225, kind: 'r', label: 'ABR1' },
+        { id: 'B1',   x: 380, y: 155, kind: 'r', label: 'B1' },
+        { id: 'B2',   x: 380, y: 295, kind: 'r', label: 'B2' },
+        { id: 'ABR2', x: 515, y: 225, kind: 'r', label: 'ABR2' },
+        { id: 'R3',   x: 665, y: 225, kind: 'r', label: 'ASBR' }
+      ];
+      const edges = [
+        { id: 'e1', u: 'R1', v: 'R2' }, { id: 'e2', u: 'R1', v: 'ABR1' }, { id: 'e3', u: 'R2', v: 'ABR1' },
+        { id: 'e4', u: 'ABR1', v: 'B1' }, { id: 'e5', u: 'ABR1', v: 'B2' }, { id: 'e6', u: 'B1', v: 'B2' },
+        { id: 'e7', u: 'B1', v: 'ABR2' }, { id: 'e8', u: 'B2', v: 'ABR2' }, { id: 'e9', u: 'ABR2', v: 'R3' }
+      ];
+      return {
+        zones, nodes, edges,
+        frames: [
+          {
+            phase: '1. 层次化分区', phaseType: 'ospf',
+            title: '为何分区？限制 LSA 洪泛范围，缩小 LSDB 体积',
+            desc: '若大型 AS 内有数百台路由器，平面洪泛会导致 LSDB 极其庞大。OSPF 将 AS 划分为主干区域 <b><code>Area 0</code></b> 和多个常规区域，区域间通过<b>区域边界路由器 (ABR)</b> 相连。',
+            formula: '所有非骨干区域必须直接连接到 Area 0！',
+            tip: '🎯 考点：Area 1 与 Area 2 之间不能直接交换路由，必须经过 Area 0 中转！',
+            nodeSt: { ABR1: 'warn', ABR2: 'warn' }, edgeSt: {},
+            ds: { type: 'lsdb', pct: 100, desc: '每个区域独立维护各自内部的 LSDB，ABR 同时维护相邻两个区域的 LSDB。' }
+          },
+          {
+            phase: '2. 区域内局部洪泛', phaseType: 'warn',
+            title: 'Area 1 内部链路抖动 → 洪泛被 ABR1 严格隔离在 Area 1！',
+            desc: '当 <code>R1—R2</code> 链路状态变化时，详细拓扑 LSA <b>仅在 Area 1 内部洪泛</b>，<code>Area 0</code> 和 <code>Area 2</code> 的路由器完全不受干扰！',
+            formula: '详细 LSA 洪泛边界 = Area 1（ABR1 拦截内部细节）',
+            tip: '🎯 极大降低了全网控制报文开销与 Dijkstra 重算频率。',
+            nodeSt: { R1: 'danger', R2: 'danger', ABR1: 'warn' },
+            edgeSt: { e1: 'broken', e2: 'active', e3: 'active' },
+            packets: [
+              { from: 'R1', to: 'ABR1', text: 'Area1 LSA', color: '#2563eb' },
+              { from: 'R2', to: 'ABR1', text: 'Area1 LSA', color: '#2563eb' }
+            ],
+            bubbles: [{ node: 'ABR1', text: '隔离详细LSA!', color: '#d97706' }],
+            ds: { type: 'lsdb', pct: 65, desc: 'Area 1 内部瞬间重算 Dijkstra，零环路收敛！' }
+          },
+          {
+            phase: '3. 跨区汇总通告', phaseType: 'ospf',
+            title: 'ABR1 向 Area 0 发送精简汇总摘要，经 ABR2 传至 Area 2',
+            desc: '<code>ABR1</code> 计算完 Area 1 的最新路由后，仅向骨干区 <code>Area 0</code> 发送高度浓缩的<b>汇总路由摘要</b>，再由 <code>ABR2</code> 转发给 <code>Area 2</code>，全网毫秒级完成同步！',
+            formula: 'Area 1 ──(摘要)──▶ ABR1 ──▶ Area 0 ──▶ ABR2 ──▶ Area 2',
+            tip: '🎯 ASBR（自治系统边界路由器）负责将外部 AS 路由引入 OSPF。',
+            nodeSt: { ABR1: 'done', B1: 'done', B2: 'done', ABR2: 'done', R3: 'done' },
+            edgeSt: { e4: 'done', e5: 'done', e7: 'done', e8: 'done', e9: 'done' },
+            packets: [
+              { from: 'ABR1', to: 'B1', text: '汇总摘要', color: '#059669' },
+              { from: 'B1', to: 'ABR2', text: '汇总摘要', color: '#059669', delay: 200 },
+              { from: 'ABR2', to: 'R3', text: '汇总摘要', color: '#7c3aed', delay: 380 }
+            ],
+            ds: { type: 'lsdb', pct: 100, desc: '✔ 全网分层同步完成：收敛极快、无环路、扩展性强！' }
+          }
+        ]
+      };
+    }
+
+    // ---------- 2.5 OSPF 高频特例 B：Dijkstra 负权边失效反例 ----------
+    function buildOspfNeg() {
+      const nodes = [
+        { id: 'A', x: 160, y: 220, kind: 'r', label: 'A (源)' },
+        { id: 'B', x: 480, y: 120, kind: 'r', label: 'B' },
+        { id: 'C', x: 480, y: 320, kind: 'r', label: 'C' }
+      ];
+      const edges = [
+        { id: 'ab', u: 'A', v: 'B', w: '2', dir: true },
+        { id: 'ac', u: 'A', v: 'C', w: '5', dir: true },
+        { id: 'cb', u: 'C', v: 'B', w: '-4', dir: true }
+      ];
+      return {
+        nodes, edges,
+        frames: [
+          {
+            phase: '1. 含负权边图', phaseType: 'warn',
+            title: '构造反例：A→B(2)，A→C(5)，C→B(-4)',
+            desc: '肉眼一眼可见从 <code>A</code> 到 <code>B</code> 的真正最短路是 <code>A → C → B</code>，总代价 <code>5 + (-4) = 1</code>。下面看 Dijkstra 为什么会算错！',
+            formula: '真实最短路：A → C → B = <span class="f-hl">5 + (-4) = 1</span>',
+            tip: '🎯 Dijkstra 贪心前提：一旦某点进入集合 S，就认为它以后不可能被更短路径更新。',
+            nodeSt: { A: 'done' }, edgeSt: { ab: 'active', ac: 'active', cb: 'danger' },
+            ds: { type: 'dijkstra', S: ['A'], U: ['B', 'C'], cols: [{ n: 'B', d: '2, A', st: 'pick' }, { n: 'C', d: '5, A' }] }
+          },
+          {
+            phase: '2. 贪心锁死 B!', phaseType: 'danger',
+            title: '第 1 步：选中最小 D(B)=2，直接将 B 锁死进集合 S！',
+            desc: 'Dijkstra 比较 <code>D(B)=2 &lt; D(C)=5</code>，立刻将 <b><code>B (2)</code> 盖棺定论锁入已确定集合 <code>S</code></b>，以后再也不会回头修改 <code>B</code>！',
+            formula: '选中 B(2) 锁死进 S ⇒ <span class="f-err">D(B) 被永久定格为 2！</span>',
+            tip: '⚠️ 贪心悲剧已注定：此时还没探索过 C 的出边 C→B(-4)！',
+            tipType: 'danger',
+            nodeSt: { A: 'done', B: 'danger', C: 'warn' }, edgeSt: { ab: 'danger' },
+            bubbles: [{ node: 'B', text: '已被锁死在 S 中!', color: '#e11d48' }],
+            ds: { type: 'dijkstra', S: ['A', 'B'], U: ['C'], cols: [{ n: 'B', d: '2, A (锁死)', st: 'err' }, { n: 'C', d: '5, A', st: 'pick' }] }
+          },
+          {
+            phase: '3. 算错结论与点睛', phaseType: 'danger',
+            title: '第 2 步：发现 A→C→B = 1 < 2，但 B 已锁死无法回改！',
+            desc: '选中 <code>C(5)</code> 后，看到 <code>C→B(-4)</code> 可得 <code>5 - 4 = 1 &lt; 2</code>，但 <code>B</code> 早已移出 <code>U</code>，算法结束并错误输出 <code>D(B)=2</code>！<br><b>🔥 点睛：为何 OSPF 能放心用 Dijkstra？</b>因为网络链路代价 <code>Cost = 参考带宽 / 带宽</code> <b>恒为正数</b>，永无负权边！',
+            formula: 'Dijkstra 错算 D(B)=2 ≠ 真实值 1 | <span class="f-hl">OSPF 代价恒正 ⇒ 绝对安全！</span>',
+            tip: '🎯 考研常考：含负权边求最短路需用 Bellman-Ford（即距离向量思想）或 SPFA，不能用 Dijkstra！',
+            tipType: 'danger',
+            nodeSt: { A: 'done', B: 'danger', C: 'done' }, edgeSt: { ac: 'done', cb: 'danger' },
+            bubbles: [{ node: 'B', text: '真最短路=1, 算法错算=2!', color: '#e11d48' }],
+            ds: { type: 'dijkstra', S: ['A', 'B', 'C'], U: [], cols: [{ n: 'B', d: '错算 2 (应为1)', st: 'err' }, { n: 'C', d: '5, A', st: 'done' }] }
+          }
+        ]
+      };
+    }
+
+    // ---------- 2.6 BGP 普通案例：eBGP / iBGP 与优选 ----------
+    function buildBgpNormal() {
+      const zones = [
+        { x: 25,  y: 120, width: 125, height: 190, label: 'AS 1', bg: '#eef2ff', bd: '#4f46e5' },
+        { x: 185, y: 65,  width: 245, height: 310, label: 'AS 2 (含 iBGP 内部同步)', bg: '#f5f3ff', bd: '#9333ea' },
+        { x: 465, y: 240, width: 125, height: 135, label: 'AS 3', bg: '#eff6ff', bd: '#2563eb' },
+        { x: 615, y: 120, width: 125, height: 190, label: 'AS 4', bg: '#ecfdf5', bd: '#059669' }
+      ];
+      const nodes = [
+        { id: 'R1',  x: 88,  y: 215, kind: 'r', label: 'R1' },
+        { id: 'R2a', x: 235, y: 215, kind: 'r', label: 'R2a' },
+        { id: 'R2c', x: 310, y: 130, kind: 'r', label: 'R2c' },
+        { id: 'R2b', x: 380, y: 215, kind: 'r', label: 'R2b' },
+        { id: 'R3',  x: 528, y: 310, kind: 'r', label: 'R3' },
+        { id: 'R4',  x: 678, y: 215, kind: 'r', label: 'R4' }
+      ];
+      const edges = [
+        { id: 'e12', u: 'R1',  v: 'R2a', w: 'eBGP' },
+        { id: 'i1',  u: 'R2a', v: 'R2b', w: 'iBGP' },
+        { id: 'i2',  u: 'R2b', v: 'R2c', w: 'iBGP' },
+        { id: 'e24', u: 'R2b', v: 'R4',  w: 'eBGP' },
+        { id: 'e43', u: 'R4',  v: 'R3',  w: 'eBGP' },
+        { id: 'e32', u: 'R3',  v: 'R2a', w: 'eBGP' }
+      ];
+      return {
+        zones, nodes, edges,
+        frames: [
+          {
+            phase: '1. 建立会话', phaseType: 'bgp',
+            title: 'BGP 发言人基于 TCP 179 互发 OPEN 建立对等体会话',
+            desc: '每个 AS 选出边界路由器作为 <b>BGP 发言人</b>，通过 <b>TCP 端口 179</b> 建立可靠连接并交换 <code>OPEN</code> 报文。<br>4 种 BGP 报文：<code>OPEN</code>(建连)、<code>UPDATE</code>(通告/撤销)、<code>KEEPALIVE</code>(保活)、<code>NOTIFICATION</code>(报错)。',
+            formula: 'BGP = 应用层协议 + TCP 179 可靠传输',
+            tip: '🎯 跨 AS 之间跑 eBGP，同一 AS 内部路由器之间跑 iBGP。',
+            nodeSt: { R1: 'active', R2a: 'active', R2b: 'active', R3: 'active', R4: 'done' }, edgeSt: {},
+            ds: { type: 'bgp', pkt: { mode: 'OPEN', prefix: '202.112.0.0/16 (AS4 本地)', path: ['AS4'], nh: 'R4' }, cands: [] }
+          },
+          {
+            phase: '2. eBGP 宣告', phaseType: 'bgp',
+            title: 'AS4 通过 eBGP 向 AS2(R2b) 与 AS3(R3) 宣告前缀',
+            desc: '<code>R4</code> 向相邻 AS 发送 <code>UPDATE</code> 报文，宣告可达前缀 <code>202.112.0.0/16</code>，并在 <code>AS-PATH</code> 中放入自身编号 <code>[AS4]</code>，<code>NEXT-HOP = R4</code>。',
+            formula: 'eBGP 跨 AS 规则：在 AS-PATH 前端压入自身 AS 号！',
+            tip: '🎯 BGP 通告的不是“跳数”，而是“可达前缀 + 完整 AS 路径序列”。',
+            nodeSt: { R4: 'done', R2b: 'active', R3: 'active' }, edgeSt: { e24: 'active', e43: 'active' },
+            packets: [
+              { from: 'R4', to: 'R2b', text: '[AS4]', color: '#4f46e5' },
+              { from: 'R4', to: 'R3',  text: '[AS4]', color: '#4f46e5' }
+            ],
+            ds: { type: 'bgp', pkt: { mode: 'eBGP UPDATE', prefix: '202.112.0.0/16', path: ['AS4'], nh: 'R4' }, cands: [] }
+          },
+          {
+            phase: '3. iBGP 内部同步!', phaseType: 'warn',
+            title: '🔥 408 高频细节：R2b 经 iBGP 传给 R2a/R2c，不加 AS 号！',
+            desc: '<code>R2b</code> 通过 <b>iBGP</b> 将学到的路由同步给同属 AS2 的 <code>R2a</code> 和 <code>R2c</code>。<br><b>核心细节</b>：iBGP 传播时<b>不往 AS-PATH 添加 AS2</b>（仍为 <code>[AS4]</code>），且默认保留 <code>NEXT-HOP = R4</code>！同时 <code>AS3</code> 跨 AS 传给 <code>R2a</code> 时压入 AS3，变为 <code>[AS3, AS4]</code>。',
+            formula: 'iBGP: AS-PATH 保持 <span class="f-warn">[AS4]</span> | eBGP(R3→R2a): <span class="f-hl">[AS3, AS4]</span>',
+            tip: '⚠️ 易错点：只有跨出 AS（eBGP）时才会在 AS-PATH 前端追加本 AS 编号！',
+            nodeSt: { R2b: 'done', R2a: 'warn', R2c: 'active', R3: 'done' },
+            edgeSt: { i1: 'active', i2: 'active', e32: 'active' },
+            packets: [
+              { from: 'R2b', to: 'R2a', text: 'iBGP [AS4]', color: '#9333ea' },
+              { from: 'R2b', to: 'R2c', text: 'iBGP [AS4]', color: '#9333ea' },
+              { from: 'R3',  to: 'R2a', text: 'eBGP [AS3,AS4]', color: '#2563eb', delay: 200 }
+            ],
+            bubbles: [{ node: 'R2a', text: '收到 2 条候选路径!', color: '#4f46e5' }],
+            ds: {
+              type: 'bgp',
+              pkt: { mode: 'iBGP 内部同步', prefix: '202.112.0.0/16', path: ['AS4'], nh: 'R4 (不变)' },
+              cands: [
+                { src: '经 iBGP (R2b)', path: '[AS4]', len: 1, pref: '100', res: '优选 ✔', st: 'add' },
+                { src: '经 eBGP (R3)',  path: '[AS3, AS4]', len: 2, pref: '100', res: '较长淘汰', st: 'dim' }
+              ]
+            }
+          },
+          {
+            phase: '4. 优选与向外通告', phaseType: 'ospf',
+            title: 'R2a 优选 [AS4]，跨 eBGP 向 AS1 通告 [AS2, AS4]',
+            desc: '<code>R2a</code> 按 BGP 优选顺序（<b>① 本地偏好 Local-Pref → ② 最短 AS-PATH → ③ 最近 NEXT-HOP 热土豆</b>）选中 <code>[AS4]</code>。再经 eBGP 跨出 AS2 通告给 <code>AS1</code> 时，压入 <code>AS2</code> 变为 <b><code>[AS2, AS4]</code></b>！',
+            formula: '优选顺序：Local-Pref(策略) &gt; 最短 AS-PATH &gt; 最近 NEXT-HOP',
+            tip: '🎯 BGP 寻找的是“符合商业策略且无环的较好路径”，而非绝对物理最短路径！',
+            nodeSt: { R1: 'done', R2a: 'done', R2b: 'done', R4: 'done' },
+            edgeSt: { e12: 'done', i1: 'done', e24: 'done' },
+            packets: [{ from: 'R2a', to: 'R1', text: 'eBGP [AS2,AS4]', color: '#059669' }],
+            ds: {
+              type: 'bgp',
+              pkt: { mode: 'eBGP 通告给 AS1', prefix: '202.112.0.0/16', path: ['AS2', 'AS4'], nh: 'R2a' },
+              cands: [
+                { src: 'AS1 选中路径', path: '[AS2, AS4]', len: 2, pref: '100', res: '写入路由表 ✔', st: 'add' }
+              ]
+            }
+          }
+        ]
+      };
+    }
+
+    // ---------- 2.7 BGP 高频特例：AS-PATH 防环 + 拒绝免费中转 ----------
+    function buildBgpPolicy() {
+      const zones = [
+        { x: 290, y: 38,  width: 180, height: 96,  label: 'ISP-A (10.10.0.0/16)', bg: '#ecfdf5', bd: '#059669' },
+        { x: 75,  y: 185, width: 170, height: 100, label: 'ISP-B', bg: '#eef2ff', bd: '#4f46e5' },
+        { x: 515, y: 185, width: 170, height: 100, label: 'ISP-C', bg: '#eff6ff', bd: '#2563eb' },
+        { x: 265, y: 325, width: 230, height: 95,  label: '双宿主客户网 X', bg: '#fffbeb', bd: '#d97706' }
+      ];
+      const nodes = [
+        { id: 'A', x: 380, y: 92,  kind: 'r', label: 'A' },
+        { id: 'B', x: 160, y: 240, kind: 'r', label: 'B' },
+        { id: 'C', x: 600, y: 240, kind: 'r', label: 'C' },
+        { id: 'X', x: 380, y: 378, kind: 'r', label: 'X' }
+      ];
+      const edges = [
+        { id: 'ab', u: 'A', v: 'B' }, { id: 'bc', u: 'B', v: 'C' }, { id: 'ca', u: 'C', v: 'A' },
+        { id: 'bx', u: 'B', v: 'X' }, { id: 'cx', u: 'C', v: 'X' }
+      ];
+      return {
+        zones, nodes, edges,
+        frames: [
+          {
+            phase: '第一幕: 防环传播', phaseType: 'bgp',
+            title: '1. ISP-A 宣告前缀，沿 A → B → C 依次追加 AS-PATH',
+            desc: '<code>ISP-A</code> 宣告 <code>10.10.0.0/16</code>：发给 <code>B</code> 时路径为 <code>[A]</code>；<code>B</code> 转发给 <code>C</code> 时变为 <code>[B, A]</code>；<code>C</code> 准备发给 <code>A</code> 时变为 <code>[C, B, A]</code>。',
+            formula: 'A([A]) ──▶ B([B, A]) ──▶ C([C, B, A])',
+            tip: '🎯 每跨一个 AS，边界路由器就把自己的 AS 号压入 AS-PATH 前端。',
+            nodeSt: { A: 'done', B: 'active', C: 'active' }, edgeSt: { ab: 'active', bc: 'active' },
+            packets: [
+              { from: 'A', to: 'B', text: '[A]', color: '#4f46e5' },
+              { from: 'B', to: 'C', text: '[B,A]', color: '#4f46e5', delay: 220 }
+            ],
+            ds: { type: 'bgp', pkt: { mode: 'eBGP UPDATE', prefix: '10.10.0.0/16', path: ['C', 'B', 'A'], nh: 'C' }, cands: [] }
+          },
+          {
+            phase: '第一幕: 盾牌拦截!', phaseType: 'danger',
+            title: '2. 🔥 AS-PATH 天然防环：A 检测到路径中含自身 A，瞬间丢弃！',
+            desc: '<code>C</code> 将 <code>AS-PATH: [C, B, A]</code> 发回给 <code>A</code>。<code>A</code> 一眼扫到路径里<b>已经包含自己（A）</b>，立刻触发防环盾牌将其丢弃！无需像 RIP 那样数到 16，<b>一步杜绝路由环路</b>！',
+            formula: 'A 收到 [C, B, <span class="f-err">A</span>] ⇒ 包含自身 AS 号 ⇒ <span class="f-err">立即丢弃防环！</span>',
+            tip: '🎯 408 必考：BGP 靠路径向量（AS-PATH）从根本上彻底杜绝 AS 间环路！',
+            tipType: 'danger',
+            nodeSt: { A: 'danger', C: 'warn' }, edgeSt: { ca: 'danger' },
+            packets: [{ from: 'C', to: 'A', text: '⚠️ [C,B,A]', color: '#e11d48' }],
+            bubbles: [{ node: 'A', text: '🛡️ 含自身A，拦截丢弃!', color: '#e11d48' }],
+            ds: {
+              type: 'bgp',
+              pkt: { mode: '防环拦截丢弃!', prefix: '10.10.0.0/16', path: ['C', 'B', 'A'], errIdx: 2, nh: 'C', blocked: true },
+              cands: [{ src: '来自 ISP-C', path: '[C, B, A]', len: 3, pref: '-', res: '🚫 含自身A丢弃', st: 'err' }]
+            }
+          },
+          {
+            phase: '第二幕: 商业策略', phaseType: 'warn',
+            title: '3. 第二幕（408经典）：双宿主客户网 X 收到 B 发来的 [B, A]',
+            desc: '客户网 <code>X</code> 同时向 <code>ISP-B</code> 和 <code>ISP-C</code> 购买了接入服务。现在 <code>ISP-B</code> 把通往 <code>A</code> 的路由 <code>[B, A]</code> 告诉了 <code>X</code>。',
+            formula: 'ISP-B ──[10.10.0.0/16, AS-PATH: B, A]──▶ 客户网 X',
+            tip: '🎯 思考：X 应该把这条路由再通告给 ISP-C 吗？',
+            nodeSt: { B: 'done', X: 'warn' }, edgeSt: { bx: 'active' },
+            packets: [{ from: 'B', to: 'X', text: '[B,A]', color: '#2563eb' }],
+            ds: { type: 'bgp', pkt: { mode: 'B → X 通告', prefix: '10.10.0.0/16', path: ['B', 'A'], nh: 'B' }, cands: [] }
+          },
+          {
+            phase: '第二幕: 拒绝免费中转', phaseType: 'danger',
+            title: '4. 🔥 导出策略生效：X 拒绝向 ISP-C 通告 [X, B, A]！',
+            desc: '若 <code>X</code> 把 <code>[X, B, A]</code> 告诉 <code>ISP-C</code>，今后 <code>C</code> 去 <code>A</code> 的海量流量就会白嫖 <code>X</code> 的链路做中转！<br>因此 <code>X</code> 配置 <b>BGP 导出策略</b>：只向 <code>B/C</code> 通告 <code>X</code> 自己的本地前缀，<b>严禁替 ISP 中转流量</b>！',
+            formula: 'Export Policy：X → C <span class="f-err">拦截 [X, B, A]</span>（拒绝做免费中转商！）',
+            tip: '🎯 深刻结论：物理上 X—C 连通，但商业策略决定了 C 绝不能经由 X 访问 A！',
+            tipType: 'danger',
+            nodeSt: { X: 'danger', C: 'active', B: 'done' }, edgeSt: { cx: 'broken', bx: 'done' },
+            bubbles: [{ node: 'X', text: '🚫 策略拦截: 拒绝中转!', color: '#e11d48' }],
+            ds: {
+              type: 'bgp',
+              pkt: { mode: '导出策略拦截!', prefix: '10.10.0.0/16', path: ['X', 'B', 'A'], errIdx: 0, nh: 'X', blocked: true },
+              cands: [{ src: 'X → ISP-C', path: '[X, B, A]', len: 3, pref: '-', res: '🚫 拒绝免费中转', st: 'err' }]
+            }
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 3. 渲染引擎与发光数据包动画 (requestAnimationFrame)
+    // =========================================================================
+    const SPEEDS = [
+      { label: '0.6x', ms: 3800 },
+      { label: '1.0x', ms: 2600 },
+      { label: '1.5x', ms: 1700 },
+      { label: '2.0x', ms: 1150 }
+    ];
+
+    const state = {
+      algoId: 'rip',
+      caseId: 'normal',
+      scenario: null,
+      stepIdx: 0,
+      playing: false,
+      timer: null,
+      speedIdx: 1,
+      rafIds: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function stopPlay() {
+      state.playing = false;
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+
+    function clearPackets() {
+      state.rafIds.forEach(id => cancelAnimationFrame(id));
+      state.rafIds = [];
+      $('layerPackets').innerHTML = '';
+    }
+
+    function renderNavigation() {
+      $('algoTabs').innerHTML = ALGOS.map(a => `
+        <button class="algo-tab ${state.algoId === a.id ? 'act-' + a.id : ''}" data-algo="${a.id}">${a.name}</button>
+      `).join('');
+      $('algoTabs').querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.algoId = btn.dataset.algo;
+          state.caseId = CASES[state.algoId][0].id;
+          renderNavigation();
+          loadScenario();
+        });
+      });
+
+      $('caseBar').innerHTML = CASES[state.algoId].map(c => `
+        <button class="case-btn ${state.caseId === c.id ? 'active' : ''}" data-case="${c.id}">
+          <span class="c-badge ${c.type}">${c.type === 'norm' ? '普通示例' : '🔥 高频特例'}</span>
+          <span>${c.label}</span>
+        </button>
+      `).join('');
+      $('caseBar').querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.caseId = btn.dataset.case;
+          renderNavigation();
+          loadScenario();
+        });
+      });
+
+      const curAlgo = ALGOS.find(a => a.id === state.algoId);
+      const pill = $('principlePill');
+      pill.textContent = curAlgo.pill;
+      pill.className = `principle-pill ${state.algoId}`;
+
+      $('canvasLegend').innerHTML = LEGENDS[state.algoId].map(it => `
+        <span class="lg-item">
+          ${it.type === 'dot'
+            ? `<span class="lg-dot" style="background:${it.bg};border-color:${it.bd};"></span>`
+            : `<span class="lg-line" style="background:${it.bg};"></span>`}
+          <span>${it.txt}</span>
+        </span>
+      `).join('');
+    }
+
+    function loadScenario() {
+      stopPlay();
+      state.scenario = buildScenario(state.algoId, state.caseId);
+      state.stepIdx = 0;
+      $('dockSlider').max = Math.max(0, state.scenario.frames.length - 1);
+      renderFrame();
+    }
+
+    function renderFrame() {
+      const frames = state.scenario.frames;
+      const f = frames[state.stepIdx];
+      if (!f) return;
+
+      // 右侧解说卡
+      const sc = $('stepCard');
+      sc.className = `panel-card step-card ${f.phaseType === 'danger' ? 'danger' : state.algoId}`;
+      const pt = $('phaseTag');
+      pt.textContent = f.phase;
+      pt.className = `phase-tag ${f.phaseType || state.algoId}`;
+      $('stepTitle').textContent = f.title;
+      $('stepDesc').innerHTML = f.desc;
+      $('formulaBox').innerHTML = f.formula;
+      const ts = $('tipStrip');
+      ts.innerHTML = f.tip;
+      ts.className = `tip-strip ${f.tipType || ''}`;
+
+      // 悬浮栏同步
+      $('dockStep').textContent = `步骤 ${state.stepIdx + 1}/${frames.length}`;
+      $('dockSlider').value = state.stepIdx;
+      $('btnPrev').disabled = state.stepIdx === 0;
+      $('btnNext').disabled = state.stepIdx === frames.length - 1;
+
+      // 渲染拓扑与数据结构面板
+      drawTopology(state.scenario, f);
+      renderDsPanel(f.ds);
+      launchPackets(state.scenario, f.packets || []);
+    }
+
+    function drawTopology(sc, f) {
+      const nMap = {};
+      sc.nodes.forEach(n => nMap[n.id] = n);
+
+      // 1. 区域框 (AS / Area)
+      $('layerZones').innerHTML = (sc.zones || []).map(z => `
+        <g>
+          <rect x="${z.x}" y="${z.y}" width="${z.width}" height="${z.height}" rx="14"
+            fill="${z.bg}" stroke="${z.bd}" stroke-width="1.8" stroke-dasharray="6,4" opacity="0.88"/>
+          <text x="${z.x + 12}" y="${z.y + 20}" font-size="11.5" font-weight="800" fill="${z.bd}">${z.label}</text>
+        </g>
+      `).join('');
+
+      // 2. 链路边
+      let eHtml = '';
+      sc.edges.forEach(e => {
+        const u = nMap[e.u], v = nMap[e.v];
+        const st = (f.edgeSt && f.edgeSt[e.id]) || 'default';
+        const dx = v.x - u.x, dy = v.y - u.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const x1 = u.x + ux * 25, y1 = u.y + uy * 25;
+        const x2 = v.x - ux * (e.dir ? 30 : 25), y2 = v.y - uy * (e.dir ? 30 : 25);
+
+        let stroke = '#94a3b8', sw = 2.4, dash = '', cls = '';
+        if (st === 'active') { stroke = '#2563eb'; sw = 3.6; }
+        if (st === 'done')   { stroke = '#059669'; sw = 4.0; }
+        if (st === 'danger') { stroke = '#e11d48'; sw = 3.8; cls = 'edge-pulse'; }
+        if (st === 'broken') { stroke = '#e11d48'; sw = 2.6; dash = '6,5'; }
+        if (st === 'loop')   { stroke = '#e11d48'; sw = 3.4; cls = 'edge-pulse'; }
+
+        const marker = e.dir ? (st === 'danger' ? 'url(#arr-red)' : st === 'done' ? 'url(#arr-green)' : 'url(#arr-blue)') : '';
+        eHtml += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+          stroke="${stroke}" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ''}
+          ${marker ? `marker-end="${marker}"` : ''} class="${cls}"/>`;
+
+        const mx = (u.x + v.x) / 2 - uy * (e.off || 0);
+        const my = (u.y + v.y) / 2 + ux * (e.off || 0);
+
+        if (st === 'broken') {
+          eHtml += `
+            <g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)})">
+              <circle r="12" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+              <path d="M -5 -5 L 5 5 M 5 -5 L -5 5" stroke="#e11d48" stroke-width="2.6" stroke-linecap="round"/>
+            </g>`;
+        } else if (st === 'loop') {
+          eHtml += `
+            <path d="M ${u.x + 28} ${u.y - 16} Q ${mx} ${my - 46} ${v.x - 30} ${v.y - 16}" fill="none" stroke="#e11d48" stroke-width="2.4" stroke-dasharray="5,3" marker-end="url(#arr-red)"/>
+            <path d="M ${v.x - 28} ${v.y + 16} Q ${mx} ${my + 46} ${u.x + 30} ${u.y + 16}" fill="none" stroke="#e11d48" stroke-width="2.4" stroke-dasharray="5,3" marker-end="url(#arr-red)"/>
+            <rect x="${mx - 42}" y="${my - 54}" width="84" height="20" rx="8" fill="#e11d48"/>
+            <text x="${mx}" y="${my - 40.5}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">⚠️ 路由环路!</text>
+          `;
+        } else if (e.w) {
+          const isNeg = e.w.startsWith('-');
+          const tw = Math.max(24, e.w.length * 8 + 10);
+          eHtml += `
+            <g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)})">
+              <rect x="${-tw/2}" y="-10" width="${tw}" height="20" rx="6"
+                fill="${isNeg ? '#fff1f2' : '#ffffff'}" stroke="${isNeg ? '#e11d48' : '#cbd5e1'}" stroke-width="1.2"/>
+              <text text-anchor="middle" dy="4" font-size="11" font-weight="800" class="mono"
+                fill="${isNeg ? '#e11d48' : '#334155'}">${e.w}</text>
+            </g>`;
+        }
+      });
+      $('layerEdges').innerHTML = eHtml;
+
+      // 3. 节点
+      const NST = {
+        default: { fill: '#ffffff', stroke: '#475569', txt: '#0f172a', sw: 2.2 },
+        active:  { fill: '#eff6ff', stroke: '#2563eb', txt: '#1e3a8a', sw: 3.2 },
+        warn:    { fill: '#fffbeb', stroke: '#d97706', txt: '#92400e', sw: 3.2 },
+        done:    { fill: '#ecfdf5', stroke: '#059669', txt: '#065f46', sw: 3.0 },
+        danger:  { fill: '#fff1f2', stroke: '#e11d48', txt: '#9f1239', sw: 3.4 }
+      };
+      $('layerNodes').innerHTML = sc.nodes.map(n => {
+        const st = NST[(f.nodeSt && f.nodeSt[n.id]) || 'default'];
+        if (n.kind === 'net') {
+          return `
+            <g transform="translate(${n.x}, ${n.y})">
+              <rect x="-32" y="-17" width="64" height="34" rx="10" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${st.sw}"/>
+              <text text-anchor="middle" dy="4.5" font-size="12.5" font-weight="800" fill="${st.txt}">${n.label}</text>
+            </g>`;
+        }
+        return `
+          <g transform="translate(${n.x}, ${n.y})">
+            <circle r="24" fill="${st.fill}" stroke="${st.stroke}" stroke-width="${st.sw}"/>
+            <text text-anchor="middle" dy="5" font-size="13.5" font-weight="800" fill="${st.txt}">${n.label}</text>
+          </g>`;
+      }).join('');
+
+      // 4. 动态气泡标注
+      $('layerBubbles').innerHTML = (f.bubbles || []).map(b => {
+        const nd = nMap[b.node];
+        if (!nd) return '';
+        const bw = Math.max(96, b.text.length * 10 + 20);
+        return `
+          <g transform="translate(${nd.x}, ${nd.y - 40})">
+            <rect x="${-bw/2}" y="-13" width="${bw}" height="26" rx="13" fill="${b.color || '#2563eb'}"/>
+            <text text-anchor="middle" dy="4" font-size="11" font-weight="800" fill="#fff">${b.text}</text>
+          </g>`;
+      }).join('');
+    }
+
+    // 发光数据包沿链路平滑飞行
+    function launchPackets(sc, packets) {
+      clearPackets();
+      if (!packets.length) return;
+      const nMap = {};
+      sc.nodes.forEach(n => nMap[n.id] = n);
+      const layer = $('layerPackets');
+
+      packets.forEach(p => {
+        const u = nMap[p.from], v = nMap[p.to];
+        if (!u || !v) return;
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const w = Math.max(54, p.text.length * 7.6 + 16);
+        g.innerHTML = `
+          <rect x="${-w/2}" y="-12" width="${w}" height="24" rx="12" fill="${p.color}" stroke="#ffffff" stroke-width="1.8"
+            style="filter:drop-shadow(0 3px 6px rgba(15,23,42,0.3))"/>
+          <text text-anchor="middle" dy="4" font-size="10.5" font-weight="800" fill="#ffffff" class="mono">${p.text}</text>
+        `;
+        g.setAttribute('opacity', '0');
+        layer.appendChild(g);
+
+        const dur = 760, delay = p.delay || 0, t0 = performance.now() + delay;
+        function tick(now) {
+          if (now < t0) { state.rafIds.push(requestAnimationFrame(tick)); return; }
+          const t = Math.min(1, (now - t0) / dur);
+          const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const cx = u.x + (v.x - u.x) * ease;
+          const cy = u.y + (v.y - u.y) * ease - Math.sin(t * Math.PI) * 16;
+          g.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`);
+          g.setAttribute('opacity', t < 0.12 ? (t / 0.12).toFixed(2) : (t > 0.86 ? ((1 - t) / 0.14).toFixed(2) : '1'));
+          if (t < 1) state.rafIds.push(requestAnimationFrame(tick));
+          else g.remove();
+        }
+        state.rafIds.push(requestAnimationFrame(tick));
+      });
+    }
+
+    // 右侧动态数据结构面板渲染
+    function renderDsPanel(ds) {
+      const el = $('dsPanel');
+      if (!ds) { el.innerHTML = ''; return; }
+
+      if (ds.type === 'rip') {
+        $('dsSubTag').textContent = ds.r2Mode === 'raw' ? 'R2 原始报文' : 'R2 预处理中间表';
+        el.innerHTML = `
+          <div class="ds-section-title"><span>${ds.r2Mode === 'raw' ? '📨 邻居 R2 发来的原始报文' : '⚙️ R2 预处理中间表（全员跳数+1, 下一跳=R2）'}</span></div>
+          <table class="ds-table mono">
+            <thead><tr><th>目的网络</th><th>跳数</th>${ds.r2Mode === 'pre' ? '<th>下一跳</th>' : ''}</tr></thead>
+            <tbody>
+              ${ds.r2.map((r, i) => `
+                <tr class="${ds.r2Hl === i ? 'cell-pick' : ''}">
+                  <td>${r.net}</td><td>${r.hop}</td>${ds.r2Mode === 'pre' ? `<td>${r.nh}</td>` : ''}
+                </tr>`).join('')}
+            </tbody>
+          </table>
+          <div class="ds-section-title"><span>📋 R1 当前路由表（差异实时高亮）</span></div>
+          <table class="ds-table mono">
+            <thead><tr><th>目的网络</th><th>距离 (跳数)</th><th>下一跳</th></tr></thead>
+            <tbody>
+              ${ds.r1.map(r => `
+                <tr class="${r.st ? 'cell-' + r.st : ''}">
+                  <td>${r.net}</td>
+                  <td>${r.oldHop ? `<span class="old-val">${r.oldHop}</span>` : ''}${r.hop}</td>
+                  <td>${r.oldNh ? `<span class="old-val">${r.oldNh}</span>` : ''}${r.nh}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } else if (ds.type === 'rip_loop') {
+        $('dsSubTag').textContent = '各路由器到 N1 的实时表项';
+        el.innerHTML = `
+          <table class="ds-table mono">
+            <thead><tr><th>路由器</th><th>目的网络</th><th>当前跳数</th><th>下一跳</th></tr></thead>
+            <tbody>
+              ${ds.rows.map(r => `
+                <tr class="${r.st ? 'cell-' + r.st : ''}">
+                  <td><b>${r.r}</b></td><td>${r.net}</td><td>${r.hop}</td><td>${r.nh}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } else if (ds.type === 'lsdb') {
+        $('dsSubTag').textContent = `LSDB 同步度 ${ds.pct}%`;
+        el.innerHTML = `
+          <div class="ds-section-title"><span>全网链路状态数据库 (LSDB) 同步进度</span><span class="mono">${ds.pct}%</span></div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${ds.pct}%"></div></div>
+          <div style="font-size:12.5px;color:#334155;">${ds.desc}</div>`;
+      } else if (ds.type === 'dijkstra') {
+        $('dsSubTag').textContent = `已确定 S = {${ds.S.join(', ')}}`;
+        el.innerHTML = `
+          <div style="font-size:12px;margin-bottom:8px;" class="mono">
+            <span style="color:#059669;font-weight:800;">已确定 S:</span> {${ds.S.join(', ')}} &nbsp;|&nbsp;
+            <span style="color:#64748b;font-weight:700;">候选 U:</span> {${ds.U.length ? ds.U.join(', ') : '∅'}}
+          </div>
+          <table class="ds-table mono">
+            <thead><tr>${ds.cols.map(c => `<th>D(${c.n}), p(${c.n})</th>`).join('')}</tr></thead>
+            <tbody>
+              <tr>${ds.cols.map(c => `
+                <td class="${c.st === 'pick' ? 'cell-pick' : c.st === 'upd' ? 'cell-upd' : c.st === 'done' ? 'cell-add' : c.st === 'err' ? 'cell-err' : ''}">
+                  ${c.old ? `<span class="old-val">${c.old}</span>` : ''}${c.d}
+                </td>`).join('')}
+              </tr>
+            </tbody>
+          </table>`;
+      } else if (ds.type === 'ospf_rt') {
+        $('dsSubTag').textContent = '源点 u 的最终路由表';
+        el.innerHTML = `
+          <table class="ds-table mono">
+            <thead><tr><th>目的节点</th><th>下一跳 (仅存第一跳)</th><th>总代价</th><th>完整最短路径</th></tr></thead>
+            <tbody>
+              ${ds.rows.map(r => `
+                <tr class="cell-add"><td>${r.dst}</td><td><b>${r.nh}</b></td><td>${r.cost}</td><td style="color:#475569;">${r.path}</td></tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      } else if (ds.type === 'bgp') {
+        $('dsSubTag').textContent = ds.pkt.mode;
+        el.innerHTML = `
+          <div class="bgp-pkt-card ${ds.pkt.blocked ? 'blocked' : ''}">
+            <div style="font-weight:800;margin-bottom:5px;color:${ds.pkt.blocked ? '#be123c' : '#3730a3'};">📦 BGP 报文：${ds.pkt.mode}</div>
+            <div class="mono" style="font-size:11.8px;line-height:1.7;">
+              <div><b>目的前缀 (CIDR)：</b>${ds.pkt.prefix}</div>
+              <div><b>AS-PATH：</b>${ds.pkt.path.map((a, i) => `<span class="as-pill ${ds.pkt.errIdx === i ? 'err' : ''}">${a}</span>`).join('')}</div>
+              <div><b>NEXT-HOP：</b>${ds.pkt.nh}</div>
+            </div>
+          </div>
+          ${ds.cands && ds.cands.length ? `
+            <div class="ds-section-title"><span>📋 BGP 候选路由与优选决策表</span></div>
+            <table class="ds-table mono">
+              <thead><tr><th>来源</th><th>AS-PATH</th><th>长度</th><th>Local-Pref</th><th>决策结果</th></tr></thead>
+              <tbody>
+                ${ds.cands.map(c => `
+                  <tr class="${c.st ? 'cell-' + c.st : ''}">
+                    <td>${c.src}</td><td>${c.path}</td><td>${c.len}</td><td>${c.pref}</td><td>${c.res}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>` : ''}`;
+      }
+    }
+
+    // =========================================================================
+    // 4. 悬浮控制栏交互 + 拖拽 + 快捷键 + 模态框
+    // =========================================================================
+    $('btnReset').addEventListener('click', () => { stopPlay(); state.stepIdx = 0; renderFrame(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); if (state.stepIdx > 0) { state.stepIdx--; renderFrame(); } });
+    $('btnNext').addEventListener('click', () => { stopPlay(); if (state.stepIdx < state.scenario.frames.length - 1) { state.stepIdx++; renderFrame(); } });
+    $('btnReplay').addEventListener('click', () => {
+      const f = state.scenario.frames[state.stepIdx];
+      if (f) launchPackets(state.scenario, f.packets || []);
+    });
+
+    $('btnPlay').addEventListener('click', () => {
+      if (state.playing) {
+        stopPlay();
+      } else {
+        if (state.stepIdx >= state.scenario.frames.length - 1) state.stepIdx = 0;
+        state.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderFrame();
+        state.timer = setInterval(() => {
+          if (state.stepIdx < state.scenario.frames.length - 1) { state.stepIdx++; renderFrame(); }
+          else stopPlay();
+        }, SPEEDS[state.speedIdx].ms);
+      }
+    });
+
+    $('btnSpeed').addEventListener('click', () => {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[state.speedIdx].label;
+      if (state.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+
+    $('dockSlider').addEventListener('input', (e) => {
+      stopPlay();
+      state.stepIdx = Number(e.target.value);
+      renderFrame();
+    });
+
+    $('btnCollapse').addEventListener('click', () => {
+      const c = $('floatingDock').classList.toggle('collapsed');
+      $('btnCollapse').textContent = c ? '▴' : '▾';
+    });
+
+    $('btnCenter').addEventListener('click', () => {
+      const d = $('floatingDock');
+      d.style.left = '50%'; d.style.top = 'auto'; d.style.bottom = '20px'; d.style.transform = 'translateX(-50%)';
+    });
+
+    // 自由拖拽（鼠标 + 触摸 + 视口边界限制）
+    (function initDrag() {
+      const dock = $('floatingDock'), handle = $('dragHandle');
+      let dragging = false, ox = 0, oy = 0;
+      const start = (cx, cy) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true; ox = cx - r.left; oy = cy - r.top;
+        dock.style.transform = 'none'; dock.style.bottom = 'auto';
+        dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px';
+      };
+      const move = (cx, cy) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        dock.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, cx - ox)) + 'px';
+        dock.style.top  = Math.max(8, Math.min(window.innerHeight - r.height - 8, cy - oy)) + 'px';
+      };
+      handle.addEventListener('mousedown', e => { e.preventDefault(); start(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+      window.addEventListener('mouseup', () => dragging = false);
+      handle.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+      window.addEventListener('touchmove', e => { if (dragging) move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      window.addEventListener('touchend', () => dragging = false);
+    })();
+
+    // 全局快捷键
+    window.addEventListener('keydown', (e) => {
+      if ($('compareModal').classList.contains('open') || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    // 全景对比模态框
+    $('btnOpenCompare').addEventListener('click', () => $('compareModal').classList.add('open'));
+    $('btnCloseCompare').addEventListener('click', () => $('compareModal').classList.remove('open'));
+    $('compareModal').addEventListener('click', (e) => { if (e.target === $('compareModal')) $('compareModal').classList.remove('open'); });
+
+    window.onload = () => {
+      renderNavigation();
+      loadScenario();
+    };
+  </script>
+</body>
+</html>

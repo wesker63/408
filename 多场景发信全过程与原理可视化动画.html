@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>408 经典拓扑：多场景发信全过程与原理可视化动画</title>
+  <style>
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+
+      --blue: #2563EB;
+      --blue-bg: #EFF6FF;
+      --blue-bd: #BFDBFE;
+      --amber: #D97706;
+      --amber-bg: #FFFBEB;
+      --amber-bd: #FDE68A;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --red-bd: #FECACA;
+      --purple: #7C3AED;
+      --purple-bg: #F5F3FF;
+      --purple-bd: #DDD6FE;
+      --green: #059669;
+      --green-bg: #ECFDF5;
+      --green-bd: #A7F3D0;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.52;
+      padding-bottom: 106px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* ==================== 顶部标题栏与场景 Tab ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 10px 18px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563EB, #7C3AED);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p  { font-size: 11px; color: var(--text-muted); }
+
+    .quick-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .q-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s;
+    }
+    .q-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+
+    .scene-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      background: var(--bg-soft);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .scene-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .scene-tab:hover { color: var(--text-main); background: rgba(255,255,255,0.7); }
+    .scene-tab.active {
+      background: var(--blue);
+      color: #FFFFFF;
+      box-shadow: 0 2px 7px rgba(37, 99, 235, 0.28);
+    }
+
+    /* ==================== 主体左右分栏 ==================== */
+    main {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 18px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(350px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* 左侧拓扑画布卡 */
+    .canvas-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .canvas-toolbar {
+      padding: 9px 14px;
+      background: #FAFCFF;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tool-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .mini-toggle {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .mini-toggle:hover { border-color: var(--blue); color: var(--blue); }
+    .mini-toggle.act-col { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+    .mini-toggle.act-brd { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+    .hint-pill {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-soft);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .svg-stage {
+      width: 100%;
+      background-color: #FFFFFF;
+      background-image:
+        linear-gradient(to right, rgba(226, 232, 240, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(226, 232, 240, 0.45) 1px, transparent 1px);
+      background-size: 22px 22px;
+      user-select: none;
+    }
+    #topoSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .dev-clickable { cursor: pointer; transition: filter 0.16s; }
+    .dev-clickable:hover { filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.45)); }
+
+    @keyframes ringPulse {
+      0%, 100% { stroke-opacity: 0.95; stroke-width: 3.5; }
+      50% { stroke-opacity: 0.35; stroke-width: 6; }
+    }
+    .ring-pulse { animation: ringPulse 1.15s infinite ease-in-out; }
+
+    @keyframes sparkFlash {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(1.16); }
+    }
+    .spark-flash { animation: sparkFlash 0.6s infinite ease-in-out; transform-box: fill-box; transform-origin: center; }
+
+    /* ==================== 右侧实时解剖面板 ==================== */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 13px 15px;
+    }
+    .step-card { border-left: 4px solid var(--blue); }
+    .step-card.warn { border-left-color: var(--amber); }
+    .step-card.danger { border-left-color: var(--red); }
+    .step-card.purple { border-left-color: var(--purple); }
+    .step-card.green { border-left-color: var(--green); }
+
+    .p-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .p-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .proto-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .proto-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: var(--blue-bg);
+      color: var(--blue);
+      border: 1px solid var(--blue-bd);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .proto-badge:hover { background: var(--blue); color: #fff; }
+
+    .step-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+    .step-desc {
+      font-size: 12.6px;
+      color: var(--text-sub);
+      line-height: 1.62;
+    }
+    .step-desc code {
+      background: #F1F5F9;
+      color: #0F172A;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-family: ui-monospace, monospace;
+      font-size: 11.6px;
+      font-weight: 700;
+    }
+    .pitfall-box {
+      margin-top: 9px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--red-bg);
+      border: 1px solid var(--red-bd);
+      color: #991B1B;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .pitfall-box.amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-bd);
+      color: #92400E;
+    }
+
+    /* 协议首部显微镜 */
+    .hdr-layers {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hdr-layer {
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      background: var(--bg-soft);
+      font-size: 11.8px;
+    }
+    .hdr-layer.l2 { border-left: 4px solid var(--amber); background: #FFFCF5; }
+    .hdr-layer.l3 { border-left: 4px solid var(--blue);  background: #F8FBFF; }
+    .hdr-layer.l4 { border-left: 4px solid var(--purple); background: #FAF8FF; }
+    .hdr-layer.l7 { border-left: 4px solid var(--green); background: #F5FDF9; }
+    .hdr-layer-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .hdr-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .hf-item {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11.5px;
+      color: var(--text-main);
+    }
+    .hf-item b { color: var(--text-muted); font-weight: 700; margin-right: 3px; }
+    @keyframes fieldFlash {
+      0% { background: #FEF08A; border-color: #EAB308; }
+      100% { background: #FEF3C7; border-color: #F59E0B; }
+    }
+    .hf-item.changed {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #92400E;
+      font-weight: 800;
+      animation: fieldFlash 0.9s ease;
+    }
+    .old-v { text-decoration: line-through; color: #DC2626; margin-right: 3px; font-weight: 600; }
+
+    /* 设备内部表项面板 */
+    .tbl-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .tbl-tab {
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-sub);
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tbl-tab.active {
+      background: #0F172A;
+      color: #FFFFFF;
+      border-color: #0F172A;
+    }
+    .inner-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.3px;
+      text-align: center;
+      background: #FFFFFF;
+    }
+    .inner-table th, .inner-table td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+    }
+    .inner-table th { background: #F1F5F9; color: #475569; font-weight: 800; }
+    .tr-new { background: #ECFDF5 !important; color: #065F46; font-weight: 800; }
+    .tr-hit { background: #EFF6FF !important; color: #1D4ED8; font-weight: 800; }
+    .tr-nat { background: #F5F3FF !important; color: #6D28D9; font-weight: 800; }
+    .tag-new {
+      display: inline-block;
+      background: #059669;
+      color: #fff;
+      font-size: 9.5px;
+      padding: 0 4px;
+      border-radius: 4px;
+      margin-left: 3px;
+    }
+
+    /* ==================== 悬浮可拖拽控制胶囊栏 ==================== */
+    .floating-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.42);
+      border-radius: 999px;
+      padding: 7px 13px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #F8FAFC;
+      user-select: none;
+      max-width: calc(100vw - 20px);
+    }
+    .floating-dock.collapsed .dock-extra { display: none; }
+    .drag-handle {
+      cursor: grab;
+      padding: 5px 4px;
+      color: #94A3B8;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      touch-action: none;
+    }
+    .drag-handle:active { cursor: grabbing; color: #fff; }
+    .dock-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.88);
+      color: #F1F5F9;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .dock-btn:hover:not(:disabled) { background: rgba(51, 65, 85, 0.96); transform: translateY(-1px); }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-main {
+      background: linear-gradient(135deg, #2563EB, #7C3AED);
+      border-color: rgba(129, 140, 248, 0.65);
+      color: #fff;
+      padding: 7px 15px;
+      min-width: 88px;
+      justify-content: center;
+    }
+    .dock-btn.next-hi { background: #F8FAFC; color: #0F172A; border-color: #fff; }
+    .dock-btn.icon-sm { padding: 6px 8px; color: #CBD5E1; }
+    .dock-prog { display: flex; align-items: center; gap: 7px; padding: 0 3px; }
+    .dock-step { font-size: 11.5px; font-weight: 800; min-width: 54px; text-align: center; }
+    .dock-slider { width: 105px; accent-color: #6366F1; cursor: pointer; }
+    @media (max-width: 820px) {
+      .dock-slider { width: 62px; }
+      .floating-dock { border-radius: 16px; flex-wrap: wrap; justify-content: center; }
+    }
+
+    /* ==================== 模态框（部件详情 / 图鉴 / 协议表） ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(3px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 16px;
+      max-width: 960px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      box-shadow: 0 22px 56px rgba(15, 23, 42, 0.3);
+      border: 1px solid var(--border);
+    }
+    .modal-box.sm { max-width: 560px; }
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: #FFFFFF;
+      z-index: 2;
+    }
+    .modal-head h3 { font-size: 15.5px; font-weight: 800; color: var(--text-main); }
+    .modal-body { padding: 16px 20px 20px; font-size: 12.8px; color: var(--text-sub); }
+    .close-btn {
+      border: none;
+      background: #F1F5F9;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+      color: #475569;
+    }
+    .close-btn:hover { background: #E2E8F0; color: #0F172A; }
+
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    .ref-table th, .ref-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .ref-table th { background: #F1F5F9; font-weight: 800; color: var(--text-main); }
+    .ref-table td:first-child { font-weight: 800; background: #F8FAFC; color: var(--blue); white-space: nowrap; }
+
+    .dev-kv {
+      display: grid;
+      grid-template-columns: 100px 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .dev-kv b { color: var(--text-main); }
+    .dev-pitfalls {
+      background: var(--red-bg);
+      border: 1px solid var(--red-bd);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #991B1B;
+    }
+    .dev-pitfalls ul { padding-left: 18px; margin-top: 5px; }
+    .dev-pitfalls li { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部标题栏与 6 大场景切换 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="top-row">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/>
+              <path d="M10.5 7 6.5 17M13.5 7l4 10M7.5 19h9"/>
+            </svg>
+          </div>
+          <div>
+            <h1>408 经典拓扑：多场景发信全过程与原理可视化动画</h1>
+            <p>100% 还原原图设备与 IP · 首部逐跳变化显微镜 · 冲突域/广播域透视 · 高频易错精讲</p>
+          </div>
+        </div>
+        <div class="quick-btns">
+          <button id="btnDevicesModal" class="q-btn">🔧 部件图鉴与易错总览</button>
+          <button id="btnProtosModal" class="q-btn">📡 涉及协议全景表</button>
+        </div>
+      </div>
+
+      <nav id="sceneTabs" class="scene-tabs" aria-label="场景切换"></nav>
+    </div>
+  </header>
+
+  <!-- ==================== 主体左右分栏 ==================== -->
+  <main>
+    <!-- 左侧：SVG 拓扑画布与迷你工具条 -->
+    <div class="canvas-card">
+      <div class="canvas-toolbar">
+        <div class="tool-left">
+          <button id="btnColDomain" class="mini-toggle">💥 透视冲突域</button>
+          <button id="btnBrdDomain" class="mini-toggle">📢 透视广播域</button>
+          <button id="btnReplay" class="mini-toggle">↻ 重播本步包动画</button>
+        </div>
+        <span class="hint-pill">🔍 点击画布任意设备查看部件作用与 408 易错点</span>
+      </div>
+
+      <div class="svg-stage">
+        <svg id="topoSvg" viewBox="0 0 980 600" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563EB"/>
+            </marker>
+          </defs>
+          <!-- 透视层：广播域 / 冲突域 -->
+          <g id="layerBroadcast" style="display:none;"></g>
+          <g id="layerCollision" style="display:none;"></g>
+          <!-- 连线层 -->
+          <g id="layerLinks"></g>
+          <!-- 设备层 -->
+          <g id="layerDevices"></g>
+          <!-- 高亮光环与操作气泡层 -->
+          <g id="layerHighlight"></g>
+          <!-- 数据包飞行与火花/丢弃动效层 -->
+          <g id="layerPackets"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 右侧：实时解剖面板 -->
+    <div class="side-col">
+      <!-- 1. 当前步骤原理与易错解说卡 -->
+      <div id="stepCard" class="panel-card step-card">
+        <div class="p-head">
+          <span class="p-kicker" id="stepNumLabel">步骤 1 / 1</span>
+          <div id="protoBadges" class="proto-badges"></div>
+        </div>
+        <h2 id="stepTitle" class="step-title"></h2>
+        <div id="stepDesc" class="step-desc"></div>
+        <div id="stepPitfall" class="pitfall-box"></div>
+      </div>
+
+      <!-- 2. 实时协议帧 / 分组首部显微镜 -->
+      <div class="panel-card">
+        <div class="p-head">
+          <span class="p-kicker">🔬 实时协议帧 / 分组首部显微镜</span>
+          <span style="font-size:10.5px;color:#B45309;font-weight:700;">黄色高亮 = 本步变化字段</span>
+        </div>
+        <div id="hdrMicroscope" class="hdr-layers mono"></div>
+      </div>
+
+      <!-- 3. 实时设备内部表项面板 -->
+      <div class="panel-card">
+        <div class="p-head">
+          <span class="p-kicker">📋 实时设备内部表项监控</span>
+        </div>
+        <div class="tbl-tabs" id="tblTabs">
+          <button class="tbl-tab active" data-t="mac">Switch MAC表</button>
+          <button class="tbl-tab" data-t="arp">ARP 缓存表</button>
+          <button class="tbl-tab" data-t="nat">R2 NAT转换表</button>
+          <button class="tbl-tab" data-t="rt">R2 路由转发表</button>
+        </div>
+        <div id="tblContent"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 悬浮可拖拽控制胶囊栏 ==================== -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住自由拖动">⋮⋮</div>
+    <button id="btnReset" class="dock-btn dock-extra" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn dock-extra" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-main" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-prog dock-extra">
+      <span id="dockStep" class="dock-step mono">1 / 1</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="0" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-extra mono" title="切换倍速">1.0x</button>
+    <button id="btnCenter" class="dock-btn icon-sm dock-extra" title="居中复位">⌖</button>
+    <button id="btnCollapse" class="dock-btn icon-sm" title="折叠/展开">▾</button>
+  </div>
+
+  <!-- ==================== 通用弹窗（部件详情 / 图鉴 / 协议表） ==================== -->
+  <div id="infoModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div id="infoModalBox" class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle">详情</h3>
+        <button id="btnCloseModal" class="close-btn" title="关闭">×</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // 1. 拓扑坐标定义与静态 SVG 渲染（100% 严格还原原图，宽裕防重叠布局）
+    // =========================================================================
+    const POS = {
+      Internet: { x: 165, y: 82 },
+      R1:       { x: 390, y: 78 },
+      Net1:     { x: 135, y: 245 },
+      DNS:      { x: 135, y: 405 },
+      R2:       { x: 390, y: 245 },
+      R3:       { x: 685, y: 245 },
+      Net2:     { x: 865, y: 245 },
+      Switch:   { x: 390, y: 405 },
+      Hub:      { x: 605, y: 405 },
+      H1:       { x: 265, y: 525 },
+      H2:       { x: 455, y: 525 },
+      H4:       { x: 815, y: 395 },
+      H3:       { x: 815, y: 525 }
+    };
+
+    const LINKS = [
+      { id: 'l-int-r1', a: 'Internet', b: 'R1' },
+      { id: 'l-r1-r2',  a: 'R1', b: 'R2' },
+      { id: 'l-r1-r3',  a: 'R1', b: 'R3', elbow: [685, 78] },
+      { id: 'l-n1-r2',  a: 'Net1', b: 'R2' },
+      { id: 'l-n1-dns', a: 'Net1', b: 'DNS' },
+      { id: 'l-r2-r3',  a: 'R2', b: 'R3' },
+      { id: 'l-r3-n2',  a: 'R3', b: 'Net2' },
+      { id: 'l-r2-sw',  a: 'R2', b: 'Switch' },
+      { id: 'l-sw-h1',  a: 'Switch', b: 'H1' },
+      { id: 'l-sw-h2',  a: 'Switch', b: 'H2' },
+      { id: 'l-sw-hub', a: 'Switch', b: 'Hub' },
+      { id: 'l-hub-h4', a: 'Hub', b: 'H4' },
+      { id: 'l-hub-h3', a: 'Hub', b: 'H3' }
+    ];
+
+    function renderStaticTopology() {
+      // 1. 透视层：广播域（适配新坐标）
+      $('layerBroadcast').innerHTML = `
+        <rect x="210" y="292" width="675" height="290" rx="18" fill="rgba(245,158,11,0.09)" stroke="#D97706" stroke-width="2" stroke-dasharray="7,5"/>
+        <text x="226" y="312" font-size="12" font-weight="800" fill="#B45309">📢 广播域 1（192.168.3.0/24：H1~H4 + Switch + Hub + R2-E1）</text>
+        <rect x="40" y="190" width="190" height="292" rx="14" fill="rgba(37,99,235,0.07)" stroke="#2563EB" stroke-width="1.8" stroke-dasharray="6,4"/>
+        <text x="52" y="208" font-size="11" font-weight="800" fill="#1D4ED8">📢 广播域 2 (201.1.1.0/24)</text>
+        <rect x="768" y="188" width="194" height="114" rx="14" fill="rgba(5,150,105,0.08)" stroke="#059669" stroke-width="1.8" stroke-dasharray="6,4"/>
+        <text x="778" y="206" font-size="11" font-weight="800" fill="#047857">📢 广播域 3 (201.1.2.0/25)</text>
+        <rect x="420" y="114" width="235" height="92" rx="12" fill="rgba(124,58,237,0.06)" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="4,4"/>
+        <text x="537" y="164" text-anchor="middle" font-size="10.5" font-weight="800" fill="#6D28D9">路由器互联各自独立广播域</text>
+      `;
+
+      // 2. 透视层：冲突域（适配新坐标）
+      $('layerCollision').innerHTML = `
+        <rect x="542" y="340" width="332" height="232" rx="16" fill="rgba(220,38,38,0.09)" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="6,4"/>
+        <text x="554" y="360" font-size="11.5" font-weight="800" fill="#B91C1C">💥 共享冲突域 4：{Switch-P4, Hub, H3, H4}</text>
+        <rect x="358" y="294" width="64" height="82" rx="8" fill="rgba(37,99,235,0.1)" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="364" y="338" font-size="10" font-weight="800" fill="#1D4ED8">冲突域1</text>
+        <rect x="218" y="446" width="116" height="126" rx="10" fill="rgba(5,150,105,0.09)" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="228" y="464" font-size="10" font-weight="800" fill="#047857">冲突域2 (H1独享)</text>
+        <rect x="396" y="446" width="118" height="126" rx="10" fill="rgba(5,150,105,0.09)" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="406" y="464" font-size="10" font-weight="800" fill="#047857">冲突域3 (H2独享)</text>
+      `;
+
+      // 3. 连线与白底圆角胶囊接口标注（零重叠、上下错位）
+      let lHtml = '';
+      LINKS.forEach(l => {
+        const p1 = POS[l.a], p2 = POS[l.b];
+        if (l.elbow) {
+          lHtml += `<polyline points="${p1.x},${p1.y} ${l.elbow[0]},${l.elbow[1]} ${p2.x},${p2.y}" fill="none" stroke="#64748B" stroke-width="2.4"/>`;
+        } else {
+          lHtml += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#64748B" stroke-width="2.4"/>`;
+        }
+      });
+
+      const mkPill = (cx, cy, text, color = '#1E293B', bg = 'rgba(255,255,255,0.95)', bd = '#CBD5E1') => {
+        const w = Math.max(46, text.length * 7.2 + 14);
+        return `
+          <g transform="translate(${cx},${cy})">
+            <rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="6" fill="${bg}" stroke="${bd}" stroke-width="1.2"/>
+            <text text-anchor="middle" y="4" font-size="10.8" font-weight="800" fill="${color}" class="mono">${text}</text>
+          </g>`;
+      };
+
+      // 接口与链路文字标注（所有接口均带白底圆角框，R2-R3 链路上下错位、水平间隔 > 60px）
+      lHtml += `
+        ${mkPill(448, 124, '201.1.3.9', '#1E293B')}
+        ${mkPill(460, 192, 'L0 (201.1.3.10)', '#1E293B')}
+        ${mkPill(292, 224, 'E0 (201.1.1.254)', '#1E293B')}
+        ${mkPill(482, 222, 'L1 (201.1.3.2)', '#1D4ED8', '#EFF6FF', '#93C5FD')}
+        ${mkPill(610, 268, '201.1.3.1', '#047857', '#ECFDF5', '#6EE7B7')}
+        ${mkPill(468, 304, 'E1 (192.168.3.254)', '#1D4ED8', '#EFF6FF', '#93C5FD')}
+        <text x="398" y="370" font-size="10.5" font-weight="800" fill="#059669" class="mono">P1</text>
+        <text x="336" y="446" font-size="10.5" font-weight="800" fill="#059669" class="mono">P2</text>
+        <text x="422" y="446" font-size="10.5" font-weight="800" fill="#059669" class="mono">P3</text>
+        <text x="444" y="396" font-size="10.5" font-weight="800" fill="#059669" class="mono">P4</text>
+      `;
+      $('layerLinks').innerHTML = lHtml;
+
+      // 4. 设备与云朵图标（R2 的 NAT 徽章置于左上方外侧清晰位置，不与圆环及任何连线冲突）
+      const mkRouter = (id, x, y, name, hasNat = false) => `
+        <g class="dev-clickable" data-dev="${id}" transform="translate(${x},${y})">
+          <circle r="27" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.4"/>
+          <path d="M -12 -10 L 12 10 M 12 -10 L -12 10" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/>
+          <circle r="11" fill="#2563EB"/>
+          <text text-anchor="middle" dy="4" font-size="11.5" font-weight="800" fill="#FFFFFF">${name}</text>
+          ${hasNat ? `<g transform="translate(-38, -32)"><rect x="-21" y="-9" width="42" height="18" rx="9" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1.5"/><text text-anchor="middle" y="3.5" font-size="10" font-weight="800" fill="#fff">NAT</text></g>` : ''}
+        </g>`;
+
+      const mkHost = (id, x, y, name, ip, mac) => `
+        <g class="dev-clickable" data-dev="${id}" transform="translate(${x},${y})">
+          <rect x="-24" y="-20" width="48" height="30" rx="5" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+          <rect x="-18" y="-14" width="36" height="18" rx="2" fill="#E0F2FE"/>
+          <path d="M -12 10 L 12 10 L 17 17 L -17 17 Z" fill="#64748B"/>
+          <text text-anchor="middle" y="-1" font-size="11.5" font-weight="800" fill="#0F172A">${name}</text>
+          <text text-anchor="middle" y="31" font-size="11" font-weight="800" fill="#0F172A" class="mono">${ip}</text>
+          <text text-anchor="middle" y="44" font-size="9.5" font-weight="700" fill="#64748B" class="mono">${mac}</text>
+        </g>`;
+
+      $('layerDevices').innerHTML = `
+        <!-- 顶部左：Internet + Web服务器S -->
+        <g class="dev-clickable" data-dev="Internet" transform="translate(${POS.Internet.x},${POS.Internet.y})">
+          <rect x="-92" y="-36" width="184" height="72" rx="34" fill="#F1F5F9" stroke="#475569" stroke-width="2.2"/>
+          <text text-anchor="middle" y="-12" font-size="12" font-weight="800" fill="#334155">☁️ Internet</text>
+          <text text-anchor="middle" y="6" font-size="11.5" font-weight="800" fill="#2563EB" class="mono">130.18.10.1</text>
+          <text text-anchor="middle" y="23" font-size="11.5" font-weight="800" fill="#0F172A">🖥️ Web服务器 S</text>
+        </g>
+
+        <!-- 中部左：201.1.1.0/24 云朵 -->
+        <g class="dev-clickable" data-dev="Net1" transform="translate(${POS.Net1.x},${POS.Net1.y})">
+          <rect x="-78" y="-27" width="156" height="54" rx="26" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+          <text text-anchor="middle" y="4" font-size="12" font-weight="800" fill="#1D4ED8" class="mono">☁️ 201.1.1.0/24</text>
+        </g>
+
+        <!-- DNS 服务器 -->
+        <g class="dev-clickable" data-dev="DNS" transform="translate(${POS.DNS.x},${POS.DNS.y})">
+          <rect x="-22" y="-28" width="44" height="56" rx="6" fill="#FFFFFF" stroke="#2563EB" stroke-width="2.2"/>
+          <line x1="-14" y1="-15" x2="14" y2="-15" stroke="#2563EB" stroke-width="2"/>
+          <line x1="-14" y1="-4" x2="14" y2="-4" stroke="#2563EB" stroke-width="2"/>
+          <circle cx="8" cy="12" r="3.5" fill="#059669"/>
+          <text text-anchor="middle" y="44" font-size="11.5" font-weight="800" fill="#0F172A">DNS服务器</text>
+          <text text-anchor="middle" y="58" font-size="11" font-weight="800" fill="#2563EB" class="mono">201.1.1.1</text>
+        </g>
+
+        <!-- 中部右：201.1.2.0/25 云朵 -->
+        <g class="dev-clickable" data-dev="Net2" transform="translate(${POS.Net2.x},${POS.Net2.y})">
+          <rect x="-80" y="-27" width="160" height="54" rx="26" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+          <text text-anchor="middle" y="4" font-size="12" font-weight="800" fill="#047857" class="mono">☁️ 201.1.2.0/25</text>
+        </g>
+
+        <!-- 路由器 R1, R2(NAT), R3 -->
+        ${mkRouter('R1', POS.R1.x, POS.R1.y, 'R1')}
+        ${mkRouter('R2', POS.R2.x, POS.R2.y, 'R2', true)}
+        ${mkRouter('R3', POS.R3.x, POS.R3.y, 'R3')}
+
+        <!-- 交换机 Switch (四向箭头图标) -->
+        <g class="dev-clickable" data-dev="Switch" transform="translate(${POS.Switch.x},${POS.Switch.y})">
+          <rect x="-42" y="-22" width="84" height="44" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="2.4"/>
+          <path d="M -24 -7 L 24 -7 M 18 -11 L 24 -7 L 18 -3 M 24 7 L -24 7 M -18 3 L -24 7 L -18 11" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text text-anchor="middle" y="-28" font-size="12" font-weight="800" fill="#047857">Switch (100Base-T)</text>
+        </g>
+
+        <!-- 集线器 Hub (单向粗箭头图标) -->
+        <g class="dev-clickable" data-dev="Hub" transform="translate(${POS.Hub.x},${POS.Hub.y})">
+          <rect x="-40" y="-22" width="80" height="44" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="2.4"/>
+          <path d="M -22 0 L 18 0 M 10 -8 L 20 0 L 10 8" fill="none" stroke="#D97706" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text text-anchor="middle" y="-28" font-size="12" font-weight="800" fill="#B45309">Hub (集线器)</text>
+        </g>
+
+        <!-- 主机 H1 ~ H4 -->
+        ${mkHost('H1', POS.H1.x, POS.H1.y, 'H1', '192.168.3.2', 'M_H1')}
+        ${mkHost('H2', POS.H2.x, POS.H2.y, 'H2', '192.168.3.3', 'M_H2')}
+        ${mkHost('H4', POS.H4.x, POS.H4.y, 'H4', '192.168.3.252', 'M_H4')}
+        ${mkHost('H3', POS.H3.x, POS.H3.y, 'H3', '192.168.3.251', 'M_H3')}
+
+        <!-- 右上角原图说明角标 -->
+        <g transform="translate(724, 16)">
+          <rect x="0" y="0" width="240" height="98" rx="10" fill="rgba(255,255,255,0.96)" stroke="#CBD5E1" stroke-width="1.3"/>
+          <text x="10" y="18" font-size="10.5" font-weight="800" fill="#0F172A">图中说明（原图还原）：</text>
+          <text x="10" y="34" font-size="10" fill="#334155">• R1~R3：路由器（R2 含 NAT）</text>
+          <text x="10" y="49" font-size="10" fill="#334155">• Switch：100Base-T 交换机</text>
+          <text x="10" y="64" font-size="10" fill="#334155">• Hub：100Base-T 集线器</text>
+          <text x="10" y="79" font-size="10" font-weight="700" fill="#2563EB">• H1~H4 默认 DNS：201.1.1.1</text>
+          <text x="10" y="92" font-size="9" fill="#64748B">提示：点击任意设备查作用与易错点</text>
+        </g>
+      `;
+
+      // 绑定设备点击详情事件
+      $('layerDevices').querySelectorAll('.dev-clickable').forEach(g => {
+        g.addEventListener('click', () => openDeviceModal(g.dataset.dev));
+      });
+    }
+
+    // =========================================================================
+    // 2. 公共静态路由表 & 6 大发信场景详细步骤数据
+    // =========================================================================
+    const R2_ROUTES = [
+      { dst: '192.168.3.0/24', nh: '直连', iface: 'E1' },
+      { dst: '201.1.1.0/24',   nh: '直连', iface: 'E0' },
+      { dst: '201.1.2.0/25',   nh: '201.1.3.1 (R3)', iface: 'L1' },
+      { dst: '0.0.0.0/0 (默认)', nh: '201.1.3.9 (R1)', iface: 'L0 (NAT)' }
+    ];
+
+    const SCENES = [
+      { id: 's1', name: '1. 同网段普通发信 (H1→H2)' },
+      { id: 's2', name: '2. Hub与冲突域特例 (H3↔H4/H1)' },
+      { id: 's3', name: '3. 跨网段内网发信 (H1→DNS)' },
+      { id: 's4', name: '4. 外网发信全流程 Boss (H3→Web S)' },
+      { id: 's5', name: '5. 多路径与最长前缀匹配 (H2→R3)' },
+      { id: 's6', name: '6. 广播边界与TTL归零异常' }
+    ];
+
+    function buildSceneSteps(sceneId) {
+      if (sceneId === 's1') {
+        return [
+          {
+            title: '1. 子网掩码按位与判定同网段 + ARP 缓存未命中',
+            type: '', protos: ['IPv4', 'ARP'],
+            desc: '<code>H1 (192.168.3.2)</code> 要向 <code>H2 (192.168.3.3)</code> 发信。先将双方 IP 与子网掩码 <code>255.255.255.0</code> 按位与，结果均为 <code>192.168.3.0</code>，判定<b>在同一局域网</b>！<br>H1 查本地 ARP 缓存表，没有 <code>192.168.3.3</code> 的 MAC 地址，于是构造 <b>ARP 广播请求分组</b>。',
+            pitfall: '⚠ 易错点：ARP 协议虽归属网络层，但直接封装在以太网 MAC 帧中（帧类型 0x0806），不封装在 IP 数据报里！',
+            hl: ['H1'], bubbles: [{ dev: 'H1', txt: '同网段! 发ARP广播', c: '#D97706' }],
+            hdr: {
+              l2: { src: 'M_H1', dst: 'FF-FF-FF-FF-FF-FF (广播)', type: '0x0806 (ARP)' },
+              l3: { msg: 'ARP 请求：谁是 192.168.3.3？请告诉 192.168.3.2' }
+            },
+            tables: { active: 'arp', mac: [], arp: [{ host: 'H1', ip: '-', mac: '空 (未命中)' }], nat: [], rtHit: -1 }
+          },
+          {
+            title: '2. Switch 自学习 (M_H1, P2) 并全端口泛洪 ARP 广播',
+            type: 'warn', protos: ['802.3', 'ARP'],
+            desc: 'ARP 广播帧到达 <code>Switch (P2)</code>：交换机先读取<b>源 MAC</b>，登记 <code>(M_H1, P2)</code> 到 MAC 表；看到目的 MAC 是全 F 广播，立即向<b>除入端口 P2 外的所有端口（P1→R2、P3→H2、P4→Hub→H3/H4）</b>泛洪！',
+            pitfall: '⚠ 核心易错点：R2-E1 收到该 ARP 广播后发现不是找自己，直接丢弃，绝不跨接口转发到 201.1.1.0/24 或 R1/R3（路由器隔离广播域）！',
+            hl: ['Switch', 'Hub', 'R2'], bubbles: [{ dev: 'Switch', txt: '学M_H1@P2 + 泛洪', c: '#D97706' }, { dev: 'R2', txt: '拦截广播✕', c: '#DC2626' }],
+            packets: [
+              { path: ['H1', 'Switch', 'H2'], txt: 'ARP广播', c: '#D97706' },
+              { path: ['H1', 'Switch', 'R2'], txt: 'ARP广播', c: '#D97706', dropAt: 'R2' },
+              { path: ['H1', 'Switch', 'Hub', 'H3'], txt: 'ARP广播', c: '#D97706', dropAt: 'H3' },
+              { path: ['H1', 'Switch', 'Hub', 'H4'], txt: 'ARP广播', c: '#D97706', dropAt: 'H4' }
+            ],
+            hdr: {
+              l2: { src: 'M_H1', dst: 'FF-FF-FF-FF-FF-FF', type: '0x0806 (ARP)' },
+              l3: { msg: 'ARP 请求：找 192.168.3.3' }
+            },
+            tables: { active: 'mac', mac: [{ mac: 'M_H1', port: 'P2', isNew: true }], arp: [{ host: 'H1', ip: '-', mac: '等待响应...' }], nat: [], rtHit: -1 }
+          },
+          {
+            title: '3. H2 单播回复 ARP 应答，Switch 学习 (M_H2, P3) 精准转发',
+            type: 'green', protos: ['ARP', '802.3'],
+            desc: '只有 <code>H2</code> 核对目标 IP 匹配！H2 顺便把 <code>(192.168.3.2 → M_H1)</code> 写入自己的 ARP 表，并向 H1 发送<b>单播 ARP 应答</b>。<br><code>Switch</code> 从 P3 收到后学习 <code>(M_H2, P3)</code>，查表已知 <code>M_H1</code> 在 P2，直接 P3→P2 精准单播！',
+            pitfall: '⚠ 高频考点：ARP 请求是广播，ARP 应答一定是单播！',
+            hl: ['H2', 'Switch', 'H1'], bubbles: [{ dev: 'H2', txt: '单播回复 M_H2', c: '#059669' }],
+            packets: [{ path: ['H2', 'Switch', 'H1'], txt: 'ARP应答(单播)', c: '#059669' }],
+            hdr: {
+              l2: { src: 'M_H2', srcCh: true, dst: 'M_H1', dstCh: true, type: '0x0806 (ARP)' },
+              l3: { msg: 'ARP 应答：192.168.3.3 的 MAC 是 M_H2' }
+            },
+            tables: {
+              active: 'mac',
+              mac: [{ mac: 'M_H1', port: 'P2', hit: true }, { mac: 'M_H2', port: 'P3', isNew: true }],
+              arp: [{ host: 'H1', ip: '192.168.3.3', mac: 'M_H2', isNew: true }], nat: [], rtHit: -1
+            }
+          },
+          {
+            title: '4. H1 封装正式 IP 数据帧，Switch 精准单播直达 H2',
+            type: 'green', protos: ['IPv4', '802.3'],
+            desc: 'H1 获得 <code>M_H2</code> 后，封装正式以太网数据帧发出。<code>Switch</code> 查 MAC 表命中 <code>(M_H2, P3)</code>，直接从 P2 转发至 P3！<b>H3、H4、R2 完全收不到该单播帧</b>，充分体现交换机隔离冲突域与全双工精准单播的优势。',
+            pitfall: '⚠ 同网段直达：全程不经过路由器 R2，IP 首部 TTL 保持 64 不减！',
+            hl: ['H1', 'Switch', 'H2'], bubbles: [{ dev: 'Switch', txt: 'P2→P3 精准单播', c: '#2563EB' }],
+            packets: [{ path: ['H1', 'Switch', 'H2'], txt: 'IP数据帧', c: '#2563EB' }],
+            hdr: {
+              l2: { src: 'M_H1', dst: 'M_H2', type: '0x0800 (IPv4)' },
+              l3: { src: '192.168.3.2', dst: '192.168.3.3', ttl: '64', proto: 'TCP/UDP' },
+              l7: { msg: '局域网应用数据载荷' }
+            },
+            tables: {
+              active: 'mac',
+              mac: [{ mac: 'M_H1', port: 'P2' }, { mac: 'M_H2', port: 'P3', hit: true }],
+              arp: [{ host: 'H1', ip: '192.168.3.3', mac: 'M_H2', hit: true }], nat: [], rtHit: -1
+            }
+          }
+        ];
+      }
+
+      if (sceneId === 's2') {
+        return [
+          {
+            title: '1. CSMA/CD 冲突演示：H3 与 H4 在 Hub 共享冲突域同时发帧',
+            type: 'danger', protos: ['CSMA/CD', '802.3'],
+            desc: '图中画圈的 <code>Hub</code> 是<b>物理层共享介质设备（100Base-T 半双工）</b>，<code>{Switch-P4, Hub, H3, H4}</code> 共处同一个冲突域！<br>若 <code>H3</code> 与 <code>H4</code> 同时发送信号，在 Hub 内部瞬间发生电磁信号碰撞！双方检测到冲突后立刻停发、发送 <b>Jam 阻塞信号</b>，并执行<b>二进制指数退避算法</b>随机等待。',
+            pitfall: '⚠ 必考坑点：Hub 下挂的所有主机共享 100Mbps 总带宽，且工作在半双工模式；而 Switch 连接 H1/H2 的端口是独立冲突域、全双工独享 100Mbps！',
+            hl: ['Hub', 'H3', 'H4'], collisionAt: 'Hub',
+            bubbles: [{ dev: 'Hub', txt: '💥 信号碰撞! 触发退避', c: '#DC2626' }],
+            packets: [
+              { path: ['H3', 'Hub'], txt: 'H3帧', c: '#DC2626' },
+              { path: ['H4', 'Hub'], txt: 'H4帧', c: '#DC2626' }
+            ],
+            hdr: { l2: { src: 'M_H3 / M_H4', dst: '碰撞损坏', type: 'CSMA/CD 阻塞 Jam' } },
+            tables: { active: 'mac', mac: [{ mac: 'M_H1', port: 'P2' }, { mac: 'M_H4', port: 'P4' }], arp: [], nat: [], rtHit: -1 }
+          },
+          {
+            title: '2. H3 退避后单播发给 H4：Hub 物理层盲目泛洪给 H4 与 Switch',
+            type: 'warn', protos: ['802.3'],
+            desc: '<code>H3</code> 退避结束率先发送单播帧（<code>Dst MAC = M_H4</code>）。<code>Hub</code> 工作在物理层，<b>完全不识别 MAC 地址</b>，对电信号放大整形后向<b>所有其他端口广播</b>：同时发往 <code>H4</code> 和 <code>Switch-P4</code>！',
+            pitfall: '⚠ 易错点：即使发送的是单播帧，只要经过 Hub，物理层也会广播到 Hub 的每一个其他端口！',
+            hl: ['H3', 'Hub', 'H4', 'Switch'],
+            bubbles: [{ dev: 'Hub', txt: '物理层盲目泛洪', c: '#D97706' }],
+            packets: [
+              { path: ['H3', 'Hub', 'H4'], txt: '单播帧(→H4)', c: '#059669' },
+              { path: ['H3', 'Hub', 'Switch'], txt: '泄露至P4', c: '#D97706' }
+            ],
+            hdr: {
+              l2: { src: 'M_H3', dst: 'M_H4', type: '0x0800 (IPv4)' },
+              l3: { src: '192.168.3.251', dst: '192.168.3.252', ttl: '64', proto: 'ICMP/TCP' }
+            },
+            tables: { active: 'mac', mac: [{ mac: 'M_H1', port: 'P2' }, { mac: 'M_H4', port: 'P4' }, { mac: 'M_H3', port: 'P4', isNew: true }], arp: [], nat: [], rtHit: -1 }
+          },
+          {
+            title: '3. Switch “进出同口”过滤丢弃：绝不转发给 H1/H2/R2！',
+            type: 'purple', protos: ['802.3'],
+            desc: '<code>Switch</code> 从 <code>P4</code> 收到 H3 发来的帧，先学习 <code>(M_H3, P4)</code>；再查目的 <code>M_H4</code> 发现也在 <code>P4</code>！因为<b>目的端口 == 入端口（同为 P4）</b>，Switch 判定它们在同一网段且 Hub 已送达，立即<b>直接过滤丢弃</b>！',
+            pitfall: '⚠ 408 大题必考：交换机查表发现“进出同口”时必须丢弃，H1、H2 和 R2 完全不会收到！',
+            hl: ['Switch'], dropMark: 'Switch',
+            bubbles: [{ dev: 'Switch', txt: 'P4进P4出 → 过滤丢弃✕', c: '#DC2626' }],
+            hdr: { l2: { src: 'M_H3', dst: 'M_H4 (同在P4)', type: 'Switch 过滤丢弃' } },
+            tables: { active: 'mac', mac: [{ mac: 'M_H1', port: 'P2' }, { mac: 'M_H4', port: 'P4', hit: true }, { mac: 'M_H3', port: 'P4' }], arp: [], nat: [], rtHit: -1 }
+          },
+          {
+            title: '4. 反向特例 H1 → H3：Switch 精准发 P4，Hub 泛洪导致 H4 链路层丢弃',
+            type: 'warn', protos: ['802.3', 'IPv4'],
+            desc: '现在 <code>H1</code> 发单播帧给 <code>H3</code>：<code>Switch</code> 查表精准从 <code>P4</code> 发出（H2、R2 收不到）；但 <code>Hub</code> 收到后依然<b>盲目泛洪给 H3 和 H4</b>！<br>结果：<code>H3</code> 核对目的 MAC 匹配接收；<b><code>H4</code> 物理层必然收到比特流，但在数据链路层网卡比对目的 MAC 不符后丢弃</b>！',
+            pitfall: '⚠ 经典选择题：H1 给 H3 发单播时，H4 能不能收到帧？答：物理层能收到，数据链路层网卡发现目的 MAC≠M_H4 后丢弃！',
+            hl: ['H1', 'Switch', 'Hub', 'H3', 'H4'],
+            bubbles: [{ dev: 'H4', txt: 'MAC不符，网卡丢弃✕', c: '#DC2626' }, { dev: 'H3', txt: '✔ 校验匹配接收', c: '#059669' }],
+            packets: [
+              { path: ['H1', 'Switch', 'Hub', 'H3'], txt: '单播→H3', c: '#2563EB' },
+              { path: ['H1', 'Switch', 'Hub', 'H4'], txt: 'Hub泛洪', c: '#D97706', dropAt: 'H4' }
+            ],
+            hdr: {
+              l2: { src: 'M_H1', srcCh: true, dst: 'M_H3', dstCh: true, type: '0x0800 (IPv4)' },
+              l3: { src: '192.168.3.2', dst: '192.168.3.251', ttl: '64', proto: 'TCP' }
+            },
+            tables: { active: 'mac', mac: [{ mac: 'M_H1', port: 'P2' }, { mac: 'M_H3', port: 'P4', hit: true }, { mac: 'M_H4', port: 'P4' }], arp: [], nat: [], rtHit: -1 }
+          }
+        ];
+      }
+
+      if (sceneId === 's3') {
+        return [
+          {
+            title: '1. H1 判定跨网段 → 找默认网关 R2-E1 的 MAC（绝不 ARP 问 DNS！）',
+            type: 'warn', protos: ['DNS', 'UDP', 'ARP'],
+            desc: '<code>H1 (192.168.3.2)</code> 要向默认 DNS <code>201.1.1.1</code> 查询 Web 服务器 S 的 IP。掩码按位与得 <code>192.168.3.0 ≠ 201.1.1.0</code>，判定<b>跨网段</b>！<br>H1 查默认网关 <code>R2-E1 (192.168.3.254)</code>，通过 ARP 获取 <b><code>M_R2_E1</code></b>。',
+            pitfall: '⚠ 超级易错点：跨网段发信时，目的 IP 填最终目标 (201.1.1.1)，但目的 MAC 必须填默认网关 (M_R2_E1)！绝不能发 ARP 广播去问 201.1.1.1！',
+            hl: ['H1', 'R2'], bubbles: [{ dev: 'H1', txt: '跨网段! 目的MAC=网关R2-E1', c: '#D97706' }],
+            packets: [{ path: ['H1', 'Switch', 'R2'], txt: 'DNS查询(UDP 53)', c: '#2563EB' }],
+            hdr: {
+              l2: { src: 'M_H1', dst: 'M_R2_E1 (网关!)', type: '0x0800 (IPv4)' },
+              l3: { src: '192.168.3.2', dst: '201.1.1.1', ttl: '64', proto: '17 (UDP)' },
+              l4: { src: '50001', dst: '53 (DNS)' },
+              l7: { msg: 'DNS Query: Web服务器S 的 A 记录?' }
+            },
+            tables: { active: 'arp', mac: [{ mac: 'M_H1', port: 'P2' }, { mac: 'M_R2_E1', port: 'P1', hit: true }], arp: [{ host: 'H1', ip: '192.168.3.254', mac: 'M_R2_E1', hit: true }], nat: [], rtHit: -1 }
+          },
+          {
+            title: '2. R2 路由转发：逐跳换 MAC、TTL-1，直连 E0 发出（不经 NAT）',
+            type: 'purple', protos: ['IPv4', '802.3'],
+            desc: '<code>R2</code> 在 E1 口拆去 L2 帧头，校验 IP 首部，将 <b><code>TTL: 64 → 63</code></b> 并重算 IP 首部校验和。查路由表命中直连项 <code>201.1.1.0/24 → E0</code>（内部直连网段，不走 L0 公网 NAT）。<br>在 E0 口重新封装新 L2 帧头：<code>Src MAC = M_R2_E0, Dst MAC = M_DNS</code>，<b>源/目的 IP 保持不变</b>！',
+            pitfall: '⚠ 路由器核心铁律：每过一跳路由器，源/目的 MAC 必换，TTL 必减 1 并重算首部检验和；不经过 NAT 时源/目的 IP 恒不变！',
+            hl: ['R2', 'Net1', 'DNS'], bubbles: [{ dev: 'R2', txt: '换MAC + TTL:64→63', c: '#7C3AED' }],
+            packets: [{ path: ['R2', 'Net1', 'DNS'], txt: 'DNS查询(TTL=63)', c: '#7C3AED' }],
+            hdr: {
+              l2: { src: 'M_R2_E0', srcOld: 'M_H1', srcCh: true, dst: 'M_DNS', dstOld: 'M_R2_E1', dstCh: true, type: '0x0800' },
+              l3: { src: '192.168.3.2', dst: '201.1.1.1', ttl: '63', ttlOld: '64', ttlCh: true, proto: '17 (UDP)' },
+              l4: { src: '50001', dst: '53 (DNS)' },
+              l7: { msg: 'DNS Query: Web服务器S ?' }
+            },
+            tables: { active: 'rt', mac: [], arp: [{ host: 'R2', ip: '201.1.1.1', mac: 'M_DNS', hit: true }], nat: [], rtHit: 1 }
+          },
+          {
+            title: '3. DNS 服务器返回 A 记录 130.18.10.1，经 R2 送回 H1',
+            type: 'green', protos: ['DNS', 'UDP', 'IPv4'],
+            desc: '<code>DNS 服务器 (201.1.1.1)</code> 查询区文件，构造 UDP 应答报文（<code>53 → 50001</code>）返回 <b><code>A 记录: 130.18.10.1</code></b>。<br>经 <code>R2</code> 再次执行 <code>TTL: 64 → 63</code> 与更换帧头（<code>M_R2_E1 → M_H1</code>），通过 Switch 单播送回 H1！',
+            pitfall: '⚠ 注意：DNS 是应用层协议，常规域名解析使用 UDP 53 端口（响应超 512B 或区传送时用 TCP 53）。',
+            hl: ['DNS', 'R2', 'H1'], bubbles: [{ dev: 'DNS', txt: '返回 130.18.10.1', c: '#059669' }],
+            packets: [{ path: ['DNS', 'Net1', 'R2', 'Switch', 'H1'], txt: 'DNS响应: 130.18.10.1', c: '#059669' }],
+            hdr: {
+              l2: { src: 'M_R2_E1', srcCh: true, dst: 'M_H1', dstCh: true, type: '0x0800' },
+              l3: { src: '201.1.1.1', srcCh: true, dst: '192.168.3.2', dstCh: true, ttl: '63', ttlOld: '64', ttlCh: true, proto: '17 (UDP)' },
+              l4: { src: '53', srcCh: true, dst: '50001', dstCh: true },
+              l7: { msg: 'DNS Answer: Web服务器S = 130.18.10.1' }
+            },
+            tables: { active: 'rt', mac: [], arp: [], nat: [], rtHit: 0 }
+          }
+        ];
+      }
+
+      if (sceneId === 's4') {
+        return [
+          {
+            title: '1. 前置准备：DNS 已解析 130.18.10.1 + TCP 三次握手已建立连接',
+            type: '', protos: ['DNS', 'TCP', 'HTTP'],
+            desc: '在发送 HTTP 请求前，<code>H3 (192.168.3.251)</code> 已先向默认 DNS <code>201.1.1.1</code> 查得 <code>Web服务器S = 130.18.10.1</code>，并与 <code>130.18.10.1:80</code> 完成了 <b>TCP 三次握手（SYN / SYN+ACK / ACK）</b>，握手过程同样经过 R2 的 NAT 转换。',
+            pitfall: '⚠ 必考顺序：浏览器访问域名全过程 = DNS解析(UDP) → TCP三次握手 → HTTP请求与响应 → TCP四次挥手。',
+            hl: ['H3', 'Internet'], bubbles: [{ dev: 'H3', txt: 'TCP连接已建立!', c: '#2563EB' }],
+            hdr: {
+              l4: { src: '40001', dst: '80 (HTTP) · ESTABLISHED' },
+              l7: { msg: '准备发送 HTTP GET /index.html' }
+            },
+            tables: { active: 'nat', mac: [{ mac: 'M_H3', port: 'P4' }, { mac: 'M_R2_E1', port: 'P1' }], arp: [{ host: 'H3', ip: '192.168.3.254', mac: 'M_R2_E1' }], nat: [], rtHit: -1 }
+          },
+          {
+            title: '2. H3 发出 HTTP GET → 穿越 Hub (泛洪 H4 丢弃) 与 Switch 单播至 R2',
+            type: 'warn', protos: ['HTTP', 'TCP', 'IPv4', '802.3'],
+            desc: '<code>H3</code> 封装 HTTP GET 请求，目的 MAC 填网关 <code>M_R2_E1</code>。<br>经 <code>Hub</code> 时物理层泛洪给 <code>H4</code>（H4 链路层核对 MAC 不符丢弃）和 <code>Switch</code>；<code>Switch</code> 查 MAC 表精准单播 P4→P1 送达 <code>R2-E1</code>（H1/H2 收不到）。',
+            pitfall: '⚠ 易错点：此时源 IP 是私有地址 192.168.3.251，它绝不能直接出现在 Internet 公网上！',
+            hl: ['H3', 'Hub', 'Switch', 'R2'],
+            bubbles: [{ dev: 'H4', txt: 'MAC不符丢弃✕', c: '#DC2626' }],
+            packets: [
+              { path: ['H3', 'Hub', 'Switch', 'R2'], txt: 'HTTP GET', c: '#2563EB' },
+              { path: ['H3', 'Hub', 'H4'], txt: 'Hub泛洪', c: '#D97706', dropAt: 'H4' }
+            ],
+            hdr: {
+              l2: { src: 'M_H3', dst: 'M_R2_E1 (网关)', type: '0x0800' },
+              l3: { src: '192.168.3.251', dst: '130.18.10.1', ttl: '64', proto: '6 (TCP)' },
+              l4: { src: '40001', dst: '80 (HTTP)' },
+              l7: { msg: 'GET /index.html HTTP/1.1' }
+            },
+            tables: { active: 'mac', mac: [{ mac: 'M_H3', port: 'P4' }, { mac: 'M_R2_E1', port: 'P1', hit: true }], arp: [], nat: [], rtHit: -1 }
+          },
+          {
+            title: '3. R2 命中默认路由 + 执行 NAPT 转换（改源IP、改源端口、重算双校验和！）',
+            type: 'purple', protos: ['NAT/NAPT', 'IPv4', 'TCP'],
+            desc: '<code>R2</code> 查路由表命中默认路由 <code>0.0.0.0/0 → L0 (下一跳 R1: 201.1.3.9)</code>。<br>因出接口 <code>L0</code> 启用 <b>NAPT</b>，R2 在 NAT 表登记 <code>192.168.3.251:40001 ↔ 201.1.3.10:50080</code>，将 <b>Src IP 改为 <code>201.1.3.10</code></b>、<b>Src Port 改为 <code>50080</code></b>、<b><code>TTL: 64→63</code></b>，并<b>重算 IP 首部检验和与 TCP 检验和</b>，发往 R1！',
+            pitfall: '⚠ 408 必考核心：普通路由器只工作到网络层，但 NAPT 路由器必须修改传输层端口号并重算 TCP/UDP 检验和！',
+            hl: ['R2', 'R1'], bubbles: [{ dev: 'R2', txt: 'NAPT: 192.168.3.251:40001 → 201.1.3.10:50080', c: '#7C3AED' }],
+            packets: [{ path: ['R2', 'R1'], txt: 'NAPT后 GET', c: '#7C3AED' }],
+            hdr: {
+              l2: { src: 'L0链路帧', srcCh: true, dst: 'R1(201.1.3.9)', dstCh: true, type: 'PPP/HDLC' },
+              l3: { src: '201.1.3.10', srcOld: '192.168.3.251', srcCh: true, dst: '130.18.10.1', ttl: '63', ttlOld: '64', ttlCh: true, proto: '6 (TCP)' },
+              l4: { src: '50080', srcOld: '40001', srcCh: true, dst: '80 (HTTP)' },
+              l7: { msg: 'GET /index.html HTTP/1.1' }
+            },
+            tables: { active: 'nat', mac: [], arp: [], nat: [{ inAddr: '192.168.3.251:40001', outAddr: '201.1.3.10:50080', isNew: true }], rtHit: 3 }
+          },
+          {
+            title: '4. R1 转发至 Internet Web 服务器 S（R1 根本不知道 H3 的存在）',
+            type: '', protos: ['IPv4', 'TCP'],
+            desc: '<code>R1 (201.1.3.9)</code> 收到分组，看到的源 IP 已经是合法公网地址 <code>201.1.3.10</code>（完全看不到私有地址 H3）。R1 执行 <b><code>TTL: 63 → 62</code></b>、重算 IP 首部检验和并更换 L2 帧头，发往 Internet 中的 <code>Web服务器 S (130.18.10.1)</code>！',
+            pitfall: '⚠ 记住：R1 不做 NAT，只做常规路由转发（换 MAC/帧头、TTL 减 1、源/目的 IP 不变）。',
+            hl: ['R1', 'Internet'], bubbles: [{ dev: 'R1', txt: 'TTL:63→62 转发公网', c: '#2563EB' }],
+            packets: [{ path: ['R1', 'Internet'], txt: 'HTTP GET(TTL=62)', c: '#2563EB' }],
+            hdr: {
+              l2: { src: 'R1外口', srcCh: true, dst: 'Internet下一跳', dstCh: true, type: '广域网帧' },
+              l3: { src: '201.1.3.10', dst: '130.18.10.1', ttl: '62', ttlOld: '63', ttlCh: true, proto: '6 (TCP)' },
+              l4: { src: '50080', dst: '80 (HTTP)' },
+              l7: { msg: 'GET /index.html HTTP/1.1' }
+            },
+            tables: { active: 'nat', mac: [], arp: [], nat: [{ inAddr: '192.168.3.251:40001', outAddr: '201.1.3.10:50080' }], rtHit: 3 }
+          },
+          {
+            title: '5. Web 服务器 S 返回 HTTP 200 OK → 经 R1 回传至 R2-L0',
+            type: 'green', protos: ['HTTP', 'TCP', 'IPv4'],
+            desc: '<code>Web服务器 S</code> 响应网页，目的地址填 <b><code>201.1.3.10:50080</code></b>（即 R2 的公网 NAT 口！），<code>TTL = 64</code>。经过 <code>R1</code> 转发给 <code>R2-L0</code> 时，<code>TTL: 64 → 63</code>。',
+            pitfall: '⚠ 易错点：外网服务器回包的目的 IP 绝对不是 192.168.3.251，而是 NAT 路由器的外网 IP 201.1.3.10！',
+            hl: ['Internet', 'R1', 'R2'], bubbles: [{ dev: 'Internet', txt: '回复 201.1.3.10:50080', c: '#059669' }],
+            packets: [{ path: ['Internet', 'R1', 'R2'], txt: 'HTTP 200 OK', c: '#059669' }],
+            hdr: {
+              l2: { src: 'R1(201.1.3.9)', srcCh: true, dst: 'R2-L0', dstCh: true, type: 'PPP/HDLC' },
+              l3: { src: '130.18.10.1', srcCh: true, dst: '201.1.3.10', dstCh: true, ttl: '63', ttlOld: '64', ttlCh: true, proto: '6 (TCP)' },
+              l4: { src: '80', srcCh: true, dst: '50080', dstCh: true },
+              l7: { msg: 'HTTP/1.1 200 OK (HTML 网页)' }
+            },
+            tables: { active: 'nat', mac: [], arp: [], nat: [{ inAddr: '192.168.3.251:40001', outAddr: '201.1.3.10:50080', hit: true }], rtHit: -1 }
+          },
+          {
+            title: '6. R2 查 NAT 表逆向还原 + 经 Switch/Hub 最终送达 H3 浏览器！',
+            type: 'green', protos: ['NAT/NAPT', '802.3', 'HTTP'],
+            desc: '<code>R2</code> 查 NAT 表命中 <code>201.1.3.10:50080</code>，精准将 <b>Dst IP 还原为 <code>192.168.3.251</code></b>、<b>Dst Port 还原为 <code>40001</code></b>、<code>TTL: 63→62</code>，重算校验和！<br>在 E1 口封装 <code>M_R2_E1 → M_H3</code>，经 Switch 单播 P4、Hub 泛洪（H4 丢弃），最终由 <code>H3</code> 交付 40001 端口渲染网页！',
+            pitfall: '⚠ 全程回顾：外网发起主动连接无法穿透 NAT，因为 NAT 表中还没有对应的外→内端口映射项！',
+            hl: ['R2', 'Switch', 'Hub', 'H3'],
+            bubbles: [{ dev: 'R2', txt: '逆向还原→H3:40001', c: '#7C3AED' }, { dev: 'H3', txt: '✔ 网页加载成功!', c: '#059669' }],
+            packets: [
+              { path: ['R2', 'Switch', 'Hub', 'H3'], txt: '200 OK→H3', c: '#059669' },
+              { path: ['R2', 'Switch', 'Hub', 'H4'], txt: 'Hub泛洪', c: '#D97706', dropAt: 'H4' }
+            ],
+            hdr: {
+              l2: { src: 'M_R2_E1', srcCh: true, dst: 'M_H3', dstCh: true, type: '0x0800' },
+              l3: { src: '130.18.10.1', dst: '192.168.3.251', dstOld: '201.1.3.10', dstCh: true, ttl: '62', ttlOld: '63', ttlCh: true, proto: '6 (TCP)' },
+              l4: { src: '80', dst: '40001', dstOld: '50080', dstCh: true },
+              l7: { msg: 'HTTP/1.1 200 OK → H3 浏览器' }
+            },
+            tables: { active: 'nat', mac: [], arp: [], nat: [{ inAddr: '192.168.3.251:40001', outAddr: '201.1.3.10:50080', hit: true }], rtHit: 0 }
+          }
+        ];
+      }
+
+      if (sceneId === 's5') {
+        return [
+          {
+            title: '1. H2 发往 201.1.2.10：跨网段交默认网关 R2-E1',
+            type: '', protos: ['IPv4', '802.3'],
+            desc: '<code>H2 (192.168.3.3)</code> 发往右侧子网 <code>201.1.2.10</code>，按位与判定跨网段，封装目的 MAC 为网关 <code>M_R2_E1</code>，经 Switch 单播送达 <code>R2</code>。',
+            pitfall: '⚠ 无论去往哪个外网子网，H2 第一跳目的 MAC 永远是默认网关 M_R2_E1。',
+            hl: ['H2', 'Switch', 'R2'],
+            packets: [{ path: ['H2', 'Switch', 'R2'], txt: 'Dst:201.1.2.10', c: '#2563EB' }],
+            hdr: {
+              l2: { src: 'M_H2', dst: 'M_R2_E1', type: '0x0800' },
+              l3: { src: '192.168.3.3', dst: '201.1.2.10', ttl: '64', proto: 'TCP' }
+            },
+            tables: { active: 'rt', mac: [], arp: [], nat: [], rtHit: -1 }
+          },
+          {
+            title: '2. R2 最长前缀匹配（LPM）：/25 > /0，选择 L1 发往 R3！',
+            type: 'purple', protos: ['IPv4'],
+            desc: '<code>R2</code> 查路由表，<code>201.1.2.10</code> 同时匹配 <code>201.1.2.0/25 (→L1, R3)</code> 和默认路由 <code>0.0.0.0/0 (→L0, R1)</code>！<br>依据<b>最长前缀匹配原则（/25 &gt; /0）</b>，R2 选择从 <code>L1</code> 发出给下一跳 <code>R3 (201.1.3.1)</code>，<code>TTL: 64→63</code>！',
+            pitfall: '⚠ 为什么不走 R1？因为 201.1.2.0/25 的前缀长度 25 远大于默认路由的 0！',
+            hl: ['R2', 'R3'], bubbles: [{ dev: 'R2', txt: 'LPM命中 /25 → 走L1(R3)', c: '#7C3AED' }],
+            packets: [{ path: ['R2', 'R3'], txt: 'L1→R3(TTL=63)', c: '#7C3AED' }],
+            hdr: {
+              l2: { src: 'R2-L1', srcCh: true, dst: 'R3(201.1.3.1)', dstCh: true, type: 'PPP/HDLC' },
+              l3: { src: '192.168.3.3', dst: '201.1.2.10', ttl: '63', ttlOld: '64', ttlCh: true, proto: 'TCP' }
+            },
+            tables: { active: 'rt', mac: [], arp: [], nat: [], rtHit: 2 }
+          },
+          {
+            title: '3. R3 查直连路由交付 201.1.2.0/25 子网',
+            type: 'green', protos: ['IPv4'],
+            desc: '<code>R3</code> 收到后查直连路由 <code>201.1.2.0/25</code>，执行 <code>TTL: 63→62</code>，重算首部检验和并重新封装帧头，直接交付给目标主机 <code>201.1.2.10</code>！',
+            pitfall: '⚠ 路由经过 R2 和 R3 两台路由器，TTL 共减 2（64 → 63 → 62）。',
+            hl: ['R3', 'Net2'], bubbles: [{ dev: 'R3', txt: '直连交付(TTL=62)', c: '#059669' }],
+            packets: [{ path: ['R3', 'Net2'], txt: '交付 201.1.2.10', c: '#059669' }],
+            hdr: {
+              l2: { src: 'R3右口', srcCh: true, dst: 'M_201.1.2.10', dstCh: true, type: '0x0800' },
+              l3: { src: '192.168.3.3', dst: '201.1.2.10', ttl: '62', ttlOld: '63', ttlCh: true, proto: 'TCP' }
+            },
+            tables: { active: 'rt', mac: [], arp: [], nat: [], rtHit: 2 }
+          },
+          {
+            title: '4. 🔥 高频 /25 子网掩码陷阱：若发往 201.1.2.200 会走哪条路？',
+            type: 'danger', protos: ['IPv4'],
+            desc: '<code>201.1.2.0/25</code> 的掩码是 <code>255.255.255.128</code>，范围仅为 <b><code>201.1.2.0 ~ 201.1.2.127</code></b>！<br>因此 <code>201.1.2.200</code> <b>不匹配</b> <code>201.1.2.0/25</code>，R2 只能退而匹配默认路由 <code>0.0.0.0/0</code>，从 <b><code>L0 → R1</code></b> 发出！',
+            pitfall: '⚠ 408 经典计算陷阱：看到 /25 一定要立刻算出第 4 字节前 1 位为 0（0~127），200 的第 4 字节最高位为 1，绝不在此子网内！',
+            hl: ['R2', 'R1'], bubbles: [{ dev: 'R2', txt: '200∉[0,127] → 走默认L0!', c: '#DC2626' }],
+            packets: [{ path: ['R2', 'R1'], txt: '201.1.2.200→R1', c: '#DC2626' }],
+            hdr: {
+              l2: { src: 'R2-L0', srcCh: true, dst: 'R1(201.1.3.9)', dstCh: true, type: 'PPP/HDLC' },
+              l3: { src: '201.1.3.10 (NAT)', srcCh: true, dst: '201.1.2.200', dstCh: true, ttl: '63', proto: 'TCP' }
+            },
+            tables: { active: 'rt', mac: [], arp: [], nat: [], rtHit: 3 }
+          }
+        ];
+      }
+
+      // 场景 6：广播边界与 TTL 归零异常
+      return [
+        {
+          title: '1. 广播风暴边界：H1 发受限广播 255.255.255.255，R2 坚决拦截！',
+          type: 'warn', protos: ['IPv4', '802.3'],
+          desc: '<code>H1</code> 发送受限广播（<code>Dst IP=255.255.255.255</code>, <code>Dst MAC=FF-FF-FF-FF-FF-FF</code>）。<code>Switch</code> 与 <code>Hub</code> 均会全端口泛洪，使 <code>H2、H3、H4</code> 与 <code>R2-E1</code> 全部收到。<br>但 <b><code>R2</code> 收到后彻底拦截，绝不向 E0、L0、L1 转发</b>！',
+          pitfall: '⚠ 铁律：交换机和集线器都不隔离广播域，只有路由器（或划分 VLAN）才能隔离广播域！',
+          hl: ['H1', 'Switch', 'Hub', 'R2'],
+          bubbles: [{ dev: 'R2', txt: '🛡️ 路由器隔离广播域✕', c: '#DC2626' }],
+          packets: [
+            { path: ['H1', 'Switch', 'H2'], txt: '受限广播', c: '#D97706' },
+            { path: ['H1', 'Switch', 'Hub', 'H3'], txt: '受限广播', c: '#D97706' },
+            { path: ['H1', 'Switch', 'Hub', 'H4'], txt: '受限广播', c: '#D97706' },
+            { path: ['H1', 'Switch', 'R2'], txt: '止步R2', c: '#DC2626', dropAt: 'R2' }
+          ],
+          hdr: {
+            l2: { src: 'M_H1', dst: 'FF-FF-FF-FF-FF-FF', type: '0x0800' },
+            l3: { src: '192.168.3.2', dst: '255.255.255.255', ttl: '64', proto: 'UDP' }
+          },
+          tables: { active: 'rt', mac: [], arp: [], nat: [], rtHit: -1 }
+        },
+        {
+          title: '2. TTL 归零异常（Traceroute 原理）：H1 发 TTL=1 探测包抵 R2 被丢弃',
+          type: 'danger', protos: ['IPv4', 'ICMP'],
+          desc: '假设 <code>H1</code> 发送一个 <b><code>TTL = 1</code></b> 的探测包发往 <code>130.18.10.1</code>。到达 <code>R2</code> 后，R2 执行 <b><code>TTL = 1 - 1 = 0</code></b>，立即将该数据报<b>丢弃</b>！',
+          pitfall: '⚠ 易错点：TTL 单位是“跳数”而不是秒！只要在路由器减 1 后变为 0，即使下一跳就是目的地也必须丢弃。',
+          hl: ['H1', 'R2'], dropMark: 'R2',
+          bubbles: [{ dev: 'R2', txt: 'TTL: 1→0 丢弃!', c: '#DC2626' }],
+          packets: [{ path: ['H1', 'Switch', 'R2'], txt: '探测包(TTL=1)', c: '#DC2626', dropAt: 'R2' }],
+          hdr: {
+            l2: { src: 'M_H1', dst: 'M_R2_E1', type: '0x0800' },
+            l3: { src: '192.168.3.2', dst: '130.18.10.1', ttl: '0 (丢弃!)', ttlOld: '1', ttlCh: true, proto: '17 (UDP)' }
+          },
+          tables: { active: 'rt', mac: [], arp: [], nat: [], rtHit: -1 }
+        },
+        {
+          title: '3. R2 回传 ICMP 时间超过差错报文给 H1',
+          type: 'purple', protos: ['ICMP', 'IPv4'],
+          desc: '<code>R2</code> 丢弃分组后，封装一个 <b>ICMP 时间超过（Time Exceeded）差错报告报文</b>（封装在 IP 数据报中，协议号 <code>1</code>），源 IP 为 <code>192.168.3.254</code>，目的 IP 为 <code>192.168.3.2</code>，发回给 <code>H1</code>！这就是 <code>traceroute</code> 探测沿途路由器的底层原理。',
+          pitfall: '⚠ 必考 4 种不发 ICMP 差错的情况：对 ICMP 差错报文自身、后续分片、多播地址、特殊地址(127.0.0.0/0.0.0.0)均不发差错报告！',
+          hl: ['R2', 'H1'], bubbles: [{ dev: 'R2', txt: '回传 ICMP 超时报文', c: '#7C3AED' }],
+          packets: [{ path: ['R2', 'Switch', 'H1'], txt: 'ICMP Time Exceeded', c: '#7C3AED' }],
+          hdr: {
+            l2: { src: 'M_R2_E1', srcCh: true, dst: 'M_H1', dstCh: true, type: '0x0800' },
+            l3: { src: '192.168.3.254', srcCh: true, dst: '192.168.3.2', dstCh: true, ttl: '64', proto: '1 (ICMP)' },
+            l7: { msg: 'ICMP Type=11 (Time Exceeded): 分组在 R2 耗尽 TTL' }
+          },
+          tables: { active: 'rt', mac: [], arp: [], nat: [], rtHit: 0 }
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 3. 部件详情词典 & 协议全景表数据
+    // =========================================================================
+    const DEVICE_INFO = {
+      R2: {
+        name: '路由器 R2（带 NAT 功能）', layer: '网络层 + 传输层(NAPT)',
+        params: 'L0(NAT: 201.1.3.10) · E0(201.1.1.254) · L1(201.1.3.2) · E1(192.168.3.254)',
+        role: '内网 192.168.3.0/24 的默认网关；负责路由转发、隔离广播域，并在 L0 外网口执行 NAPT 私网↔公网地址与端口转换。',
+        domain: '同时隔离冲突域 + 隔离广播域',
+        protos: 'IPv4、NAT/NAPT、ARP、ICMP、路由协议',
+        pitfalls: ['NAPT 路由器不仅改 IP，还改传输层端口号并重算 IP/TCP 检验和！', '发往 201.1.1.0/24 (DNS) 走直连口 E0，发往公网 130.18.10.1 走 L0 做 NAT。']
+      },
+      R1: {
+        name: '边界路由器 R1', layer: '网络层',
+        params: '下侧接口 201.1.3.9（连 R2-L0），左连 Internet，右下连 R3',
+        role: '连接 Internet 公网与内部骨干链路；只做常规路由转发（换帧头、TTL-1）。',
+        domain: '隔离冲突域 + 隔离广播域',
+        protos: 'IPv4、BGP/OSPF、ICMP',
+        pitfalls: ['R1 看到的来自 H1~H4 的外网包源 IP 已经是 R2-L0 的 201.1.3.10，R1 完全不知道私有地址的存在。']
+      },
+      R3: {
+        name: '路由器 R3', layer: '网络层',
+        params: '左口 201.1.3.1（连 R2-L1），右连 201.1.2.0/25，上连 R1',
+        role: '连接右侧 201.1.2.0/25 子网与 R1/R2 骨干。',
+        domain: '隔离冲突域 + 隔离广播域',
+        protos: 'IPv4、OSPF/RIP、ARP、ICMP',
+        pitfalls: ['右侧子网 201.1.2.0/25 的有效范围仅 201.1.2.0~201.1.2.127（可用主机 .1~.126），.200 不在此子网！']
+      },
+      Switch: {
+        name: '100Base-T 以太网交换机 (Switch)', layer: '数据链路层（多接口网桥）',
+        params: 'P1(R2-E1) · P2(H1) · P3(H2) · P4(Hub)',
+        role: '通过逆向学习源 MAC 建立转发表，实现全双工精准单播转发；支持“进出同口”过滤丢弃。',
+        domain: '✅ 隔离冲突域（每口独立）｜❌ 不隔离广播域',
+        protos: '802.3 以太网、ARP 透传、STP',
+        pitfalls: ['P4 下挂 Hub 后，P4 退化为半双工，且 {P4, Hub, H3, H4} 共享一个冲突域！', '查表发现目的端口 == 入端口时直接丢弃（如 H3→H4）。']
+      },
+      Hub: {
+        name: '100Base-T 集线器 (Hub)', layer: '物理层（多口中继器）',
+        params: '左连 Switch-P4，右连 H3、H4；共享 100Mbps 半双工',
+        role: '仅对电信号放大整形并向所有其他端口盲目广播，不识别 MAC 地址。',
+        domain: '❌ 不隔离冲突域 ｜ ❌ 不隔离广播域',
+        protos: '物理层比特流、CSMA/CD',
+        pitfalls: ['H1 给 H3 发单播时，Hub 也会把信号发给 H4，H4 在数据链路层比对目的 MAC 不符后丢弃。', 'H3 与 H4 同时发帧必然在 Hub 发生碰撞！']
+      },
+      H1: { name: '主机 H1', layer: '五层协议栈', params: 'IP: 192.168.3.2/24 · MAC: M_H1 · 网关: 192.168.3.254 · DNS: 201.1.1.1', role: '局域网终端，独享 Switch-P2 全双工 100Mbps 带宽。', domain: '独享冲突域 2，属广播域 1', protos: 'HTTP/DNS/TCP/UDP/IP/ARP/802.3', pitfalls: ['跨网段发信时目的 MAC 必须填网关 M_R2_E1，绝不是目标主机 MAC。'] },
+      H2: { name: '主机 H2', layer: '五层协议栈', params: 'IP: 192.168.3.3/24 · MAC: M_H2 · 网关: 192.168.3.254 · DNS: 201.1.1.1', role: '局域网终端，独享 Switch-P3 全双工 100Mbps 带宽。', domain: '独享冲突域 3，属广播域 1', protos: 'HTTP/DNS/TCP/UDP/IP/ARP/802.3', pitfalls: ['与 H1 同网段直达不经 R2；发往外网需经网关 R2。'] },
+      H3: { name: '主机 H3', layer: '五层协议栈', params: 'IP: 192.168.3.251/24 · MAC: M_H3 · 网关: 192.168.3.254 · DNS: 201.1.1.1', role: '挂接在 Hub 下的局域网终端，需运行 CSMA/CD 争用信道。', domain: '与 H4/Hub/Switch-P4 共享冲突域 4', protos: 'HTTP/DNS/TCP/UDP/IP/ARP/CSMA/CD', pitfalls: ['访问 Web 服务器 S 时必须经过 R2-L0 执行 NAPT 转换。'] },
+      H4: { name: '主机 H4', layer: '五层协议栈', params: 'IP: 192.168.3.252/24 · MAC: M_H4 · 网关: 192.168.3.254 · DNS: 201.1.1.1', role: '挂接在 Hub 下的局域网终端，物理层会收到所有发往 H3 的帧。', domain: '与 H3/Hub/Switch-P4 共享冲突域 4', protos: 'HTTP/DNS/TCP/UDP/IP/ARP/CSMA/CD', pitfalls: ['收到非本机单播帧时，在数据链路层网卡直接丢弃，不会上交网络层。'] },
+      DNS: { name: 'DNS 域名服务器', layer: '应用层 (UDP 53)', params: 'IP: 201.1.1.1（H1~H4 默认域名服务器）', role: '将域名（如 Web服务器S）解析为 IP 地址（130.18.10.1）。', domain: '位于 201.1.1.0/24 广播域', protos: 'DNS / UDP(53) / IPv4', pitfalls: ['DNS 服务器与 H1~H4 不在同一子网，因此 H1~H4 查 DNS 必须先发给默认网关 R2-E1！'] },
+      Internet: { name: 'Internet 与 Web 服务器 S', layer: '应用层 (HTTP / TCP 80)', params: '公网 IP: 130.18.10.1 · 端口: 80', role: '响应外部 HTTP 请求返回网页内容。', domain: '公网广域网', protos: 'HTTP / TCP(80) / IPv4', pitfalls: ['回包目的地址是 R2 的外网 NAT 地址 201.1.3.10，而非内网私有 IP。'] },
+      Net1: { name: '子网 201.1.1.0/24', layer: '网络层子网', params: '子网掩码 255.255.255.0，包含 DNS 201.1.1.1', role: '企业内部服务器子网，直连 R2-E0。', domain: '独立广播域 2', protos: 'IPv4 / 802.3', pitfalls: ['与 192.168.3.0/24 被 R2 隔离为两个独立广播域。'] },
+      Net2: { name: '子网 201.1.2.0/25', layer: '网络层子网', params: '掩码 255.255.255.128，范围 .0~.127（可用 .1~.126）', role: '直连 R3 的右侧子网，经 R2-L1 路由可达。', domain: '独立广播域 3', protos: 'IPv4 / 802.3', pitfalls: ['201.1.2.200 超出 /25 范围，不会走 R3，而是匹配默认路由走 R1！'] }
+    };
+
+    function openModal(title, html, sm = false) {
+      $('modalTitle').textContent = title;
+      $('modalBody').innerHTML = html;
+      $('infoModalBox').className = `modal-box ${sm ? 'sm' : ''}`;
+      $('infoModal').classList.add('open');
+    }
+
+    function openDeviceModal(devId) {
+      const d = DEVICE_INFO[devId];
+      if (!d) return;
+      openModal(`🔧 部件详情：${d.name}`, `
+        <div class="dev-kv"><b>图上参数</b><span class="mono">${d.params}</span></div>
+        <div class="dev-kv"><b>所属层级</b><span>${d.layer}</span></div>
+        <div class="dev-kv"><b>核心作用</b><span>${d.role}</span></div>
+        <div class="dev-kv"><b>两域特性</b><span>${d.domain}</span></div>
+        <div class="dev-kv"><b>涉及协议</b><span class="mono">${d.protos}</span></div>
+        <div class="dev-pitfalls"><b>🔥 408 高频易错点：</b><ul>${d.pitfalls.map(x => `<li>${x}</li>`).join('')}</ul></div>
+      `, true);
+    }
+
+    $('btnDevicesModal').addEventListener('click', () => {
+      openModal('🔧 部件图鉴与 408 高频易错总览', `
+        <table class="ref-table">
+          <thead><tr><th>设备</th><th>层次</th><th>隔离冲突域</th><th>隔离广播域</th><th>带宽分配与核心特点</th></tr></thead>
+          <tbody>
+            <tr><td>集线器 Hub</td><td>物理层</td><td>❌ 不隔离</td><td>❌ 不隔离</td><td>共享 100Mbps、半双工、需 CSMA/CD、盲目广播</td></tr>
+            <tr><td>交换机 Switch</td><td>数据链路层</td><td>✅ 隔离</td><td>❌ 不隔离</td><td>每口独享 100Mbps、全双工、自学习 MAC 表、同口过滤</td></tr>
+            <tr><td>路由器 R1~R3</td><td>网络层</td><td>✅ 隔离</td><td>✅ 隔离</td><td>查路由表最长前缀匹配、逐跳换 MAC、TTL-1</td></tr>
+            <tr><td>NAT 路由器 R2</td><td>网络+传输层</td><td>✅ 隔离</td><td>✅ 隔离</td><td>NAPT 同时修改 IP 与端口并重算双校验和</td></tr>
+          </tbody>
+        </table>
+        <div class="dev-pitfalls">
+          <b>🔥 易错红黑榜：</b>
+          <ul>
+            <li><b>默认网关 vs 默认 DNS</b>：默认网关 (192.168.3.254) 必须与主机同网段；默认 DNS (201.1.1.1) 可以跨网段！</li>
+            <li><b>私有 IP 三段</b>：10.0.0.0/8、172.16.0.0/12、192.168.0.0/16，严禁直接出现在公网。</li>
+          </ul>
+        </div>
+      `);
+    });
+
+    $('btnProtosModal').addEventListener('click', () => {
+      openModal('📡 本拓扑涉及协议全景速查表（TCP/IP 五层）', `
+        <table class="ref-table">
+          <thead><tr><th>层次</th><th>协议</th><th>封装 / 端口</th><th>核心作用与 408 必考点</th></tr></thead>
+          <tbody>
+            <tr><td>应用层</td><td>HTTP</td><td>TCP 80</td><td>Web 请求与响应（GET / 200 OK）</td></tr>
+            <tr><td>应用层</td><td>DNS</td><td>UDP 53</td><td>域名解析为 IP（H1~H4 默认 DNS 201.1.1.1）</td></tr>
+            <tr><td>传输层</td><td>TCP / UDP</td><td>IP 协议 6 / 17</td><td>TCP 面向连接可靠（三次握手）；UDP 无连接高效</td></tr>
+            <tr><td>网络层</td><td>IPv4</td><td>802.3 0x0800</td><td>逻辑寻址、路由转发、TTL 逐跳减 1（不检数据只检首部）</td></tr>
+            <tr><td>网络层</td><td>NAT / NAPT</td><td>改 IP + 端口</td><td>私有 IP ↔ 公网 IP 转换，必须重算 IP 与 TCP/UDP 检验和</td></tr>
+            <tr><td>网络层</td><td>ICMP</td><td>IP 协议 1</td><td>差错报告（TTL=0 时间超过）与询问（Ping）</td></tr>
+            <tr><td>网络层</td><td>ARP</td><td>802.3 0x0806</td><td>已知 IP 找 MAC；请求广播、应答单播；仅限本局域网</td></tr>
+            <tr><td>链路/物理</td><td>802.3 / CSMA/CD</td><td>MAC 帧 64~1518B</td><td>以太网成帧与半双工冲突检测（Hub 共享域必跑）</td></tr>
+          </tbody>
+        </table>
+      `);
+    });
+
+    $('btnCloseModal').addEventListener('click', () => $('infoModal').classList.remove('open'));
+    $('infoModal').addEventListener('click', (e) => { if (e.target === $('infoModal')) $('infoModal').classList.remove('open'); });
+
+    // =========================================================================
+    // 4. 播放状态管理、数据包平滑飞行与渲染引擎
+    // =========================================================================
+    const SPEEDS = [{ label: '0.7x', ms: 3500 }, { label: '1.0x', ms: 2500 }, { label: '1.5x', ms: 1650 }];
+    const state = {
+      sceneId: 's1',
+      steps: [],
+      stepIdx: 0,
+      tblTab: 'mac',
+      playing: false,
+      timer: null,
+      speedIdx: 1,
+      rafIds: []
+    };
+
+    function stopPlay() {
+      state.playing = false;
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+
+    function clearAnims() {
+      state.rafIds.forEach(id => cancelAnimationFrame(id));
+      state.rafIds = [];
+      $('layerPackets').innerHTML = '';
+    }
+
+    function renderSceneTabs() {
+      $('sceneTabs').innerHTML = SCENES.map(s => `
+        <button class="scene-tab ${state.sceneId === s.id ? 'active' : ''}" data-s="${s.id}">${s.name}</button>
+      `).join('');
+      $('sceneTabs').querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          state.sceneId = b.dataset.s;
+          renderSceneTabs();
+          loadScene();
+        });
+      });
+    }
+
+    function loadScene() {
+      stopPlay();
+      state.steps = buildSceneSteps(state.sceneId);
+      state.stepIdx = 0;
+      $('dockSlider').max = Math.max(0, state.steps.length - 1);
+      renderStep();
+    }
+
+    function renderStep() {
+      const st = state.steps[state.stepIdx];
+      if (!st) return;
+
+      // 1. 步骤解说卡
+      $('stepCard').className = `panel-card step-card ${st.type || ''}`;
+      $('stepNumLabel').textContent = `步骤 ${state.stepIdx + 1} / ${state.steps.length}`;
+      $('protoBadges').innerHTML = (st.protos || []).map(p => `<span class="proto-badge">${p}</span>`).join('');
+      $('protoBadges').querySelectorAll('.proto-badge').forEach(el => {
+        el.addEventListener('click', () => $('btnProtosModal').click());
+      });
+      $('stepTitle').textContent = st.title;
+      $('stepDesc').innerHTML = st.desc;
+      $('stepPitfall').textContent = st.pitfall;
+      $('stepPitfall').className = `pitfall-box ${st.type === 'warn' ? 'amber' : ''}`;
+
+      // 2. 协议首部显微镜
+      const h = st.hdr || {};
+      const mkItem = (k, v, old, ch) => `<span class="hf-item ${ch ? 'changed' : ''}"><b>${k}:</b>${old ? `<span class="old-v">${old}</span>→ ` : ''}${v}</span>`;
+      let hdrHtml = '';
+      if (h.l2) {
+        hdrHtml += `<div class="hdr-layer l2"><div class="hdr-layer-title"><span>L2 数据链路层</span><span>帧头</span></div><div class="hdr-fields">
+          ${mkItem('Src MAC', h.l2.src, h.l2.srcOld, h.l2.srcCh)}
+          ${mkItem('Dst MAC', h.l2.dst, h.l2.dstOld, h.l2.dstCh)}
+          ${mkItem('类型', h.l2.type)}
+        </div></div>`;
+      }
+      if (h.l3) {
+        hdrHtml += `<div class="hdr-layer l3"><div class="hdr-layer-title"><span>L3 网络层</span><span>IPv4 / ARP</span></div><div class="hdr-fields">
+          ${h.l3.msg ? mkItem('内容', h.l3.msg) : `
+            ${mkItem('Src IP', h.l3.src, h.l3.srcOld, h.l3.srcCh)}
+            ${mkItem('Dst IP', h.l3.dst, h.l3.dstOld, h.l3.dstCh)}
+            ${mkItem('TTL', h.l3.ttl, h.l3.ttlOld, h.l3.ttlCh)}
+            ${mkItem('协议', h.l3.proto)}
+          `}
+        </div></div>`;
+      }
+      if (h.l4) {
+        hdrHtml += `<div class="hdr-layer l4"><div class="hdr-layer-title"><span>L4 传输层</span><span>TCP / UDP</span></div><div class="hdr-fields">
+          ${mkItem('Src Port', h.l4.src, h.l4.srcOld, h.l4.srcCh)}
+          ${mkItem('Dst Port', h.l4.dst, h.l4.dstOld, h.l4.dstCh)}
+        </div></div>`;
+      }
+      if (h.l7) {
+        hdrHtml += `<div class="hdr-layer l7"><div class="hdr-layer-title"><span>L7 应用层</span><span>载荷</span></div><div class="hdr-fields">${mkItem('载荷', h.l7.msg)}</div></div>`;
+      }
+      $('hdrMicroscope').innerHTML = hdrHtml;
+
+      // 3. 设备内部表项面板
+      if (st.tables && st.tables.active) state.tblTab = st.tables.active;
+      renderInnerTable(st.tables);
+
+      // 4. 画布光环、气泡、碰撞火花与数据包飞行
+      renderHighlightLayer(st);
+      launchPackets(st.packets || []);
+
+      // 5. 悬浮控制栏同步
+      $('dockStep').textContent = `${state.stepIdx + 1} / ${state.steps.length}`;
+      $('dockSlider').value = state.stepIdx;
+      $('btnPrev').disabled = state.stepIdx === 0;
+      $('btnNext').disabled = state.stepIdx === state.steps.length - 1;
+    }
+
+    function renderInnerTable(t) {
+      $('tblTabs').querySelectorAll('.tbl-tab').forEach(b => b.classList.toggle('active', b.dataset.t === state.tblTab));
+      if (!t) return;
+      if (state.tblTab === 'mac') {
+        $('tblContent').innerHTML = `<table class="inner-table mono"><thead><tr><th>MAC 地址</th><th>对应端口</th></tr></thead><tbody>
+          ${t.mac && t.mac.length ? t.mac.map(r => `<tr class="${r.isNew ? 'tr-new' : r.hit ? 'tr-hit' : ''}"><td>${r.mac}${r.isNew ? '<span class="tag-new">NEW</span>' : ''}</td><td>${r.port}</td></tr>`).join('') : '<tr><td colspan="2" style="color:#94A3B8;">本步无新增/变动</td></tr>'}
+        </tbody></table>`;
+      } else if (state.tblTab === 'arp') {
+        $('tblContent').innerHTML = `<table class="inner-table mono"><thead><tr><th>设备</th><th>目标 IP</th><th>对应 MAC</th></tr></thead><tbody>
+          ${t.arp && t.arp.length ? t.arp.map(r => `<tr class="${r.isNew ? 'tr-new' : r.hit ? 'tr-hit' : ''}"><td>${r.host}</td><td>${r.ip}</td><td>${r.mac}${r.isNew ? '<span class="tag-new">NEW</span>' : ''}</td></tr>`).join('') : '<tr><td colspan="3" style="color:#94A3B8;">ARP 缓存已就绪</td></tr>'}
+        </tbody></table>`;
+      } else if (state.tblTab === 'nat') {
+        $('tblContent').innerHTML = `<table class="inner-table mono"><thead><tr><th>内网私有 IP:Port</th><th>外网 L0 公网 IP:Port</th></tr></thead><tbody>
+          ${t.nat && t.nat.length ? t.nat.map(r => `<tr class="${r.isNew ? 'tr-new' : 'tr-nat'}"><td>${r.inAddr}</td><td>${r.outAddr}${r.isNew ? '<span class="tag-new">NEW</span>' : ''}</td></tr>`).join('') : '<tr><td colspan="2" style="color:#94A3B8;">当前场景未触发 NAT</td></tr>'}
+        </tbody></table>`;
+      } else {
+        $('tblContent').innerHTML = `<table class="inner-table mono"><thead><tr><th>目的网络</th><th>下一跳</th><th>出接口</th></tr></thead><tbody>
+          ${R2_ROUTES.map((r, i) => `<tr class="${t.rtHit === i ? 'tr-hit' : ''}"><td>${r.dst}</td><td>${r.nh}</td><td>${r.iface}</td></tr>`).join('')}
+        </tbody></table>`;
+      }
+    }
+
+    $('tblTabs').querySelectorAll('.tbl-tab').forEach(b => {
+      b.addEventListener('click', () => {
+        state.tblTab = b.dataset.t;
+        const st = state.steps[state.stepIdx];
+        if (st) renderInnerTable(st.tables);
+      });
+    });
+
+    function renderHighlightLayer(st) {
+      let html = '';
+      (st.hl || []).forEach(id => {
+        const p = POS[id];
+        if (!p) return;
+        html += `<circle cx="${p.x}" cy="${p.y}" r="34" fill="none" stroke="#2563EB" class="ring-pulse"/>`;
+      });
+      if (st.collisionAt && POS[st.collisionAt]) {
+        const p = POS[st.collisionAt];
+        html += `<g class="spark-flash" transform="translate(${p.x},${p.y})">
+          <polygon points="0,-24 6,-8 22,-10 10,2 18,18 2,10 -12,20 -8,4 -24,-4 -6,-8" fill="#FEF08A" stroke="#DC2626" stroke-width="2"/>
+          <text text-anchor="middle" y="4" font-size="9" font-weight="900" fill="#B91C1C">COLLISION!</text>
+        </g>`;
+      }
+      if (st.dropMark && POS[st.dropMark]) {
+        const p = POS[st.dropMark];
+        html += `<g transform="translate(${p.x + 28},${p.y - 24})">
+          <circle r="11" fill="#DC2626"/><text text-anchor="middle" y="4" font-size="12" font-weight="900" fill="#fff">✕</text>
+        </g>`;
+      }
+      (st.bubbles || []).forEach(b => {
+        const p = POS[b.dev];
+        if (!p) return;
+        const w = Math.max(88, b.txt.length * 9.5 + 18);
+        html += `<g transform="translate(${p.x},${p.y - 46})">
+          <rect x="${-w/2}" y="-12" width="${w}" height="24" rx="12" fill="${b.c || '#2563EB'}"/>
+          <text text-anchor="middle" y="4" font-size="10.5" font-weight="800" fill="#fff">${b.txt}</text>
+        </g>`;
+      });
+      $('layerHighlight').innerHTML = html;
+    }
+
+    function launchPackets(packets) {
+      clearAnims();
+      if (!packets.length) return;
+      const layer = $('layerPackets');
+
+      packets.forEach(pk => {
+        const pts = pk.path.map(id => POS[id]).filter(Boolean);
+        if (pts.length < 2) return;
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const w = Math.max(52, pk.txt.length * 7.8 + 14);
+        g.innerHTML = `
+          <rect x="${-w/2}" y="-11" width="${w}" height="22" rx="11" fill="${pk.c}" stroke="#FFFFFF" stroke-width="1.8"
+            style="filter:drop-shadow(0 3px 6px rgba(15,23,42,0.28))"/>
+          <text text-anchor="middle" y="3.8" font-size="10" font-weight="800" fill="#fff" class="mono">${pk.txt}</text>`;
+        layer.appendChild(g);
+
+        let seg = 0, t0 = performance.now();
+        const segDur = 520;
+        function tick(now) {
+          const t = Math.min(1, (now - t0) / segDur);
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          const x = pts[seg].x + (pts[seg + 1].x - pts[seg].x) * ease;
+          const y = pts[seg].y + (pts[seg + 1].y - pts[seg].y) * ease;
+          g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+          if (t < 1) {
+            state.rafIds.push(requestAnimationFrame(tick));
+          } else if (seg + 2 < pts.length) {
+            seg++; t0 = performance.now();
+            state.rafIds.push(requestAnimationFrame(tick));
+          } else if (pk.dropAt && POS[pk.dropAt]) {
+            const dp = POS[pk.dropAt];
+            g.innerHTML = `<circle r="11" fill="#DC2626"/><text text-anchor="middle" y="4" font-size="12" font-weight="900" fill="#fff">✕</text>`;
+            g.setAttribute('transform', `translate(${dp.x + 24},${dp.y - 20})`);
+          }
+        }
+        state.rafIds.push(requestAnimationFrame(tick));
+      });
+    }
+
+    // =========================================================================
+    // 5. 透视开关、悬浮栏拖拽与快捷键
+    // =========================================================================
+    $('btnColDomain').addEventListener('click', () => {
+      const on = $('btnColDomain').classList.toggle('act-col');
+      $('layerCollision').style.display = on ? 'block' : 'none';
+    });
+    $('btnBrdDomain').addEventListener('click', () => {
+      const on = $('btnBrdDomain').classList.toggle('act-brd');
+      $('layerBroadcast').style.display = on ? 'block' : 'none';
+    });
+    $('btnReplay').addEventListener('click', () => {
+      const st = state.steps[state.stepIdx];
+      if (st) launchPackets(st.packets || []);
+    });
+
+    $('btnReset').addEventListener('click', () => { stopPlay(); state.stepIdx = 0; renderStep(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); if (state.stepIdx > 0) { state.stepIdx--; renderStep(); } });
+    $('btnNext').addEventListener('click', () => { stopPlay(); if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; renderStep(); } });
+
+    $('btnPlay').addEventListener('click', () => {
+      if (state.playing) {
+        stopPlay();
+      } else {
+        if (state.stepIdx >= state.steps.length - 1) state.stepIdx = 0;
+        state.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderStep();
+        state.timer = setInterval(() => {
+          if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; renderStep(); }
+          else stopPlay();
+        }, SPEEDS[state.speedIdx].ms);
+      }
+    });
+
+    $('btnSpeed').addEventListener('click', () => {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[state.speedIdx].label;
+      if (state.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+    $('dockSlider').addEventListener('input', (e) => { stopPlay(); state.stepIdx = Number(e.target.value); renderStep(); });
+    $('btnCollapse').addEventListener('click', () => {
+      const c = $('floatingDock').classList.toggle('collapsed');
+      $('btnCollapse').textContent = c ? '▴' : '▾';
+    });
+    $('btnCenter').addEventListener('click', () => {
+      const d = $('floatingDock');
+      d.style.left = '50%'; d.style.top = 'auto'; d.style.bottom = '18px'; d.style.transform = 'translateX(-50%)';
+    });
+
+    (function initDockDrag() {
+      const dock = $('floatingDock'), handle = $('dragHandle');
+      let dragging = false, ox = 0, oy = 0;
+      const start = (cx, cy) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true; ox = cx - r.left; oy = cy - r.top;
+        dock.style.transform = 'none'; dock.style.bottom = 'auto';
+        dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px';
+      };
+      const move = (cx, cy) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        dock.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, cx - ox)) + 'px';
+        dock.style.top  = Math.max(8, Math.min(window.innerHeight - r.height - 8, cy - oy)) + 'px';
+      };
+      handle.addEventListener('mousedown', e => { e.preventDefault(); start(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+      window.addEventListener('mouseup', () => dragging = false);
+      handle.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+      window.addEventListener('touchmove', e => { if (dragging) move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      window.addEventListener('touchend', () => dragging = false);
+    })();
+
+    window.addEventListener('keydown', (e) => {
+      if ($('infoModal').classList.contains('open') || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    window.onload = () => {
+      renderStaticTopology();
+      renderSceneTabs();
+      loadScene();
+    };
+  </script>
+</body>
+</html>
