@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>图论五大核心算法 · 交互式原理动画平台 (408考研标准)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --neon-cyan: #06b6d4;
+      --neon-amber: #f59e0b;
+      --neon-emerald: #10b981;
+      --neon-red: #ef4444;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-deep);
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* 动画关键帧 */
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.85; }
+      70% { transform: scale(1.45); opacity: 0; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .animate-pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes errorFlash {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-error-flash {
+      animation: errorFlash 0.9s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes valueJump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.25); }
+      100% { transform: scale(1); }
+    }
+    .animate-val-jump {
+      animation: valueJump 0.4s ease-out;
+    }
+
+    /* 霓虹发光滤镜 */
+    .glow-cyan { filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.65)); }
+    .glow-amber { filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.75)); }
+    .glow-emerald { filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.75)); }
+    .glow-red { filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.85)); }
+
+    /* 网格背景 */
+    .canvas-grid {
+      background-image:
+        linear-gradient(to right, rgba(51, 65, 85, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(51, 65, 85, 0.22) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* 进度条滑块美化 */
+    input[type="range"].custom-range {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #334155;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].custom-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #06b6d4;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.8);
+      transition: transform 0.15s;
+    }
+    input[type="range"].custom-range::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ==================== 顶部导航栏 ==================== -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/90 shadow-lg">
+    <div class="max-w-[1520px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- 左侧标题 -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="5" cy="12" r="2.5"></circle>
+            <circle cx="19" cy="6" r="2.5"></circle>
+            <circle cx="19" cy="18" r="2.5"></circle>
+            <path d="M7.2 11l9.5-4.1M7.2 13l9.5 4.1M19 8.5v7"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+            图论五大核心算法 <span class="text-cyan-400">· 交互式原理动画</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">计算机考研 408 数据结构 &amp; 计网(OSPF/RIP) 教学级动态演示</p>
+        </div>
+      </div>
+
+      <!-- 右侧速查表按钮 -->
+      <button id="btnOpenModal" class="px-3.5 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-500/20 transition flex items-center gap-1.5 border border-indigo-400/30">
+        <span>📊</span>
+        <span>五大算法横向速查表</span>
+      </button>
+    </div>
+
+    <!-- 5 个算法切换标签页 -->
+    <div class="max-w-[1520px] mx-auto px-3 sm:px-5 pb-2.5">
+      <div id="algoTabs" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1">
+        <!-- JS 动态注入 -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主内容区 ==================== -->
+  <main class="flex-1 max-w-[1520px] w-full mx-auto px-3 sm:px-5 py-4 flex flex-col gap-4">
+
+    <!-- 案例切换 + 播放控制台 -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- 案例切换按钮组 -->
+        <div class="flex flex-wrap items-center gap-2" id="caseSwitcher">
+          <!-- JS 动态注入 -->
+        </div>
+
+        <!-- 播放控制按钮组 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnPrev" title="上一步 (左方向键)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition flex items-center gap-1 active:scale-95">
+            <span>⏮</span><span>上一步</span>
+          </button>
+          <button id="btnPlay" title="播放 / 暂停 (空格键)" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-cyan-500/25 transition flex items-center gap-1.5 min-w-[100px] justify-center active:scale-95">
+            <span id="playIcon">▶</span><span id="playText">播放</span>
+          </button>
+          <button id="btnNext" title="下一步 (右方向键)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition flex items-center gap-1 active:scale-95">
+            <span>下一步</span><span>⏭</span>
+          </button>
+          <button id="btnReset" title="重置到第1步" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-medium border border-slate-700 transition active:scale-95">
+            ↺ 重置
+          </button>
+
+          <!-- 倍速调节 -->
+          <div class="flex items-center gap-2 bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800 ml-1">
+            <span class="text-xs text-slate-400">倍速</span>
+            <input id="speedRange" type="range" min="0.5" max="2.5" step="0.25" value="1" class="custom-range w-20 sm:w-24" />
+            <span id="speedLabel" class="text-xs font-mono-code font-bold text-cyan-400 w-9 text-right">1.0x</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 步骤进度条 -->
+      <div class="flex items-center gap-3 pt-1 border-t border-slate-800/80">
+        <span id="stepCounter" class="text-xs font-mono-code font-semibold text-cyan-300 bg-cyan-950/60 border border-cyan-800/50 px-2.5 py-1 rounded-lg whitespace-nowrap">
+          第 1 / 1 步
+        </span>
+        <input id="stepSlider" type="range" min="0" max="0" value="0" class="custom-range flex-1" />
+        <span class="hidden md:inline-block text-[11px] text-slate-500 whitespace-nowrap">
+          快捷键：Space 播放/暂停 · ←/→ 单步切换
+        </span>
+      </div>
+    </section>
+
+    <!-- 主舞台：左侧 SVG 动画画布 + 右侧动态解说与数据结构 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- 左侧：SVG 矢量动态图画布 (7列) -->
+      <div class="lg:col-span-7 bg-slate-900/95 border border-slate-800 rounded-2xl shadow-xl flex flex-col overflow-hidden relative">
+        <!-- 画布顶部状态条 -->
+        <div class="px-4 py-2.5 bg-slate-950/60 border-b border-slate-800/80 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span id="canvasTitle" class="text-xs sm:text-sm font-semibold text-slate-200">实时图结构演示</span>
+          </div>
+          <span id="canvasBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+            有向带权图
+          </span>
+        </div>
+
+        <!-- SVG 容器 -->
+        <div id="svgContainer" class="flex-1 canvas-grid relative min-h-[360px] sm:min-h-[430px] flex items-center justify-center p-2">
+          <!-- 单图 SVG 或 双屏对比 SVG 由 JS 动态渲染 -->
+        </div>
+
+        <!-- 画布底部图例栏 -->
+        <div class="px-4 py-2.5 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-slate-300">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-slate-600 border border-slate-400"></span>
+            <span>未访问</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b]"></span>
+            <span>正在检查 / 松弛</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></span>
+            <span>松弛成功 / 更新</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-cyan-500 shadow-[0_0_8px_#06b6d4]"></span>
+            <span>已锁死 / 入集合S / MST</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
+            <span>失效 / 负环警报</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：实时步骤解说 + 动态数据结构面板 (5列) -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- 当前步骤实时解说框 -->
+        <div id="narrativeCard" class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-xl transition-colors duration-300">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span id="stepTag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+              步骤解说
+            </span>
+            <span id="stepFormulaBadge" class="text-[11px] font-mono-code text-slate-400"></span>
+          </div>
+          <h2 id="stepTitle" class="text-base sm:text-lg font-bold text-white mb-2 leading-snug">
+            准备就绪
+          </h2>
+          <div id="stepDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed space-y-1.5">
+            <!-- JS 动态渲染 -->
+          </div>
+        </div>
+
+        <!-- 实时联动数据结构区 -->
+        <div class="flex-1 bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+            <h3 id="dsTitle" class="text-xs sm:text-sm font-bold text-cyan-300 flex items-center gap-2">
+              <span>⚡</span><span>实时数据结构状态</span>
+            </h3>
+            <span id="dsSubtitle" class="text-[11px] font-mono-code text-slate-400"></span>
+          </div>
+          <div id="dsContent" class="flex-1 overflow-auto">
+            <!-- JS 动态渲染表格 / 队列 / 矩阵 / 边列表 -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 底部：当前算法 4 大核心知识点速查卡片 -->
+    <section id="knowledgeCards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 pb-4">
+      <!-- JS 动态注入 -->
+    </section>
+  </main>
+
+  <!-- ==================== 五大算法横向速查表模态框 ==================== -->
+  <div id="compareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-pop-in">
+      <div class="px-5 py-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <span>📊</span><span>408 考研：图论五大核心算法横向速查表</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">考场选型秒杀口诀 + 时间复杂度避坑 + 计算机网络路由协议联动</p>
+        </div>
+        <button id="btnCloseModal" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-auto flex-1 space-y-4">
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-950 text-cyan-300 border-b border-slate-800">
+                <th class="p-3 font-semibold whitespace-nowrap">算法</th>
+                <th class="p-3 font-semibold whitespace-nowrap">解决的问题</th>
+                <th class="p-3 font-semibold text-center whitespace-nowrap">负权边</th>
+                <th class="p-3 font-semibold">核心思想</th>
+                <th class="p-3 font-semibold whitespace-nowrap">时间复杂度 (朴素 / 优化)</th>
+                <th class="p-3 font-semibold">408 避坑 &amp; 计网联动</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 text-slate-300">
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-bold text-cyan-400 whitespace-nowrap">1. Dijkstra</td>
+                <td class="p-3">带权图<b>单源</b>最短路</td>
+                <td class="p-3 text-center"><span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 font-bold">❌ 不支持</span></td>
+                <td class="p-3">贪心策略：每轮锁死未确定中 <code>dist</code> 最小点，再松弛邻居</td>
+                <td class="p-3 font-mono-code text-amber-300">O(V²) / 堆优化 O((V+E)log₂V)</td>
+                <td class="p-3">邻接表不加堆仍是 <b>O(V²)</b>！计网 <b>OSPF</b> 协议核心算法；入集合 S 顺序最短路非递减。</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-bold text-emerald-400 whitespace-nowrap">2. BFS</td>
+                <td class="p-3"><b>无权图</b>单源最短路</td>
+                <td class="p-3 text-center"><span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300">不涉及</span></td>
+                <td class="p-3">FIFO 队列按层向外逐圈扩散（边权全为1的 Dijkstra）</td>
+                <td class="p-3 font-mono-code text-amber-300">邻接表 O(V+E) / 矩阵 O(V²)</td>
+                <td class="p-3">仅保<b>跳数(边数)最少</b>，无法感知边权，带权图直接失效！</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-bold text-purple-400 whitespace-nowrap">3. Floyd</td>
+                <td class="p-3">带权图<b>每对顶点</b>最短路</td>
+                <td class="p-3 text-center"><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">✔ 支持(无负环)</span></td>
+                <td class="p-3">动态规划：逐个尝试中转点 <code>k</code>，更新 <code>D[i][j]</code></td>
+                <td class="p-3 font-mono-code text-amber-300">O(V³) / 空间 O(V²)</td>
+                <td class="p-3">中转点 <b>k 必须在最外层循环</b>！主对角线 <code>D[i][i] &lt; 0</code> 即检测到负权回路。</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-bold text-amber-400 whitespace-nowrap">4. Bellman-Ford</td>
+                <td class="p-3">含负权<b>单源</b>最短路</td>
+                <td class="p-3 text-center"><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">✔ 支持(可判负环)</span></td>
+                <td class="p-3">对所有边重复松弛 <code>|V|-1</code> 轮，逐跳传播最短路</td>
+                <td class="p-3 font-mono-code text-amber-300">O(VE) / 队列优化 SPFA</td>
+                <td class="p-3">追加第 <b>|V| 轮</b>仍能松弛 → 存在负环！计网 <b>RIP</b> 距离向量路由底层思想。</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-bold text-blue-400 whitespace-nowrap">5. Prim</td>
+                <td class="p-3">无向连通网<b>最小生成树 MST</b></td>
+                <td class="p-3 text-center"><span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">✔ 支持</span></td>
+                <td class="p-3">贪心加点：每轮选离<b>当前生成树集合</b>边权最小点</td>
+                <td class="p-3 font-mono-code text-amber-300">O(V²) / 堆优化 O(Elog₂V)</td>
+                <td class="p-3">与 Dijkstra 仅差一行：Prim 比单边权 <code>w(u,v)</code>，Dijkstra 比累计长 <code>dist[u]+w(u,v)</code>；<b>MST ≠ 最短路径树</b>！</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="bg-cyan-950/40 border border-cyan-800/50 rounded-xl p-3.5">
+            <div class="font-bold text-cyan-300 mb-1">🎯 408 考场选型秒杀口诀</div>
+            <p class="text-slate-300 leading-relaxed">
+              无权图求最短路 → <b>BFS</b>；带权无负边求单源 → <b>Dijkstra</b>；求任意两点或有负权边(无负环) → <b>Floyd</b>；单源含负权边且需判负环 → <b>Bellman-Ford</b>；求连通全图总边权最小 → <b>Prim / Kruskal</b>。
+            </p>
+          </div>
+          <div class="bg-amber-950/30 border border-amber-800/50 rounded-xl p-3.5">
+            <div class="font-bold text-amber-300 mb-1">🌐 计网跨章联动必背</div>
+            <p class="text-slate-300 leading-relaxed">
+              <b>OSPF（链路状态）</b>：全网洪泛拓扑建图，路由器本地跑 <b>Dijkstra</b> 算最短路径树。<br>
+              <b>RIP（距离向量）</b>：仅与相邻路由器交换路由表，分布式执行 <b>Bellman-Ford</b> 松弛更新。
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 核心脚本：算法引擎 + SVG 渲染器 + 交互控制 ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 知识点元数据与算法配置
+    // =========================================================================
+    const ALGO_META = {
+      dijkstra: {
+        id: 'dijkstra',
+        tabLabel: '1. Dijkstra (单源最短路)',
+        shortName: 'Dijkstra',
+        cases: {
+          normal: { label: '普通标准案例 (5节点有向图)', badge: '有向带权图 · 源点 A' },
+          special: { label: '⚠️ 特殊反例：负权边失效', badge: '含负权边 · 贪心锁死陷阱' }
+        },
+        knowledge: [
+          {
+            icon: '💡', title: '核心思想与直觉', color: 'cyan',
+            content: '<b>贪心策略（水波扩散）</b>：维护已确定最短路的集合 S。每轮从未锁死顶点中选 <code>dist</code> 最小者<b>锁死</b>入 S，再以它为跳板尝试缩短其邻居到源点的距离（<b>松弛操作</b>）。'
+          },
+          {
+            icon: '⏱️', title: '时间与空间复杂度', color: 'amber',
+            content: '朴素实现（邻接矩阵<b>或邻接表</b>）均为 <b class="text-amber-300">O(V²)</b>（408高频坑：不加堆时邻接表找最小仍需 O(V)）。邻接表+小根堆优化为 <b>O((V+E)log₂V)</b>；空间 <b>O(V)</b>。'
+          },
+          {
+            icon: '🛡️', title: '适用条件与负权支持', color: 'emerald',
+            content: '适用于<b>带权有向/无向图单源最短路</b>。<span class="text-red-400 font-bold">不支持负权边</span>！原因：一旦贪心锁死某点，后续即使经由负权边出现更短路径也无法反悔更新。'
+          },
+          {
+            icon: '🚨', title: '408 避坑与跨章联动', color: 'indigo',
+            content: '① 顶点加入集合 S 时，其最短路长度<b>严格非递减</b>。<br>② 计网联动：<b>OSPF 协议</b>收集全网链路状态后，正是运行 Dijkstra 生成最短路径树与路由表。'
+          }
+        ]
+      },
+      bfs: {
+        id: 'bfs',
+        tabLabel: '2. BFS (无权图最短路)',
+        shortName: 'BFS',
+        cases: {
+          normal: { label: '普通标准案例 (6节点无权图)', badge: '无向无权图 · 源点 A' },
+          special: { label: '⚠️ 特殊反例：带权图失效', badge: '带权有向图 · 忽略边权陷阱' }
+        },
+        knowledge: [
+          {
+            icon: '💡', title: '核心思想与直觉', color: 'cyan',
+            content: '<b>FIFO 队列层序扩散</b>：从源点出发，按距离源点的“边数(跳数)” 0→1→2→3 逐圈向外扩展。本质上是<b>所有边权均为 1 时的 Dijkstra 特例</b>。'
+          },
+          {
+            icon: '⏱️', title: '时间与空间复杂度', color: 'amber',
+            content: '邻接表存储为 <b class="text-amber-300">O(V + E)</b>（每个顶点入队出队一次、每条边扫描一次）；邻接矩阵存储为 <b>O(V²)</b>；辅助队列空间复杂度 <b>O(V)</b>。'
+          },
+          {
+            icon: '🛡️', title: '适用条件与局限', color: 'emerald',
+            content: '仅适用于<b>无权图</b>或<b>所有边权完全相等</b>的图。<span class="text-red-400 font-bold">无法用于一般带权图</span>，因为 BFS 只关心最少跳数，第一次访问即定终身。'
+          },
+          {
+            icon: '🚨', title: '408 避坑指南', color: 'indigo',
+            content: '① 入队时必须立刻标记 <code>visited=true</code>（而非出队时），否则同一顶点会被多次重复入队。<br>② 第一次访问到目标顶点时，其层数必定是最少边数。'
+          }
+        ]
+      },
+      floyd: {
+        id: 'floyd',
+        tabLabel: '3. Floyd (多源最短路)',
+        shortName: 'Floyd',
+        cases: {
+          normal: { label: '普通标准案例 (4节点含负权边)', badge: '有向带权图 · 含负权无负环' },
+          special: { label: '⚠️ 特殊案例：负权回路探测', badge: '负环检测 · D[i][i] < 0' }
+        },
+        knowledge: [
+          {
+            icon: '💡', title: '核心思想与直觉', color: 'cyan',
+            content: '<b>动态规划（逐点中转）</b>：依次允许顶点 <code>k = 0,1,...,V-1</code> 作为中转点，尝试缩短任意两点 <code>i→j</code> 的距离：<code>D[i][j] = min(D[i][j], D[i][k]+D[k][j])</code>。'
+          },
+          {
+            icon: '⏱️', title: '时间与空间复杂度', color: 'amber',
+            content: '三层嵌套循环，时间复杂度恒为 <b class="text-amber-300">O(V³)</b>；距离矩阵与中转矩阵空间复杂度为 <b>O(V²)</b>。代码极简，适合稠密图与顶点较少场景。'
+          },
+          {
+            icon: '🛡️', title: '适用条件与负权支持', color: 'emerald',
+            content: '求<b>每对顶点间</b>最短路。<span class="text-emerald-400 font-bold">允许负权边</span>，但<span class="text-red-400 font-bold">不允许负权回路</span>。若算法结束后主对角线出现 <code>D[i][i] &lt; 0</code>，则存在负环。'
+          },
+          {
+            icon: '🚨', title: '408 避坑指南', color: 'indigo',
+            content: '① <b>最致命代码坑</b>：中转点循环 <code>for k</code> 必须在<b>最外层</b>！<br>② 手算第 k 轮矩阵时，第 k 行、第 k 列与主对角线（无负环时）元素均不变，只需检查其余格子。'
+          }
+        ]
+      },
+      bellman: {
+        id: 'bellman',
+        tabLabel: '4. Bellman-Ford (含负权单源)',
+        shortName: 'Bellman-Ford',
+        cases: {
+          normal: { label: '普通标准案例 (成功化解负权边)', badge: '有向含负权图 · 源点 A' },
+          special: { label: '⚠️ 特殊案例：第 |V| 轮判负环', badge: '负权回路警报 · 无限松弛' }
+        },
+        knowledge: [
+          {
+            icon: '💡', title: '核心思想与直觉', color: 'cyan',
+            content: '<b>全边暴力松弛</b>：无负环的最短路最多含 <code>|V|-1</code> 条边。每轮对图上<b>所有边</b>执行一次松弛，保证最短路信息至少向外正确传递 1 跳，共执行 <code>|V|-1</code> 轮。'
+          },
+          {
+            icon: '⏱️', title: '时间与空间复杂度', color: 'amber',
+            content: '外层 <code>|V|-1</code> 轮，内层遍历 <code>|E|</code> 条边，时间复杂度 <b class="text-amber-300">O(VE)</b>；空间复杂度 <b>O(V)</b>。队列优化版本称为 <b>SPFA</b>（最坏仍为 O(VE)）。'
+          },
+          {
+            icon: '🛡️', title: '适用条件与负权支持', color: 'emerald',
+            content: '带权图单源最短路。<span class="text-emerald-400 font-bold">完美支持负权边</span>，且能<b>主动检测负权回路</b>：追加第 <code>|V|</code> 轮扫描，若仍有边能松弛，则必存在源点可达负环。'
+          },
+          {
+            icon: '🚨', title: '408 避坑与跨章联动', color: 'indigo',
+            content: '① 若某轮扫描中没有任何边发生松弛，可<b>提前终止</b>。<br>② 计网联动：<b>RIP 距离向量路由协议</b>的分布式路由表更新，底层数学思想正是 Bellman-Ford。'
+          }
+        ]
+      },
+      prim: {
+        id: 'prim',
+        tabLabel: '5. Prim (最小生成树 & 对比)',
+        shortName: 'Prim',
+        cases: {
+          normal: { label: '普通标准案例 (5节点 MST 生成)', badge: '无向连通网 · 起点 A' },
+          special: { label: '🔥 同图双屏对比：Prim vs Dijkstra', badge: 'MST ≠ 最短路径树 · 分叉反例' }
+        },
+        knowledge: [
+          {
+            icon: '💡', title: '核心思想与直觉', color: 'cyan',
+            content: '<b>贪心加点（吞并扩张）</b>：从任意顶点出发，维护 <code>lowcost[]</code> 记录未入树顶点到<b>当前生成树集合</b>的最小边权，每轮选最小边将对应顶点并入生成树。'
+          },
+          {
+            icon: '⏱️', title: '时间与空间复杂度', color: 'amber',
+            content: '朴素实现 <b class="text-amber-300">O(V²)</b>（与边数无关，极适合<b>稠密图</b>）；邻接表+小根堆优化为 <b>O(E log₂V)</b>。稀疏图通常改用 Kruskal <code>O(E log₂E)</code>。'
+          },
+          {
+            icon: '🛡️', title: 'Prim vs Dijkstra 唯一差异', color: 'emerald',
+            content: '代码框架几乎完全一致！唯一区别在松弛条件：<br>• Prim 比单边权：<code>w(u,v) &lt; lowcost[v]</code><br>• Dijkstra 比累计长：<code>dist[u]+w(u,v) &lt; dist[v]</code>'
+          },
+          {
+            icon: '🚨', title: '408 高频陷阱', color: 'indigo',
+            content: '① <b>最小生成树 (MST) ≠ 单源最短路径树 (SPT)</b>！前者追求全局边权总和最小，后者追求源点到各点路径最短。<br>② 若图中有权值相同的边，MST 可能不唯一。'
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. 预计算步骤引擎 (Step-Based State Machines) — 保证 100% 数学严谨
+    // =========================================================================
+
+    function buildDijkstraNormal() {
+      const graph = {
+        directed: true,
+        viewBox: '0 0 600 360',
+        nodes: [
+          { id: 'A', x: 85,  y: 180 },
+          { id: 'B', x: 255, y: 78  },
+          { id: 'C', x: 255, y: 282 },
+          { id: 'D', x: 430, y: 180 },
+          { id: 'E', x: 525, y: 78  }
+        ],
+        edges: [
+          { id: 'A-B', u: 'A', v: 'B', w: 10 },
+          { id: 'A-C', u: 'A', v: 'C', w: 3  },
+          { id: 'C-B', u: 'C', v: 'B', w: 4  },
+          { id: 'C-D', u: 'C', v: 'D', w: 2  },
+          { id: 'B-D', u: 'B', v: 'D', w: 1  },
+          { id: 'B-E', u: 'B', v: 'E', w: 2  },
+          { id: 'D-E', u: 'D', v: 'E', w: 6  },
+          { id: 'C-E', u: 'C', v: 'E', w: 8, curve: 45 }
+        ]
+      };
+
+      const makeTable = (rows, sSet, highlightId = null) => ({
+        type: 'dijkstra_table',
+        sSet,
+        highlightId,
+        rows // [{id, final, dist, path, changed}]
+      });
+
+      const steps = [
+        {
+          title: '初始化：设定源点 A，其余距离为 ∞',
+          formula: 'dist[A]=0, dist[others]=∞',
+          alertType: 'info',
+          desc: '将源点 <b>A</b> 的距离初始化为 <code>0</code>，其余所有顶点距离设为 <code>∞</code>，前驱 <code>path</code> 均为 <code>-1</code>，已确定集合 <code>S = ∅</code>。',
+          nodes: {
+            A: { status: 'checking', val: '0' },
+            B: { status: 'unvisited', val: '∞' },
+            C: { status: 'unvisited', val: '∞' },
+            D: { status: 'unvisited', val: '∞' },
+            E: { status: 'unvisited', val: '∞' }
+          },
+          edges: {},
+          ds: makeTable([
+            { id: 'A', final: 'F', dist: '0', path: '-' },
+            { id: 'B', final: 'F', dist: '∞', path: '-' },
+            { id: 'C', final: 'F', dist: '∞', path: '-' },
+            { id: 'D', final: 'F', dist: '∞', path: '-' },
+            { id: 'E', final: 'F', dist: '∞', path: '-' }
+          ], [], 'A')
+        },
+        {
+          title: '第 1 轮：锁死最小点 A(0)，松弛其出边 A→B、A→C',
+          formula: 'dist[B]=0+10=10, dist[C]=0+3=3',
+          alertType: 'success',
+          desc: '从未锁死顶点中选出最小者 <b>A(0)</b> 锁死加入集合 <code>S={A}</code>。检查其两条出边：<br>• <code>A→B(10)</code>：<code>0+10 &lt; ∞</code>，更新 <b>B=10</b><br>• <code>A→C(3)</code>：<code>0+3 &lt; ∞</code>，更新 <b>C=3</b>',
+          nodes: {
+            A: { status: 'locked', val: '0' },
+            B: { status: 'updated', val: '10' },
+            C: { status: 'updated', val: '3' },
+            D: { status: 'unvisited', val: '∞' },
+            E: { status: 'unvisited', val: '∞' }
+          },
+          edges: {
+            'A-B': { status: 'relaxed', animateDot: true },
+            'A-C': { status: 'relaxed', animateDot: true }
+          },
+          bubbles: [
+            { x: 255, y: 40, text: '∞ → 10 更新!', type: 'success' },
+            { x: 255, y: 325, text: '∞ → 3 更新!', type: 'success' }
+          ],
+          ds: makeTable([
+            { id: 'A', final: 'T', dist: '0', path: '-' },
+            { id: 'B', final: 'F', dist: '10', path: 'A', changed: true },
+            { id: 'C', final: 'F', dist: '3', path: 'A', changed: true },
+            { id: 'D', final: 'F', dist: '∞', path: '-' },
+            { id: 'E', final: 'F', dist: '∞', path: '-' }
+          ], ['A'], 'A')
+        },
+        {
+          title: '第 2 轮：选未锁死最小点 C(3) 锁死',
+          formula: 'min{B:10, C:3, D:∞, E:∞} = C(3)',
+          alertType: 'info',
+          desc: '在未锁死顶点 <code>{B:10, C:3, D:∞, E:∞}</code> 中，<b>C(3)</b> 最小，将其锁死加入集合 <code>S={A, C}</code>。接下来以 C 为跳板松弛其所有出边。',
+          nodes: {
+            A: { status: 'locked', val: '0' },
+            B: { status: 'unvisited', val: '10' },
+            C: { status: 'locked', val: '3' },
+            D: { status: 'unvisited', val: '∞' },
+            E: { status: 'unvisited', val: '∞' }
+          },
+          edges: { 'A-C': { status: 'tree' } },
+          ds: makeTable([
+            { id: 'A', final: 'T', dist: '0', path: '-' },
+            { id: 'B', final: 'F', dist: '10', path: 'A' },
+            { id: 'C', final: 'T', dist: '3', path: 'A', changed: true },
+            { id: 'D', final: 'F', dist: '∞', path: '-' },
+            { id: 'E', final: 'F', dist: '∞', path: '-' }
+          ], ['A', 'C'], 'C')
+        },
+        {
+          title: '以 C(3) 为跳板，松弛 C→B、C→D、C→E',
+          formula: 'B: 3+4=7<10 | D: 3+2=5 | E: 3+8=11',
+          alertType: 'success',
+          desc: '经由 <b>C(3)</b> 发现三条更短路径：<br>• <code>C→B(4)</code>：<code>3+4=7 &lt; 10</code>，<b>B 刷新为 7</b>（前驱改 C）<br>• <code>C→D(2)</code>：<code>3+2=5 &lt; ∞</code>，<b>D 更新为 5</b><br>• <code>C→E(8)</code>：<code>3+8=11 &lt; ∞</code>，<b>E 更新为 11</b>',
+          nodes: {
+            A: { status: 'locked', val: '0' },
+            B: { status: 'updated', val: '7' },
+            C: { status: 'locked', val: '3' },
+            D: { status: 'updated', val: '5' },
+            E: { status: 'updated', val: '11' }
+          },
+          edges: {
+            'A-C': { status: 'tree' },
+            'C-B': { status: 'relaxed', animateDot: true },
+            'C-D': { status: 'relaxed', animateDot: true },
+            'C-E': { status: 'relaxed', animateDot: true }
+          },
+          bubbles: [
+            { x: 255, y: 40, text: '3+4=7 < 10 更新!', type: 'success' },
+            { x: 430, y: 140, text: '3+2=5 更新!', type: 'success' },
+            { x: 525, y: 40, text: '3+8=11 更新!', type: 'success' }
+          ],
+          ds: makeTable([
+            { id: 'A', final: 'T', dist: '0', path: '-' },
+            { id: 'B', final: 'F', dist: '7', path: 'C', changed: true },
+            { id: 'C', final: 'T', dist: '3', path: 'A' },
+            { id: 'D', final: 'F', dist: '5', path: 'C', changed: true },
+            { id: 'E', final: 'F', dist: '11', path: 'C', changed: true }
+          ], ['A', 'C'])
+        },
+        {
+          title: '第 3 轮：锁死 D(5)，检查 D→E(6) 不更新',
+          formula: '5 + 6 = 11 ≮ 11 (不更新)',
+          alertType: 'warning',
+          desc: '未锁死中 <b>D(5)</b> 最小，锁死加入 <code>S={A, C, D}</code>。检查唯一出边 <code>D→E(6)</code>：计算得 <code>5+6 = 11</code>，不小于当前 <code>dist[E]=11</code>，故<b>不更新</b>。',
+          nodes: {
+            A: { status: 'locked', val: '0' },
+            B: { status: 'unvisited', val: '7' },
+            C: { status: 'locked', val: '3' },
+            D: { status: 'locked', val: '5' },
+            E: { status: 'checking', val: '11' }
+          },
+          edges: {
+            'A-C': { status: 'tree' },
+            'C-D': { status: 'tree' },
+            'D-E': { status: 'checking', animateDot: true }
+          },
+          bubbles: [
+            { x: 485, y: 125, text: '5+6=11 ≮ 11 跳过', type: 'warning' }
+          ],
+          ds: makeTable([
+            { id: 'A', final: 'T', dist: '0', path: '-' },
+            { id: 'B', final: 'F', dist: '7', path: 'C' },
+            { id: 'C', final: 'T', dist: '3', path: 'A' },
+            { id: 'D', final: 'T', dist: '5', path: 'C', changed: true },
+            { id: 'E', final: 'F', dist: '11', path: 'C' }
+          ], ['A', 'C', 'D'], 'D')
+        },
+        {
+          title: '第 4 轮：锁死 B(7)，跳过已锁死 D，松弛 B→E',
+          formula: 'dist[E]: 7 + 2 = 9 < 11 (更新!)',
+          alertType: 'success',
+          desc: '未锁死中 <b>B(7)</b> 最小，锁死加入 <code>S={A, C, D, B}</code>。<br>• 检查 <code>B→D(1)</code>：D 已被锁死，直接跳过。<br>• 检查 <code>B→E(2)</code>：<code>7+2=9 &lt; 11</code>，<b>E 刷新为 9</b>（前驱改 B）！',
+          nodes: {
+            A: { status: 'locked', val: '0' },
+            B: { status: 'locked', val: '7' },
+            C: { status: 'locked', val: '3' },
+            D: { status: 'locked', val: '5' },
+            E: { status: 'updated', val: '9' }
+          },
+          edges: {
+            'A-C': { status: 'tree' },
+            'C-D': { status: 'tree' },
+            'C-B': { status: 'tree' },
+            'B-E': { status: 'relaxed', animateDot: true }
+          },
+          bubbles: [
+            { x: 525, y: 40, text: '7+2=9 < 11 更新!', type: 'success' }
+          ],
+          ds: makeTable([
+            { id: 'A', final: 'T', dist: '0', path: '-' },
+            { id: 'B', final: 'T', dist: '7', path: 'C', changed: true },
+            { id: 'C', final: 'T', dist: '3', path: 'A' },
+            { id: 'D', final: 'T', dist: '5', path: 'C' },
+            { id: 'E', final: 'F', dist: '9', path: 'B', changed: true }
+          ], ['A', 'C', 'D', 'B'], 'B')
+        },
+        {
+          title: '第 5 轮：锁死 E(9)，算法完成！倒推最短路径',
+          formula: 'S = {A(0), C(3), D(5), B(7), E(9)}',
+          alertType: 'success',
+          desc: '锁死最后一点 <b>E(9)</b>，全部顶点最短路已求得！<br><b>路径倒推示例（A→E）</b>：查 <code>path[E]=B</code> → <code>path[B]=C</code> → <code>path[C]=A</code>，翻转得最短路 <b class="text-emerald-400">A → C → B → E（总长 9）</b>。注意入 S 顺序距离 <code>0≤3≤5≤7≤9</code> 严格非递减！',
+          nodes: {
+            A: { status: 'locked', val: '0' },
+            B: { status: 'locked', val: '7' },
+            C: { status: 'locked', val: '3' },
+            D: { status: 'locked', val: '5' },
+            E: { status: 'locked', val: '9' }
+          },
+          edges: {
+            'A-C': { status: 'relaxed' },
+            'C-B': { status: 'relaxed' },
+            'B-E': { status: 'relaxed' },
+            'C-D': { status: 'tree' }
+          },
+          bubbles: [
+            { x: 390, y: 38, text: '最短路: A→C→B→E (长 9)', type: 'success' }
+          ],
+          ds: makeTable([
+            { id: 'A', final: 'T', dist: '0', path: '-' },
+            { id: 'B', final: 'T', dist: '7', path: 'C' },
+            { id: 'C', final: 'T', dist: '3', path: 'A' },
+            { id: 'D', final: 'T', dist: '5', path: 'C' },
+            { id: 'E', final: 'T', dist: '9', path: 'B', changed: true }
+          ], ['A', 'C', 'D', 'B', 'E'])
+        }
+      ];
+
+      return { graph, steps };
+    }
+
+    function buildDijkstraSpecial() {
+      const graph = {
+        directed: true,
+        viewBox: '0 0 600 360',
+        nodes: [
+          { id: 'A', x: 120, y: 180 },
+          { id: 'B', x: 450, y: 95  },
+          { id: 'C', x: 320, y: 275 }
+        ],
+        edges: [
+          { id: 'A-B', u: 'A', v: 'B', w: 2  },
+          { id: 'A-C', u: 'A', v: 'C', w: 5  },
+          { id: 'C-B', u: 'C', v: 'B', w: -4 }
+        ]
+      };
+
+      const makeTable = (rows, sSet, errId = null) => ({
+        type: 'dijkstra_table', sSet, highlightId: errId, rows
+      });
+
+      const steps = [
+        {
+          title: '初始化：含负权边但无负环的 3 节点反例',
+          formula: 'C→B 权值为 -4',
+          alertType: 'info',
+          desc: '本图<b>没有负权回路</b>，但包含一条负权边 <code>C→B(-4)</code>。源点为 <b>A(0)</b>，看看贪心策略为什么会翻车。',
+          nodes: { A: { status: 'checking', val: '0' }, B: { status: 'unvisited', val: '∞' }, C: { status: 'unvisited', val: '∞' } },
+          edges: {},
+          ds: makeTable([
+            { id: 'A', final: 'F', dist: '0', path: '-' },
+            { id: 'B', final: 'F', dist: '∞', path: '-' },
+            { id: 'C', final: 'F', dist: '∞', path: '-' }
+          ], [])
+        },
+        {
+          title: '第 1 轮：锁死 A(0)，松弛得 B=2、C=5',
+          formula: 'dist[B]=2, dist[C]=5',
+          alertType: 'success',
+          desc: '锁死源点 <b>A(0)</b>，松弛两条出边，得到 <code>dist[B]=2</code>，<code>dist[C]=5</code>。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'updated', val: '2' }, C: { status: 'updated', val: '5' } },
+          edges: { 'A-B': { status: 'relaxed', animateDot: true }, 'A-C': { status: 'relaxed', animateDot: true } },
+          ds: makeTable([
+            { id: 'A', final: 'T', dist: '0', path: '-' },
+            { id: 'B', final: 'F', dist: '2', path: 'A', changed: true },
+            { id: 'C', final: 'F', dist: '5', path: 'A', changed: true }
+          ], ['A'])
+        },
+        {
+          title: '第 2 轮：贪心选中 B(2) 并永久锁死！',
+          formula: 'min{B:2, C:5} = B(2) → final[B]=T',
+          alertType: 'warning',
+          desc: 'Dijkstra 认为：既然所有未锁死点中 <b>B(2)</b> 最小，后续经过 C(5) 走别的路肯定比 2 大，于是<b>草率地将 B 永久锁死</b>（<code>final[B]=T</code>）。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'locked', val: '2', badge: '🔒' }, C: { status: 'unvisited', val: '5' } },
+          edges: { 'A-B': { status: 'tree' } },
+          bubbles: [{ x: 450, y: 52, text: '🔒 B(2) 被贪心锁死！', type: 'warning' }],
+          ds: makeTable([
+            { id: 'A', final: 'T', dist: '0', path: '-' },
+            { id: 'B', final: 'T', dist: '2', path: 'A', changed: true },
+            { id: 'C', final: 'F', dist: '5', path: 'A' }
+          ], ['A', 'B'], 'B')
+        },
+        {
+          title: '第 3 轮：锁死 C(5)，发现 C→B(-4) 却无法反悔！',
+          formula: '5 + (-4) = 1 < 2，但 B 已锁死！',
+          alertType: 'error',
+          desc: '<b class="text-red-400">⚠️ 算法失效警报！</b><br>锁死 <b>C(5)</b> 后检查出边 <code>C→B(-4)</code>，算出 <code>A→C→B = 5 + (-4) = 1 &lt; 2</code>！<br>但由于 <b>B 已被锁死</b>无法反悔更新，Dijkstra 最终<b>错误输出 dist[B]=2</b>（真实最短路为 1）。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'error', val: '2 ❌', badge: '🔒' }, C: { status: 'locked', val: '5' } },
+          edges: { 'A-C': { status: 'tree' }, 'C-B': { status: 'error', animateDot: true } },
+          bubbles: [
+            { x: 430, y: 45, text: '❌ 5+(-4)=1 < 2 但B已锁死无法反悔!', type: 'error' }
+          ],
+          ds: makeTable([
+            { id: 'A', final: 'T', dist: '0', path: '-' },
+            { id: 'B', final: 'T', dist: '2 (错!应为1)', path: 'A', error: true },
+            { id: 'C', final: 'T', dist: '5', path: 'A' }
+          ], ['A', 'B', 'C'], 'B')
+        }
+      ];
+
+      return { graph, steps };
+    }
+
+    function buildBFSNormal() {
+      const graph = {
+        directed: false,
+        viewBox: '0 0 600 360',
+        nodes: [
+          { id: 'A', x: 85,  y: 180 },
+          { id: 'B', x: 225, y: 90  },
+          { id: 'C', x: 225, y: 270 },
+          { id: 'D', x: 385, y: 90  },
+          { id: 'E', x: 385, y: 270 },
+          { id: 'F', x: 520, y: 180 }
+        ],
+        edges: [
+          { id: 'A-B', u: 'A', v: 'B' },
+          { id: 'A-C', u: 'A', v: 'C' },
+          { id: 'B-D', u: 'B', v: 'D' },
+          { id: 'C-D', u: 'C', v: 'D' },
+          { id: 'C-E', u: 'C', v: 'E' },
+          { id: 'D-F', u: 'D', v: 'F' },
+          { id: 'E-F', u: 'E', v: 'F' }
+        ]
+      };
+
+      const makeDS = (queue, layers, active = null) => ({ type: 'bfs_panel', queue, layers, active });
+
+      const steps = [
+        {
+          title: '初始化：源点 A 入队（第 0 层）',
+          formula: 'Queue = [A], dist[A] = 0',
+          alertType: 'info',
+          desc: '将源点 <b>A</b> 标记为已访问，距离（跳数）置为 <code>0</code>，并压入 FIFO 队列。',
+          nodes: {
+            A: { status: 'checking', val: 'L0' }, B: { status: 'unvisited', val: '∞' },
+            C: { status: 'unvisited', val: '∞' }, D: { status: 'unvisited', val: '∞' },
+            E: { status: 'unvisited', val: '∞' }, F: { status: 'unvisited', val: '∞' }
+          },
+          edges: {},
+          ds: makeDS(['A'], { A: 0, B: '∞', C: '∞', D: '∞', E: '∞', F: '∞' }, 'A')
+        },
+        {
+          title: 'A 出队：发现第 1 层邻居 B、C 并入队',
+          formula: 'Dequeue(A) → Enqueue(B, C)',
+          alertType: 'success',
+          desc: '队头 <b>A</b> 出队，扫描其未访问邻居 <b>B、C</b>，立刻标记已访问，置层数为 <code>0+1=1</code> 并依次入队。',
+          nodes: {
+            A: { status: 'locked', val: 'L0' }, B: { status: 'updated', val: 'L1' },
+            C: { status: 'updated', val: 'L1' }, D: { status: 'unvisited', val: '∞' },
+            E: { status: 'unvisited', val: '∞' }, F: { status: 'unvisited', val: '∞' }
+          },
+          edges: { 'A-B': { status: 'relaxed', animateDot: true }, 'A-C': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 225, y: 50, text: '第1层入队', type: 'success' }],
+          ds: makeDS(['B', 'C'], { A: 0, B: 1, C: 1, D: '∞', E: '∞', F: '∞' }, 'A')
+        },
+        {
+          title: 'B 出队：发现第 2 层邻居 D 并入队',
+          formula: 'Dequeue(B) → Enqueue(D)',
+          alertType: 'success',
+          desc: '队头 <b>B(L1)</b> 出队，邻居 A 已访问跳过；未访问邻居 <b>D</b> 标记为第 2 层（<code>1+1=2</code>）并入队。',
+          nodes: {
+            A: { status: 'locked', val: 'L0' }, B: { status: 'locked', val: 'L1' },
+            C: { status: 'checking', val: 'L1' }, D: { status: 'updated', val: 'L2' },
+            E: { status: 'unvisited', val: '∞' }, F: { status: 'unvisited', val: '∞' }
+          },
+          edges: { 'A-B': { status: 'tree' }, 'A-C': { status: 'tree' }, 'B-D': { status: 'relaxed', animateDot: true } },
+          ds: makeDS(['C', 'D'], { A: 0, B: 1, C: 1, D: 2, E: '∞', F: '∞' }, 'B')
+        },
+        {
+          title: 'C 出队：跳过已访问的 D，将 E 入队',
+          formula: 'D 已访问(跳过) | Enqueue(E)',
+          alertType: 'warning',
+          desc: '队头 <b>C(L1)</b> 出队：<br>• 检查邻居 <b>D</b>：D 已被标记访问过，<b>直接跳过以防重复入队</b>！<br>• 检查邻居 <b>E</b>：未访问，置为第 2 层并入队。',
+          nodes: {
+            A: { status: 'locked', val: 'L0' }, B: { status: 'locked', val: 'L1' },
+            C: { status: 'locked', val: 'L1' }, D: { status: 'checking', val: 'L2' },
+            E: { status: 'updated', val: 'L2' }, F: { status: 'unvisited', val: '∞' }
+          },
+          edges: {
+            'A-B': { status: 'tree' }, 'A-C': { status: 'tree' }, 'B-D': { status: 'tree' },
+            'C-D': { status: 'checking' }, 'C-E': { status: 'relaxed', animateDot: true }
+          },
+          bubbles: [{ x: 315, y: 175, text: 'D 已访问，跳过!', type: 'warning' }],
+          ds: makeDS(['D', 'E'], { A: 0, B: 1, C: 1, D: 2, E: 2, F: '∞' }, 'C')
+        },
+        {
+          title: 'D 出队：发现第 3 层邻居 F 并入队',
+          formula: 'Dequeue(D) → Enqueue(F)',
+          alertType: 'success',
+          desc: '队头 <b>D(L2)</b> 出队，发现未访问邻居 <b>F</b>，标记为第 3 层（<code>2+1=3</code>）并入队。',
+          nodes: {
+            A: { status: 'locked', val: 'L0' }, B: { status: 'locked', val: 'L1' },
+            C: { status: 'locked', val: 'L1' }, D: { status: 'locked', val: 'L2' },
+            E: { status: 'checking', val: 'L2' }, F: { status: 'updated', val: 'L3' }
+          },
+          edges: {
+            'A-B': { status: 'tree' }, 'A-C': { status: 'tree' }, 'B-D': { status: 'tree' },
+            'C-E': { status: 'tree' }, 'D-F': { status: 'relaxed', animateDot: true }
+          },
+          ds: makeDS(['E', 'F'], { A: 0, B: 1, C: 1, D: 2, E: 2, F: 3 }, 'D')
+        },
+        {
+          title: 'E、F 依次出队，队列为空，BFS 完成！',
+          formula: 'Queue = [] (全部访问完毕)',
+          alertType: 'success',
+          desc: '<b>E</b> 出队时 F 已访问跳过；随后 <b>F</b> 出队无未访问邻居，队列为空。所有顶点到源点 A 的<b>最少边数（层数）</b>全部精准求出！',
+          nodes: {
+            A: { status: 'locked', val: 'L0' }, B: { status: 'locked', val: 'L1' },
+            C: { status: 'locked', val: 'L1' }, D: { status: 'locked', val: 'L2' },
+            E: { status: 'locked', val: 'L2' }, F: { status: 'locked', val: 'L3' }
+          },
+          edges: {
+            'A-B': { status: 'tree' }, 'A-C': { status: 'tree' }, 'B-D': { status: 'tree' },
+            'C-E': { status: 'tree' }, 'D-F': { status: 'tree' }
+          },
+          ds: makeDS([], { A: 0, B: 1, C: 1, D: 2, E: 2, F: 3 })
+        }
+      ];
+
+      return { graph, steps };
+    }
+
+    function buildBFSSpecial() {
+      const graph = {
+        directed: true,
+        viewBox: '0 0 600 360',
+        nodes: [
+          { id: 'A', x: 115, y: 180 },
+          { id: 'B', x: 465, y: 110 },
+          { id: 'C', x: 310, y: 270 }
+        ],
+        edges: [
+          { id: 'A-B', u: 'A', v: 'B', w: 10 },
+          { id: 'A-C', u: 'A', v: 'C', w: 1  },
+          { id: 'C-B', u: 'C', v: 'B', w: 1  }
+        ]
+      };
+      const makeDS = (queue, layers, active = null) => ({ type: 'bfs_panel', queue, layers, active });
+
+      const steps = [
+        {
+          title: '初始化：带权图上的 BFS 反例',
+          formula: 'A→B(10) vs A→C→B(1+1=2)',
+          alertType: 'info',
+          desc: '肉眼可见 <code>A→C→B</code> 权值和仅为 <b>2</b>，远小于直连 <code>A→B(10)</code>。我们看 BFS 在带权图上会发生什么。',
+          nodes: { A: { status: 'checking', val: 'L0' }, B: { status: 'unvisited', val: '∞' }, C: { status: 'unvisited', val: '∞' } },
+          edges: {},
+          ds: makeDS(['A'], { A: '0跳', B: '∞', C: '∞' }, 'A')
+        },
+        {
+          title: 'A 出队：忽略边权 10，直接标记 B 为第 1 层！',
+          formula: 'B 入队 (1跳, 但实际权值=10)',
+          alertType: 'warning',
+          desc: 'BFS <b>完全看不到边权</b>！它只看边数，直接将 B 和 C 同时入队并标记 <code>visited[B]=true</code>，认定 <code>A→B</code> 是最短路（实际权值高达 10）。',
+          nodes: { A: { status: 'locked', val: 'L0' }, B: { status: 'updated', val: 'L1(权10)' }, C: { status: 'updated', val: 'L1(权1)' } },
+          edges: { 'A-B': { status: 'checking', animateDot: true }, 'A-C': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 445, y: 65, text: '已标记访问! 权值10被忽视', type: 'warning' }],
+          ds: makeDS(['B', 'C'], { A: '0跳', B: '1跳(权10)', C: '1跳(权1)' }, 'A')
+        },
+        {
+          title: 'C 出队：发现更优路径 C→B(1)，却因已访问被忽略！',
+          formula: 'A→C→B 总权=2 < 10，但 BFS 跳过！',
+          alertType: 'error',
+          desc: '<b class="text-red-400">⚠️ BFS 带权图失效！</b><br>当 C 出队扫描 <code>C→B(1)</code> 时，因为 <code>visited[B]</code> 已经为 <code>true</code>，BFS 直接忽略了总权仅为 <b>2</b> 的真正最短路。<br><b>结论</b>：BFS 只能保证<b>边数最少</b>，绝不能用于一般带权图！',
+          nodes: { A: { status: 'locked', val: 'L0' }, B: { status: 'error', val: '错:权10' }, C: { status: 'locked', val: 'L1(权1)' } },
+          edges: { 'A-B': { status: 'error' }, 'A-C': { status: 'tree' }, 'C-B': { status: 'error', animateDot: true } },
+          bubbles: [{ x: 430, y: 62, text: '❌ BFS 无法感知边权！', type: 'error' }],
+          ds: makeDS([], { A: '0跳', B: '错选A→B(10)', C: '1跳(权1)' }, 'C')
+        }
+      ];
+
+      return { graph, steps };
+    }
+
+    function buildFloydNormal() {
+      const graph = {
+        directed: true,
+        viewBox: '0 0 600 360',
+        nodes: [
+          { id: 'A', x: 145, y: 88  },
+          { id: 'B', x: 455, y: 88  },
+          { id: 'C', x: 455, y: 272 },
+          { id: 'D', x: 145, y: 272 }
+        ],
+        edges: [
+          { id: 'A-B', u: 'A', v: 'B', w: 5  },
+          { id: 'A-D', u: 'A', v: 'D', w: 10 },
+          { id: 'B-C', u: 'B', v: 'C', w: 3  },
+          { id: 'C-D', u: 'C', v: 'D', w: 1  },
+          { id: 'C-A', u: 'C', v: 'A', w: 2  },
+          { id: 'D-B', u: 'D', v: 'B', w: -2 }
+        ]
+      };
+
+      const labels = ['A', 'B', 'C', 'D'];
+      const makeMatrix = (kIdx, matrix, updatedCells = [], errCells = []) => ({
+        type: 'floyd_matrix', labels, kIdx, matrix, updatedCells, errCells
+      });
+
+      const steps = [
+        {
+          title: '初始矩阵 D⁰（不允许任何中转点）',
+          formula: 'D⁰ = 邻接矩阵 (含负权边 D→B = -2)',
+          alertType: 'info',
+          desc: '填入直接相连的边权，自己到自己为 <code>0</code>，无直连边为 <code>∞</code>。注意本图含负权边 <code>D→B(-2)</code>，但环 <code>B→C→D→B</code> 权和为 <code>+2 &gt; 0</code>（无负环），Floyd <b>完全适用</b>！',
+          nodes: { A: { status: 'unvisited', val: '' }, B: { status: 'unvisited', val: '' }, C: { status: 'unvisited', val: '' }, D: { status: 'unvisited', val: '' } },
+          edges: {},
+          ds: makeMatrix(-1, [
+            [0, 5, '∞', 10],
+            ['∞', 0, 3, '∞'],
+            [2, '∞', 0, 1],
+            ['∞', -2, '∞', 0]
+          ])
+        },
+        {
+          title: '第 1 轮：以 A 为中转点 (k = A)',
+          formula: 'D[C][B] = D[C][A] + D[A][B] = 2 + 5 = 7',
+          alertType: 'success',
+          desc: '高亮第 A 行与第 A 列。尝试所有 <code>i → A → j</code>：<br>• 发现 <code>C → A → B</code>：<code>2 + 5 = 7 &lt; ∞</code>，更新矩阵 <b>D[C][B] = 7</b>！<br>• <code>C → A → D</code> 为 <code>2+10=12</code>，不小于原值 <code>1</code>，不更新。',
+          nodes: { A: { status: 'checking', val: '中转k' }, B: { status: 'updated', val: '' }, C: { status: 'locked', val: '' }, D: { status: 'unvisited', val: '' } },
+          edges: { 'C-A': { status: 'relaxed', animateDot: true }, 'A-B': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 300, y: 46, text: 'C→A→B: 2+5=7 更新!', type: 'success' }],
+          ds: makeMatrix(0, [
+            [0, 5, '∞', 10],
+            ['∞', 0, 3, '∞'],
+            [2, 7, 0, 1],
+            ['∞', -2, '∞', 0]
+          ], ['2-1'])
+        },
+        {
+          title: '第 2 轮：以 B 为中转点 (k = B)',
+          formula: 'D[A][C]=5+3=8 | D[D][C]=-2+3=1',
+          alertType: 'success',
+          desc: '高亮第 B 行与第 B 列。尝试 <code>i → B → j</code>：<br>• <code>A → B → C</code>：<code>5 + 3 = 8 &lt; ∞</code>，更新 <b>D[A][C] = 8</b><br>• <code>D → B → C</code>：<code>-2 + 3 = 1 &lt; ∞</code>，更新 <b>D[D][C] = 1</b>（负权边生效！）',
+          nodes: { A: { status: 'locked', val: '' }, B: { status: 'checking', val: '中转k' }, C: { status: 'updated', val: '' }, D: { status: 'locked', val: '' } },
+          edges: { 'A-B': { status: 'relaxed', animateDot: true }, 'D-B': { status: 'relaxed', animateDot: true }, 'B-C': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 455, y: 46, text: '经 B 中转更新 A→C(8), D→C(1)', type: 'success' }],
+          ds: makeMatrix(1, [
+            [0, 5, 8, 10],
+            ['∞', 0, 3, '∞'],
+            [2, 7, 0, 1],
+            ['∞', -2, 1, 0]
+          ], ['0-2', '3-2'])
+        },
+        {
+          title: '第 3 轮：以 C 为中转点 (k = C)',
+          formula: '更新 A→D(9), B→A(5), B→D(4), D→A(3)',
+          alertType: 'success',
+          desc: '高亮第 C 行与第 C 列，迎来大面积松弛：<br>• <code>A→C→D</code>: <code>8+1=9 &lt; 10</code> → <b>D[A][D]=9</b><br>• <code>B→C→A</code>: <code>3+2=5</code> → <b>D[B][A]=5</b><br>• <code>B→C→D</code>: <code>3+1=4</code> → <b>D[B][D]=4</b><br>• <code>D→C→A</code>: <code>1+2=3</code> → <b>D[D][A]=3</b>',
+          nodes: { A: { status: 'updated', val: '' }, B: { status: 'locked', val: '' }, C: { status: 'checking', val: '中转k' }, D: { status: 'updated', val: '' } },
+          edges: { 'B-C': { status: 'relaxed' }, 'C-A': { status: 'relaxed', animateDot: true }, 'C-D': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 300, y: 316, text: '经 C 中转刷新 4 组最短路!', type: 'success' }],
+          ds: makeMatrix(2, [
+            [0, 5, 8, 9],
+            [5, 0, 3, 4],
+            [2, 7, 0, 1],
+            [3, -2, 1, 0]
+          ], ['0-3', '1-0', '1-3', '3-0'])
+        },
+        {
+          title: '第 4 轮：以 D 为中转点 (k = D)，完成！',
+          formula: 'D[C][B] = D[C][D] + D[D][B] = 1 + (-2) = -1 < 7',
+          alertType: 'success',
+          desc: '最后允许 <b>D</b> 中转：发现 <code>C → D → B = 1 + (-2) = -1 &lt; 7</code>，将 <b>D[C][B] 刷新为 -1</b>！<br>全部 4 轮结束，主对角线全为 <code>0</code>（无负权回路），任意两点间最短路径矩阵求解完毕！',
+          nodes: { A: { status: 'locked', val: '' }, B: { status: 'updated', val: '' }, C: { status: 'locked', val: '' }, D: { status: 'checking', val: '中转k' } },
+          edges: { 'C-D': { status: 'relaxed', animateDot: true }, 'D-B': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 300, y: 180, text: 'C→D→B: 1+(-2)=-1 < 7!', type: 'success' }],
+          ds: makeMatrix(3, [
+            [0, 5, 8, 9],
+            [5, 0, 3, 4],
+            [2, -1, 0, 1],
+            [3, -2, 1, 0]
+          ], ['2-1'])
+        }
+      ];
+
+      return { graph, steps };
+    }
+
+    function buildFloydSpecial() {
+      const graph = {
+        directed: true,
+        viewBox: '0 0 600 360',
+        nodes: [
+          { id: 'A', x: 150, y: 250 },
+          { id: 'B', x: 300, y: 78  },
+          { id: 'C', x: 450, y: 250 }
+        ],
+        edges: [
+          { id: 'A-B', u: 'A', v: 'B', w: 1  },
+          { id: 'B-C', u: 'B', v: 'C', w: 1  },
+          { id: 'C-A', u: 'C', v: 'A', w: -4 }
+        ]
+      };
+      const labels = ['A', 'B', 'C'];
+      const makeMatrix = (kIdx, matrix, updatedCells = [], errCells = []) => ({
+        type: 'floyd_matrix', labels, kIdx, matrix, updatedCells, errCells
+      });
+
+      const steps = [
+        {
+          title: '初始矩阵 D⁰：含负权回路 A→B→C→A (总权 -2)',
+          formula: '环权和 = 1 + 1 + (-4) = -2 < 0',
+          alertType: 'info',
+          desc: '构造 3 节点负权回路，初始主对角线 <code>D[i][i]</code> 全为 <code>0</code>。观察 Floyd 如何在递推中自动揪出负环。',
+          nodes: { A: { status: 'unvisited', val: '' }, B: { status: 'unvisited', val: '' }, C: { status: 'unvisited', val: '' } },
+          edges: {},
+          ds: makeMatrix(-1, [
+            [0, 1, '∞'],
+            ['∞', 0, 1],
+            [-4, '∞', 0]
+          ])
+        },
+        {
+          title: 'k = A 中转：更新 D[C][B] = -4 + 1 = -3',
+          formula: 'D[C][B] = -3',
+          alertType: 'success',
+          desc: '以 <b>A</b> 为中转点，算出 <code>C → A → B = -4 + 1 = -3</code>，更新矩阵 <b>D[C][B] = -3</b>。',
+          nodes: { A: { status: 'checking', val: '中转k' }, B: { status: 'updated', val: '' }, C: { status: 'locked', val: '' } },
+          edges: { 'C-A': { status: 'relaxed', animateDot: true }, 'A-B': { status: 'relaxed', animateDot: true } },
+          ds: makeMatrix(0, [
+            [0, 1, '∞'],
+            ['∞', 0, 1],
+            [-4, -3, 0]
+          ], ['2-1'])
+        },
+        {
+          title: 'k = B 中转：D[C][C] 出现负值 -2！',
+          formula: 'D[C][C] = D[C][B] + D[B][C] = -3 + 1 = -2 < 0',
+          alertType: 'error',
+          desc: '以 <b>B</b> 为中转点：<br>• <code>A→B→C</code> 更新 <code>D[A][C] = 2</code>。<br>• <b class="text-red-400">主对角线异常</b>：<code>D[C][C] = -3 + 1 = -2 &lt; 0</code>！自己绕一圈回到自己距离变成负数！',
+          nodes: { A: { status: 'updated', val: '' }, B: { status: 'checking', val: '中转k' }, C: { status: 'error', val: 'D[C][C]=-2' } },
+          edges: { 'A-B': { status: 'relaxed' }, 'B-C': { status: 'error', animateDot: true }, 'C-A': { status: 'error' } },
+          bubbles: [{ x: 450, y: 298, text: '⚠️ D[C][C] = -2 < 0!', type: 'error' }],
+          ds: makeMatrix(1, [
+            [0, 1, 2],
+            ['∞', 0, 1],
+            [-4, -3, -2]
+          ], ['0-2'], ['2-2'])
+        },
+        {
+          title: 'k = C 中转：主对角线全线标红，负权回路实锤！',
+          formula: 'D[A][A] = D[A][C] + D[C][A] = 2 + (-4) = -2 < 0',
+          alertType: 'error',
+          desc: '<b class="text-red-400">🚨 负权回路探测成功！</b><br>经 C 中转后，<code>D[A][A]</code>、<code>D[B][B]</code>、<code>D[C][C]</code> 全部变为 <b>-2 &lt; 0</b>。<br><b>408 必背结论</b>：Floyd 结束后，只要主对角线存在 <code>D[i][i] &lt; 0</code>，就说明图中存在负权回路！',
+          nodes: { A: { status: 'error', val: '-2' }, B: { status: 'error', val: '-2' }, C: { status: 'error', val: '-2' } },
+          edges: { 'A-B': { status: 'error', animateDot: true }, 'B-C': { status: 'error', animateDot: true }, 'C-A': { status: 'error', animateDot: true } },
+          bubbles: [{ x: 300, y: 185, text: '🚨 主对角线 D[i][i] < 0 → 存在负环!', type: 'error' }],
+          ds: makeMatrix(2, [
+            [-2, -1, 2],
+            [-3, -2, 1],
+            [-4, -3, -2]
+          ], [], ['0-0', '1-1', '2-2'])
+        }
+      ];
+
+      return { graph, steps };
+    }
+
+    function buildBellmanNormal() {
+      const graph = {
+        directed: true,
+        viewBox: '0 0 600 360',
+        nodes: [
+          { id: 'A', x: 85,  y: 180 },
+          { id: 'B', x: 275, y: 82  },
+          { id: 'C', x: 275, y: 278 },
+          { id: 'D', x: 500, y: 180 }
+        ],
+        edges: [
+          { id: 'B-D', u: 'B', v: 'D', w: 3  },
+          { id: 'C-B', u: 'C', v: 'B', w: -4 },
+          { id: 'A-B', u: 'A', v: 'B', w: 2  },
+          { id: 'A-C', u: 'A', v: 'C', w: 5  },
+          { id: 'A-D', u: 'A', v: 'D', w: 6  }
+        ]
+      };
+      const edgeOrder = ['B→D(3)', 'C→B(-4)', 'A→B(2)', 'A→C(5)', 'A→D(6)'];
+      const makeDS = (round, activeEdges, distMap, statusText) => ({
+        type: 'bellman_panel', round, totalRounds: 3, edgeOrder, activeEdges, distMap, statusText
+      });
+
+      const steps = [
+        {
+          title: '初始化：故意逆序排列边表，共需 |V|-1 = 3 轮松弛',
+          formula: 'dist = [A:0, B:∞, C:∞, D:∞]',
+          alertType: 'info',
+          desc: '源点为 <b>A(0)</b>。注意边列表故意将 <code>B→D</code>、<code>C→B(-4)</code> 排在最前面，用于演示为什么需要最多 <code>|V|-1 = 3</code> 轮全边松弛。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'unvisited', val: '∞' }, C: { status: 'unvisited', val: '∞' }, D: { status: 'unvisited', val: '∞' } },
+          edges: {},
+          ds: makeDS('准备', [], { A: 0, B: '∞', C: '∞', D: '∞' }, '等待第 1 轮扫描')
+        },
+        {
+          title: '第 1 轮松弛：前两条边起点为 ∞ 跳过，后三条成功松弛',
+          formula: 'B=2, C=5, D=6 (向外传递第 1 跳)',
+          alertType: 'success',
+          desc: '依次扫描全部 5 条边：<br>• <code>B→D</code>、<code>C→B</code> 起点距离为 <code>∞</code>，跳过。<br>• 松弛 <code>A→B(2)</code>、<code>A→C(5)</code>、<code>A→D(6)</code>，得到 <code>B=2, C=5, D=6</code>。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'updated', val: '2' }, C: { status: 'updated', val: '5' }, D: { status: 'updated', val: '6' } },
+          edges: { 'A-B': { status: 'relaxed', animateDot: true }, 'A-C': { status: 'relaxed', animateDot: true }, 'A-D': { status: 'relaxed', animateDot: true } },
+          ds: makeDS('第 1 / 3 轮', [2, 3, 4], { A: 0, B: '2 ↑', C: '5 ↑', D: '6 ↑' }, '第 1 跳最短路已到位')
+        },
+        {
+          title: '第 2 轮松弛：负权边 C→B(-4) 生效！成功化解 Dijkstra 痛点',
+          formula: 'D: 2+3=5 < 6 | B: 5+(-4)=1 < 2',
+          alertType: 'success',
+          desc: '再次扫描全部 5 条边：<br>• <code>B→D(3)</code>：<code>2+3=5 &lt; 6</code>，更新 <b>D = 5</b>。<br>• <code>C→B(-4)</code>：<code>5+(-4)=1 &lt; 2</code>，<b>B 成功修正为 1</b>！（Bellman-Ford 不锁死节点，允许反悔更新！）',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'updated', val: '1' }, C: { status: 'locked', val: '5' }, D: { status: 'updated', val: '5' } },
+          edges: { 'B-D': { status: 'relaxed', animateDot: true }, 'C-B': { status: 'relaxed', animateDot: true } },
+          bubbles: [
+            { x: 275, y: 42, text: '5+(-4)=1 < 2 负权修正!', type: 'success' },
+            { x: 500, y: 140, text: '2+3=5 < 6 更新!', type: 'success' }
+          ],
+          ds: makeDS('第 2 / 3 轮', [0, 1], { A: 0, B: '1 ↑', C: 5, D: '5 ↑' }, '负权边已成功传播')
+        },
+        {
+          title: '第 3 轮松弛 (第 |V|-1 轮)：B=1 的红利继续传递给 D！',
+          formula: 'D: 1 + 3 = 4 < 5 (最终收敛!)',
+          alertType: 'success',
+          desc: '第 3 轮扫描首条边 <code>B→D(3)</code>：利用上一轮刚更新的 <code>dist[B]=1</code>，算出 <code>1+3=4 &lt; 5</code>，将 <b>D 刷新为 4</b>！其余 4 条边均无更新。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'locked', val: '1' }, C: { status: 'locked', val: '5' }, D: { status: 'updated', val: '4' } },
+          edges: { 'A-C': { status: 'tree' }, 'C-B': { status: 'tree' }, 'B-D': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 500, y: 140, text: '1+3=4 < 5 收敛!', type: 'success' }],
+          ds: makeDS('第 3 / 3 轮', [0], { A: 0, B: 1, C: 5, D: '4 ↑' }, 'A→C→B→D(4) 传达到位')
+        },
+        {
+          title: '第 4 轮（判负环检查）：全边无更新 → 无负权回路！',
+          formula: '第 |V| 轮检查：0 条边发生松弛 ✔',
+          alertType: 'success',
+          desc: '追加第 <code>|V|=4</code> 轮扫描全部 5 条边，<b>没有任何顶点的距离还能继续减小</b>。算法确认：图中无负权回路，最终最短路 <code>A:0, B:1, C:5, D:4</code> 100% 正确！',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'locked', val: '1' }, C: { status: 'locked', val: '5' }, D: { status: 'locked', val: '4' } },
+          edges: { 'A-C': { status: 'relaxed' }, 'C-B': { status: 'relaxed' }, 'B-D': { status: 'relaxed' } },
+          bubbles: [{ x: 300, y: 38, text: '✔ 第4轮无更新，无负环！', type: 'success' }],
+          ds: makeDS('第 4 轮(判负环)', [], { A: 0, B: 1, C: 5, D: 4 }, '✔ 检测通过：无负权回路')
+        }
+      ];
+
+      return { graph, steps };
+    }
+
+    function buildBellmanSpecial() {
+      const graph = {
+        directed: true,
+        viewBox: '0 0 600 360',
+        nodes: [
+          { id: 'A', x: 85,  y: 180 },
+          { id: 'B', x: 255, y: 180 },
+          { id: 'C', x: 425, y: 85  },
+          { id: 'D', x: 425, y: 275 }
+        ],
+        edges: [
+          { id: 'A-B', u: 'A', v: 'B', w: 2  },
+          { id: 'B-C', u: 'B', v: 'C', w: 1  },
+          { id: 'C-D', u: 'C', v: 'D', w: 1  },
+          { id: 'D-B', u: 'D', v: 'B', w: -4 }
+        ]
+      };
+      const edgeOrder = ['A→B(2)', 'B→C(1)', 'C→D(1)', 'D→B(-4)'];
+      const makeDS = (round, activeEdges, distMap, statusText, isError = false) => ({
+        type: 'bellman_panel', round, totalRounds: 3, edgeOrder, activeEdges, distMap, statusText, isError
+      });
+
+      const steps = [
+        {
+          title: '初始化：含负权回路 B→C→D→B (环权和 -2)',
+          formula: '1 + 1 + (-4) = -2 < 0',
+          alertType: 'info',
+          desc: '源点 <b>A(0)</b> 可到达环 <code>B→C→D→B</code>，每绕一圈路径长度就减少 2。看 Bellman-Ford 如何在第 <code>|V|=4</code> 轮捕获它。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'unvisited', val: '∞' }, C: { status: 'unvisited', val: '∞' }, D: { status: 'unvisited', val: '∞' } },
+          edges: {},
+          ds: makeDS('准备', [], { A: 0, B: '∞', C: '∞', D: '∞' }, '准备执行 3 轮松弛 + 1 轮检测')
+        },
+        {
+          title: '第 1 轮松弛：距离进入负环并开始缩水',
+          formula: 'B:2→0, C:3, D:4',
+          alertType: 'success',
+          desc: '依次松弛 4 条边：<code>A→B</code> 得 B=2；<code>B→C</code> 得 C=3；<code>C→D</code> 得 D=4；<code>D→B(-4)</code> 算出 <code>4-4=0 &lt; 2</code>，B 立刻降为 <b>0</b>。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'updated', val: '0' }, C: { status: 'updated', val: '3' }, D: { status: 'updated', val: '4' } },
+          edges: { 'A-B': { status: 'relaxed' }, 'B-C': { status: 'relaxed', animateDot: true }, 'C-D': { status: 'relaxed', animateDot: true }, 'D-B': { status: 'relaxed', animateDot: true } },
+          ds: makeDS('第 1 / 3 轮', [0, 1, 2, 3], { A: 0, B: '0 ↓', C: '3 ↓', D: '4 ↓' }, '负环开始循环减权')
+        },
+        {
+          title: '第 2 轮松弛：B、C、D 全部再减 2！',
+          formula: 'B:-2, C:1, D:2',
+          alertType: 'warning',
+          desc: '第 2 轮扫描负环三条边，距离继续疯狂下跌：<code>C: 3→1</code>，<code>D: 4→2</code>，<code>B: 0→-2</code>。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'updated', val: '-2' }, C: { status: 'updated', val: '1' }, D: { status: 'updated', val: '2' } },
+          edges: { 'B-C': { status: 'checking', animateDot: true }, 'C-D': { status: 'checking', animateDot: true }, 'D-B': { status: 'checking', animateDot: true } },
+          ds: makeDS('第 2 / 3 轮', [1, 2, 3], { A: 0, B: '-2 ↓', C: '1 ↓', D: '2 ↓' }, '每轮全环 -2')
+        },
+        {
+          title: '第 3 轮 (第 |V|-1 轮)：距离仍未收敛！',
+          formula: 'B:-4, C:-1, D:0',
+          alertType: 'warning',
+          desc: '跑完规定的 <code>|V|-1 = 3</code> 轮后，<code>C=-1, D=0, B=-4</code>。正常无负环的图此时必然已收敛，接下来进入关键的<b>第 4 轮检测</b>！',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'checking', val: '-4' }, C: { status: 'checking', val: '-1' }, D: { status: 'checking', val: '0' } },
+          edges: { 'B-C': { status: 'checking' }, 'C-D': { status: 'checking' }, 'D-B': { status: 'checking' } },
+          ds: makeDS('第 3 / 3 轮', [1, 2, 3], { A: 0, B: '-4 ↓', C: '-1 ↓', D: '0 ↓' }, '即将进入第 |V| 轮判负环')
+        },
+        {
+          title: '第 4 轮 (第 |V| 轮) 警报：仍可松弛 → 存在负权回路！',
+          formula: 'B→C: -4 + 1 = -3 < -1 (仍在减小!)',
+          alertType: 'error',
+          desc: '<b class="text-red-400">🚨 检测到源点可达的负权回路！</b><br>第 4 轮扫描 <code>B→C(1)</code> 时，发现 <code>-4 + 1 = -3 &lt; -1</code>，距离依然在变小！说明最短路径可无限减小（不存在最短路），算法报错终止。',
+          nodes: { A: { status: 'locked', val: '0' }, B: { status: 'error', val: '-4' }, C: { status: 'error', val: '-3 ❌' }, D: { status: 'error', val: '0' } },
+          edges: { 'B-C': { status: 'error', animateDot: true }, 'C-D': { status: 'error', animateDot: true }, 'D-B': { status: 'error', animateDot: true } },
+          bubbles: [{ x: 365, y: 180, text: '🚨 第|V|轮仍可松弛 → 存在负环!', type: 'error' }],
+          ds: makeDS('第 4 轮(判负环)', [1], { A: 0, B: -4, C: '-3 ❌', D: 0 }, '🚨 判定存在负权回路！', true)
+        }
+      ];
+
+      return { graph, steps };
+    }
+
+    function buildPrimNormal() {
+      const graph = {
+        directed: false,
+        viewBox: '0 0 600 360',
+        nodes: [
+          { id: 'A', x: 90,  y: 180 },
+          { id: 'B', x: 240, y: 80  },
+          { id: 'C', x: 240, y: 280 },
+          { id: 'D', x: 420, y: 180 },
+          { id: 'E', x: 525, y: 280 }
+        ],
+        edges: [
+          { id: 'A-B', u: 'A', v: 'B', w: 2 },
+          { id: 'A-C', u: 'A', v: 'C', w: 5 },
+          { id: 'B-C', u: 'B', v: 'C', w: 3 },
+          { id: 'B-D', u: 'B', v: 'D', w: 6 },
+          { id: 'C-D', u: 'C', v: 'D', w: 1 },
+          { id: 'C-E', u: 'C', v: 'E', w: 4 },
+          { id: 'D-E', u: 'D', v: 'E', w: 2 }
+        ]
+      };
+
+      const makeDS = (rows, mstWeight, mstNodes) => ({ type: 'prim_table', rows, mstWeight, mstNodes });
+
+      const steps = [
+        {
+          title: '初始化：起点 A 加入生成树，记录各点到树集合的边权',
+          formula: 'MST = {A}, lowcost = [B:2, C:5, D:∞, E:∞]',
+          alertType: 'info',
+          desc: '将起点 <b>A</b> 加入生成树集合，更新其邻居的 <code>lowcost</code>（到当前树集合的最短单边权）：<code>B=2(A)</code>，<code>C=5(A)</code>。',
+          nodes: { A: { status: 'locked', val: '树' }, B: { status: 'updated', val: '2' }, C: { status: 'updated', val: '5' }, D: { status: 'unvisited', val: '∞' }, E: { status: 'unvisited', val: '∞' } },
+          edges: { 'A-B': { status: 'checking' }, 'A-C': { status: 'checking' } },
+          ds: makeDS([
+            { id: 'A', inTree: 'T', lowcost: '0', parent: '-' },
+            { id: 'B', inTree: 'F', lowcost: '2', parent: 'A', changed: true },
+            { id: 'C', inTree: 'F', lowcost: '5', parent: 'A', changed: true },
+            { id: 'D', inTree: 'F', lowcost: '∞', parent: '-' },
+            { id: 'E', inTree: 'F', lowcost: '∞', parent: '-' }
+          ], 0, ['A'])
+        },
+        {
+          title: '第 1 步：选最小边 A-B(2) 吞并 B，刷新 C、D 的 lowcost',
+          formula: '选 A-B(2) | 更新 C: 3<5, D: 6<∞',
+          alertType: 'success',
+          desc: '未入树点中 <b>B(2)</b> 最小，将边 <code>A-B(2)</code> 加入 MST。<br>以 B 更新邻居到树集合的最小边权：<code>w(B,C)=3 &lt; 5</code> 刷新 <b>C=3(B)</b>；<code>w(B,D)=6 &lt; ∞</code> 更新 <b>D=6(B)</b>。',
+          nodes: { A: { status: 'locked', val: '树' }, B: { status: 'locked', val: '树' }, C: { status: 'updated', val: '3' }, D: { status: 'updated', val: '6' }, E: { status: 'unvisited', val: '∞' } },
+          edges: { 'A-B': { status: 'tree' }, 'B-C': { status: 'relaxed', animateDot: true }, 'B-D': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 240, y: 320, text: '单边权 3 < 5 更新!', type: 'success' }],
+          ds: makeDS([
+            { id: 'A', inTree: 'T', lowcost: '0', parent: '-' },
+            { id: 'B', inTree: 'T', lowcost: '2', parent: 'A', changed: true },
+            { id: 'C', inTree: 'F', lowcost: '3', parent: 'B', changed: true },
+            { id: 'D', inTree: 'F', lowcost: '6', parent: 'B', changed: true },
+            { id: 'E', inTree: 'F', lowcost: '∞', parent: '-' }
+          ], 2, ['A', 'B'])
+        },
+        {
+          title: '第 2 步：选最小边 B-C(3) 吞并 C，刷新 D、E',
+          formula: '选 B-C(3) | 更新 D: 1<6, E: 4<∞',
+          alertType: 'success',
+          desc: '未入树点中 <b>C(3)</b> 最小，将 <code>B-C(3)</code> 加入 MST（总权 2+3=5）。<br>扫描 C 的邻居：<code>w(C,D)=1 &lt; 6</code> 刷新 <b>D=1(C)</b>；<code>w(C,E)=4 &lt; ∞</code> 更新 <b>E=4(C)</b>。',
+          nodes: { A: { status: 'locked', val: '树' }, B: { status: 'locked', val: '树' }, C: { status: 'locked', val: '树' }, D: { status: 'updated', val: '1' }, E: { status: 'updated', val: '4' } },
+          edges: { 'A-B': { status: 'tree' }, 'B-C': { status: 'tree' }, 'C-D': { status: 'relaxed', animateDot: true }, 'C-E': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 420, y: 140, text: '单边权 1 < 6 更新!', type: 'success' }],
+          ds: makeDS([
+            { id: 'A', inTree: 'T', lowcost: '0', parent: '-' },
+            { id: 'B', inTree: 'T', lowcost: '2', parent: 'A' },
+            { id: 'C', inTree: 'T', lowcost: '3', parent: 'B', changed: true },
+            { id: 'D', inTree: 'F', lowcost: '1', parent: 'C', changed: true },
+            { id: 'E', inTree: 'F', lowcost: '4', parent: 'C', changed: true }
+          ], 5, ['A', 'B', 'C'])
+        },
+        {
+          title: '第 3 步：选最小边 C-D(1) 吞并 D，刷新 E=2',
+          formula: '选 C-D(1) | 更新 E: 2 < 4',
+          alertType: 'success',
+          desc: '未入树点中 <b>D(1)</b> 最小，将 <code>C-D(1)</code> 加入 MST（总权 5+1=6）。<br>扫描 D 的邻居：<code>w(D,E)=2 &lt; 4</code>，刷新 <b>E=2(D)</b>！',
+          nodes: { A: { status: 'locked', val: '树' }, B: { status: 'locked', val: '树' }, C: { status: 'locked', val: '树' }, D: { status: 'locked', val: '树' }, E: { status: 'updated', val: '2' } },
+          edges: { 'A-B': { status: 'tree' }, 'B-C': { status: 'tree' }, 'C-D': { status: 'tree' }, 'D-E': { status: 'relaxed', animateDot: true } },
+          bubbles: [{ x: 525, y: 240, text: '单边权 2 < 4 更新!', type: 'success' }],
+          ds: makeDS([
+            { id: 'A', inTree: 'T', lowcost: '0', parent: '-' },
+            { id: 'B', inTree: 'T', lowcost: '2', parent: 'A' },
+            { id: 'C', inTree: 'T', lowcost: '3', parent: 'B' },
+            { id: 'D', inTree: 'T', lowcost: '1', parent: 'C', changed: true },
+            { id: 'E', inTree: 'F', lowcost: '2', parent: 'D', changed: true }
+          ], 6, ['A', 'B', 'C', 'D'])
+        },
+        {
+          title: '第 4 步：选最小边 D-E(2) 吞并 E，最小生成树完成！',
+          formula: 'MST 总权值 = 2 + 3 + 1 + 2 = 8',
+          alertType: 'success',
+          desc: '将最后一条最小边 <code>D-E(2)</code> 加入生成树，全部 5 个顶点连通！<br>最终 MST 边集为 <code>{A-B(2), B-C(3), C-D(1), D-E(2)}</code>，总权值 = <b class="text-emerald-400">8</b>。',
+          nodes: { A: { status: 'locked', val: '树' }, B: { status: 'locked', val: '树' }, C: { status: 'locked', val: '树' }, D: { status: 'locked', val: '树' }, E: { status: 'locked', val: '树' } },
+          edges: { 'A-B': { status: 'relaxed' }, 'B-C': { status: 'relaxed' }, 'C-D': { status: 'relaxed' }, 'D-E': { status: 'relaxed' } },
+          bubbles: [{ x: 300, y: 40, text: '✔ MST 构建完成！总权值 = 8', type: 'success' }],
+          ds: makeDS([
+            { id: 'A', inTree: 'T', lowcost: '0', parent: '-' },
+            { id: 'B', inTree: 'T', lowcost: '2', parent: 'A' },
+            { id: 'C', inTree: 'T', lowcost: '3', parent: 'B' },
+            { id: 'D', inTree: 'T', lowcost: '1', parent: 'C' },
+            { id: 'E', inTree: 'T', lowcost: '2', parent: 'D', changed: true }
+          ], 8, ['A', 'B', 'C', 'D', 'E'])
+        }
+      ];
+
+      return { graph, steps };
+    }
+
+    function buildPrimSpecialDual() {
+      const baseGraph = {
+        directed: false,
+        viewBox: '0 0 320 300',
+        nodes: [
+          { id: 'A', x: 65,  y: 150 },
+          { id: 'B', x: 245, y: 72  },
+          { id: 'C', x: 245, y: 228 }
+        ],
+        edges: [
+          { id: 'A-B', u: 'A', v: 'B', w: 3 },
+          { id: 'A-C', u: 'A', v: 'C', w: 4 },
+          { id: 'B-C', u: 'B', v: 'C', w: 2 }
+        ]
+      };
+
+      const steps = [
+        {
+          dual: true,
+          title: '同图双屏初始化：起点均为 A',
+          formula: '左: Prim (MST)  vs  右: Dijkstra (SPT)',
+          alertType: 'info',
+          desc: '同一张 3 节点无向图：<code>A-B(3)</code>、<code>A-C(4)</code>、<code>B-C(2)</code>。左右双屏同步运行 <b>Prim</b> 与 <b>Dijkstra</b>，直击两者核心分叉点！',
+          left: {
+            nodes: { A: { status: 'locked', val: '0' }, B: { status: 'updated', val: '3' }, C: { status: 'updated', val: '4' } },
+            edges: { 'A-B': { status: 'checking' }, 'A-C': { status: 'checking' } }
+          },
+          right: {
+            nodes: { A: { status: 'locked', val: '0' }, B: { status: 'updated', val: '3' }, C: { status: 'updated', val: '4' } },
+            edges: { 'A-B': { status: 'checking' }, 'A-C': { status: 'checking' } }
+          },
+          ds: {
+            type: 'dual_compare',
+            prim: { B: '3 (A)', C: '4 (A)', formula: 'lowcost[] 存到树集合的边权' },
+            dijk: { B: '3 (A)', C: '4 (A)', formula: 'dist[] 存到源点 A 的累计长' }
+          }
+        },
+        {
+          dual: true,
+          title: '第 1 步：双方动作完全一致，选中 B 并加入边 A-B(3)',
+          formula: 'min{B:3, C:4} = B(3)',
+          alertType: 'success',
+          desc: '目前为止，两边完全一模一样：都选出最小的 <b>B(3)</b> 锁死，并将边 <code>A-B(3)</code> 纳入树中。',
+          left: {
+            nodes: { A: { status: 'locked', val: '树' }, B: { status: 'locked', val: '树' }, C: { status: 'unvisited', val: '4' } },
+            edges: { 'A-B': { status: 'tree' } }
+          },
+          right: {
+            nodes: { A: { status: 'locked', val: '0' }, B: { status: 'locked', val: '3' }, C: { status: 'unvisited', val: '4' } },
+            edges: { 'A-B': { status: 'tree' } }
+          },
+          ds: {
+            type: 'dual_compare',
+            prim: { B: '已入树', C: '4 (A)', formula: '树集合 = {A, B}' },
+            dijk: { B: '已锁死(3)', C: '4 (A)', formula: '集合 S = {A, B}' }
+          }
+        },
+        {
+          dual: true,
+          title: '🔥 核心分叉高潮！考察边 B-C(2) 时的判断差异',
+          formula: 'Prim: 2 < 4 (更新!)  vs  Dijkstra: 3+2=5 > 4 (不更新!)',
+          alertType: 'warning',
+          desc: '同样考察边 <code>B-C(2)</code>，两者的判断公式截然不同：<br>• <b class="text-emerald-400">左 Prim</b>：只看单边权 <code>w(B,C) = 2 &lt; 4</code> → <b>更新！C 改连 B</b>。<br>• <b class="text-amber-400">右 Dijkstra</b>：算累计长 <code>dist[B]+w(B,C) = 3+2 = 5 &gt; 4</code> → <b>不更新！C 坚持直连 A</b>。',
+          left: {
+            nodes: { A: { status: 'locked', val: '树' }, B: { status: 'locked', val: '树' }, C: { status: 'updated', val: '2' } },
+            edges: { 'A-B': { status: 'tree' }, 'B-C': { status: 'relaxed', animateDot: true } },
+            bubbles: [{ x: 165, y: 268, text: '2 < 4 更新选 B-C!', type: 'success' }]
+          },
+          right: {
+            nodes: { A: { status: 'locked', val: '0' }, B: { status: 'locked', val: '3' }, C: { status: 'checking', val: '4' } },
+            edges: { 'A-B': { status: 'tree' }, 'A-C': { status: 'tree' }, 'B-C': { status: 'error', animateDot: true } },
+            bubbles: [{ x: 165, y: 268, text: '3+2=5 > 4 拒绝更新!', type: 'error' }]
+          },
+          ds: {
+            type: 'dual_compare',
+            highlightDiff: true,
+            prim: { B: '已入树', C: '2 (B) ↑', formula: 'w(B,C)=2 < 4 → 更新!' },
+            dijk: { B: '已锁死(3)', C: '4 (A) 保持', formula: '3+2=5 > 4 → 不更新!' }
+          }
+        },
+        {
+          dual: true,
+          title: '结论：最小生成树 (MST) ≠ 单源最短路径树 (SPT)！',
+          formula: 'MST 总权=5 (A→C长5)  vs  SPT 总权=7 (A→C长4)',
+          alertType: 'success',
+          desc: '最终结果分道扬镳：<br>• <b>左 Prim (MST)</b>：边集 <code>{A-B, B-C}</code>，<b>全树总权仅 5</b>，但树上 <code>A→C</code> 距离为 5。<br>• <b>右 Dijkstra (SPT)</b>：边集 <code>{A-B, A-C}</code>，全树总权为 7，但保证了 <code>A→C</code> <b>最短距离为 4</b>！',
+          left: {
+            nodes: { A: { status: 'locked', val: '树' }, B: { status: 'locked', val: '树' }, C: { status: 'locked', val: '树' } },
+            edges: { 'A-B': { status: 'relaxed' }, 'B-C': { status: 'relaxed' } },
+            bubbles: [{ x: 160, y: 28, text: 'MST 总权 = 5', type: 'success' }]
+          },
+          right: {
+            nodes: { A: { status: 'locked', val: '0' }, B: { status: 'locked', val: '3' }, C: { status: 'locked', val: '4' } },
+            edges: { 'A-B': { status: 'relaxed' }, 'A-C': { status: 'relaxed' } },
+            bubbles: [{ x: 160, y: 28, text: 'SPT 总权 = 7 (A→C=4)', type: 'info' }]
+          },
+          ds: {
+            type: 'dual_compare',
+            prim: { B: 'A-B(3)', C: 'B-C(2)', formula: '总边权最小 = 5' },
+            dijk: { B: 'A-B(3)', C: 'A-C(4)', formula: '到源点距离最短 (A→C=4)' }
+          }
+        }
+      ];
+
+      return { graph: baseGraph, steps, isDual: true };
+    }
+
+    // 汇总全部 10 个案例构建器
+    const CASE_BUILDERS = {
+      dijkstra: { normal: buildDijkstraNormal, special: buildDijkstraSpecial },
+      bfs:      { normal: buildBFSNormal,      special: buildBFSSpecial },
+      floyd:    { normal: buildFloydNormal,    special: buildFloydSpecial },
+      bellman:  { normal: buildBellmanNormal,  special: buildBellmanSpecial },
+      prim:     { normal: buildPrimNormal,     special: buildPrimSpecialDual }
+    };
+
+    // =========================================================================
+    // 3. 全局状态管理
+    // =========================================================================
+    const state = {
+      algo: 'dijkstra',
+      caseType: 'normal',
+      stepIdx: 0,
+      isPlaying: false,
+      speed: 1.0,
+      timer: null,
+      currentData: null
+    };
+
+    // =========================================================================
+    // 4. SVG 动态图渲染器
+    // =========================================================================
+    function renderSingleSVG(graph, stepVisual, prefixId = 'main', headerLabel = '') {
+      const nodeMap = {};
+      graph.nodes.forEach(n => { nodeMap[n.id] = n; });
+
+      const colorMap = {
+        default:  '#475569',
+        checking: '#f59e0b',
+        relaxed:  '#10b981',
+        tree:     '#06b6d4',
+        error:    '#ef4444'
+      };
+
+      let svg = `<svg viewBox="${graph.viewBox}" class="w-full h-full max-h-[410px] select-none overflow-visible">`;
+
+      // 定义箭头 Marker
+      svg += `<defs>`;
+      Object.entries(colorMap).forEach(([key, col]) => {
+        svg += `
+          <marker id="arrow-${prefixId}-${key}" viewBox="0 0 10 10" refX="26" refY="5"
+                  markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="${col}" />
+          </marker>`;
+      });
+      svg += `</defs>`;
+
+      // 可选子标题（双屏模式）
+      if (headerLabel) {
+        svg += `<text x="160" y="294" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">${headerLabel}</text>`;
+      }
+
+      // 1. 绘制边
+      graph.edges.forEach(e => {
+        const u = nodeMap[e.u];
+        const v = nodeMap[e.v];
+        const eState = (stepVisual.edges && stepVisual.edges[e.id]) || { status: 'default' };
+        const st = eState.status || 'default';
+        const strokeCol = colorMap[st] || colorMap.default;
+        const strokeW = st === 'default' ? 2.4 : 3.8;
+        const glowClass = st === 'checking' ? 'glow-amber' : st === 'relaxed' ? 'glow-emerald' : st === 'tree' ? 'glow-cyan' : st === 'error' ? 'glow-red animate-error-flash' : '';
+
+        // 计算路径（支持弧线 curve 避免遮挡）
+        const mx = (u.x + v.x) / 2;
+        const my = (u.y + v.y) / 2;
+        let pathD, labelX = mx, labelY = my;
+
+        if (e.curve) {
+          const dx = v.x - u.x, dy = v.y - u.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const cx = mx - (dy / len) * e.curve;
+          const cy = my + (dx / len) * e.curve;
+          pathD = `M ${u.x} ${u.y} Q ${cx} ${cy} ${v.x} ${v.y}`;
+          labelX = 0.25 * u.x + 0.5 * cx + 0.25 * v.x;
+          labelY = 0.25 * u.y + 0.5 * cy + 0.25 * v.y;
+        } else {
+          pathD = `M ${u.x} ${u.y} L ${v.x} ${v.y}`;
+        }
+
+        const markerAttr = graph.directed ? `marker-end="url(#arrow-${prefixId}-${st})"` : '';
+        svg += `<path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="${strokeW}" stroke-linecap="round" class="transition-all duration-300 ${glowClass}" ${markerAttr} />`;
+
+        // 流动光点动画
+        if (eState.animateDot) {
+          const dotCol = st === 'error' ? '#fca5a5' : st === 'relaxed' ? '#6ee7b7' : '#fde68a';
+          svg += `
+            <circle r="5.5" fill="${dotCol}" class="${glowClass}">
+              <animateMotion dur="${(1.1 / state.speed).toFixed(2)}s" repeatCount="indefinite" path="${pathD}" />
+            </circle>`;
+        }
+
+        // 边权徽章
+        if (e.w !== undefined) {
+          const isNeg = e.w < 0;
+          const pillBg = isNeg ? '#7f1d1d' : '#0f172a';
+          const pillBorder = isNeg ? '#ef4444' : strokeCol;
+          const textCol = isNeg ? '#fca5a5' : (st === 'default' ? '#cbd5e1' : '#ffffff');
+          svg += `
+            <g transform="translate(${labelX}, ${labelY})">
+              <rect x="-15" y="-11" width="30" height="22" rx="7" fill="${pillBg}" stroke="${pillBorder}" stroke-width="1.5" />
+              <text x="0" y="4.5" text-anchor="middle" fill="${textCol}" font-size="12" font-weight="700" class="font-mono-code">${e.w}</text>
+            </g>`;
+        }
+      });
+
+      // 2. 绘制节点
+      graph.nodes.forEach(n => {
+        const nState = (stepVisual.nodes && stepVisual.nodes[n.id]) || { status: 'unvisited', val: '' };
+        const st = nState.status || 'unvisited';
+
+        const styles = {
+          unvisited: { fill: '#1e293b', stroke: '#64748b', text: '#e2e8f0', glow: '' },
+          checking:  { fill: '#451a03', stroke: '#f59e0b', text: '#fef3c7', glow: 'glow-amber' },
+          updated:   { fill: '#064e3b', stroke: '#10b981', text: '#d1fae5', glow: 'glow-emerald' },
+          locked:    { fill: '#083344', stroke: '#06b6d4', text: '#cffafe', glow: 'glow-cyan' },
+          error:     { fill: '#450a0a', stroke: '#ef4444', text: '#fee2e2', glow: 'glow-red animate-error-flash' }
+        }[st] || { fill: '#1e293b', stroke: '#64748b', text: '#e2e8f0', glow: '' };
+
+        svg += `<g transform="translate(${n.x}, ${n.y})">`;
+
+        // 脉冲光环
+        if (st === 'checking' || st === 'updated' || st === 'error') {
+          svg += `<circle r="23" fill="none" stroke="${styles.stroke}" stroke-width="2.5" class="animate-pulse-ring" />`;
+        }
+
+        // 节点圆
+        svg += `<circle r="22" fill="${styles.fill}" stroke="${styles.stroke}" stroke-width="3" class="transition-all duration-300 ${styles.glow}" />`;
+        // 节点名
+        svg += `<text x="0" y="5.5" text-anchor="middle" fill="${styles.text}" font-size="16" font-weight="800">${n.id}</text>`;
+
+        // 实时悬浮数值标签 (dist / lowcost / layer)
+        if (nState.val !== undefined && nState.val !== '') {
+          const valW = Math.max(36, String(nState.val).length * 9 + 14);
+          const valBg = st === 'error' ? '#991b1b' : st === 'updated' ? '#065f46' : st === 'locked' ? '#0e7490' : '#1e293b';
+          svg += `
+            <g transform="translate(0, 34)">
+              <rect x="${-valW / 2}" y="-10" width="${valW}" height="20" rx="6" fill="${valBg}" stroke="${styles.stroke}" stroke-width="1.2" />
+              <text x="0" y="4" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700" class="font-mono-code">${nState.val}</text>
+            </g>`;
+        }
+
+        // 锁头角标
+        if (nState.badge) {
+          svg += `<text x="18" y="-14" font-size="14">${nState.badge}</text>`;
+        }
+
+        svg += `</g>`;
+      });
+
+      // 3. 绘制浮动提示气泡
+      if (stepVisual.bubbles && stepVisual.bubbles.length) {
+        stepVisual.bubbles.forEach(b => {
+          const bStyles = {
+            success: { bg: '#065f46', border: '#10b981', text: '#ecfdf5' },
+            warning: { bg: '#78350f', border: '#f59e0b', text: '#fffbeb' },
+            error:   { bg: '#7f1d1d', border: '#ef4444', text: '#fef2f2' },
+            info:    { bg: '#164e63', border: '#06b6d4', text: '#ecfeff' }
+          }[b.type || 'info'];
+          const w = Math.min(260, Math.max(115, b.text.length * 10.5 + 16));
+          svg += `
+            <g transform="translate(${b.x}, ${b.y})" class="animate-pop-in">
+              <rect x="${-w / 2}" y="-14" width="${w}" height="26" rx="8" fill="${bStyles.bg}" stroke="${bStyles.border}" stroke-width="1.6" />
+              <text x="0" y="3" text-anchor="middle" fill="${bStyles.text}" font-size="11.5" font-weight="700">${b.text}</text>
+            </g>`;
+        });
+      }
+
+      svg += `</svg>`;
+      return svg;
+    }
+
+    // =========================================================================
+    // 5. 右侧动态数据结构面板渲染器
+    // =========================================================================
+    function renderDataStructure(ds) {
+      const titleEl = document.getElementById('dsTitle');
+      const subEl = document.getElementById('dsSubtitle');
+      const contentEl = document.getElementById('dsContent');
+
+      if (!ds) { contentEl.innerHTML = ''; return; }
+
+      if (ds.type === 'dijkstra_table') {
+        titleEl.innerHTML = '<span>📋</span><span>辅助数组 final[] / dist[] / path[]</span>';
+        subEl.textContent = `集合 S = { ${ds.sSet.join(', ') || '∅'} }`;
+        contentEl.innerHTML = `
+          <table class="w-full text-center border-collapse text-xs sm:text-sm font-mono-code">
+            <thead>
+              <tr class="bg-slate-950/80 text-slate-400 border-b border-slate-800">
+                <th class="py-2">顶点</th>
+                <th class="py-2">final[]</th>
+                <th class="py-2">dist[]</th>
+                <th class="py-2">path[]</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              ${ds.rows.map(r => `
+                <tr class="${r.error ? 'bg-red-950/60 text-red-300' : r.changed ? 'bg-emerald-950/40 text-emerald-300' : r.final === 'T' ? 'bg-cyan-950/25 text-cyan-200' : 'text-slate-300'} transition-colors">
+                  <td class="py-2 font-bold">${r.id}</td>
+                  <td class="py-2"><span class="px-2 py-0.5 rounded text-xs font-bold ${r.final === 'T' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-400'}">${r.final}</span></td>
+                  <td class="py-2 font-bold ${r.changed ? 'animate-val-jump' : ''}">${r.dist}</td>
+                  <td class="py-2">${r.path}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      } else if (ds.type === 'bfs_panel') {
+        titleEl.innerHTML = '<span>📦</span><span>FIFO 队列 &amp; 层级距离表</span>';
+        subEl.textContent = `队内元素: ${ds.queue.length}`;
+        const qHtml = ds.queue.length
+          ? ds.queue.map((item, i) => `
+              <div class="px-3 py-1.5 rounded-lg font-mono-code font-bold text-sm ${i === 0 ? 'bg-amber-500/25 border border-amber-400 text-amber-200' : 'bg-cyan-500/20 border border-cyan-500/50 text-cyan-200'} animate-pop-in">
+                ${item}${i === 0 ? '<span class="text-[10px] ml-1 opacity-75">队头</span>' : ''}
+              </div>`).join('<span class="text-slate-600">→</span>')
+          : '<span class="text-xs text-slate-500 italic">队列为空 (Empty)</span>';
+
+        contentEl.innerHTML = `
+          <div class="space-y-4">
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+              <div class="text-[11px] text-slate-400 mb-2 flex justify-between">
+                <span>FIFO 队列 (先入先出)</span>
+                <span class="text-cyan-400">出队 ← [ 队头 ... 队尾 ] ← 入队</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 min-h-[38px]">${qHtml}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 font-mono-code text-xs">
+              ${Object.entries(ds.layers).map(([k, v]) => `
+                <div class="bg-slate-950/60 border ${ds.active === k ? 'border-cyan-400 bg-cyan-950/40' : 'border-slate-800'} rounded-lg p-2 flex justify-between items-center">
+                  <span class="font-bold text-slate-300">${k}</span>
+                  <span class="${v === '∞' ? 'text-slate-500' : 'text-emerald-400 font-bold'}">${v}</span>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      } else if (ds.type === 'floyd_matrix') {
+        const kName = ds.kIdx >= 0 ? ds.labels[ds.kIdx] : '无';
+        titleEl.innerHTML = `<span>🧮</span><span>Floyd 距离矩阵 D<sup>(${ds.kIdx + 1})</sup></span>`;
+        subEl.textContent = `当前中转点 k = ${kName}`;
+        contentEl.innerHTML = `
+          <table class="w-full text-center border-collapse text-xs sm:text-sm font-mono-code">
+            <thead>
+              <tr class="bg-slate-950 text-cyan-400">
+                <th class="p-2 border border-slate-800">i \\ j</th>
+                ${ds.labels.map((l, idx) => `<th class="p-2 border border-slate-800 ${idx === ds.kIdx ? 'bg-amber-500/20 text-amber-300' : ''}">${l}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${ds.matrix.map((row, rIdx) => `
+                <tr>
+                  <td class="p-2 border border-slate-800 font-bold bg-slate-950 ${rIdx === ds.kIdx ? 'bg-amber-500/20 text-amber-300' : 'text-cyan-400'}">${ds.labels[rIdx]}</td>
+                  ${row.map((val, cIdx) => {
+                    const key = `${rIdx}-${cIdx}`;
+                    const isErr = ds.errCells.includes(key);
+                    const isUpd = ds.updatedCells.includes(key);
+                    const isPivot = rIdx === ds.kIdx || cIdx === ds.kIdx;
+                    let cls = 'border border-slate-800 p-2 transition-all ';
+                    if (isErr) cls += 'bg-red-600/40 text-red-200 font-bold animate-error-flash';
+                    else if (isUpd) cls += 'bg-emerald-600/35 text-emerald-200 font-bold animate-val-jump';
+                    else if (isPivot) cls += 'bg-amber-500/10 text-amber-200';
+                    else cls += val === '∞' ? 'text-slate-600' : 'text-slate-200';
+                    return `<td class="${cls}">${val}</td>`;
+                  }).join('')}
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } else if (ds.type === 'bellman_panel') {
+        titleEl.innerHTML = '<span>🔄</span><span>全边松弛轮次 &amp; dist[]</span>';
+        subEl.textContent = ds.round;
+        contentEl.innerHTML = `
+          <div class="space-y-3">
+            <div class="grid grid-cols-4 gap-2 font-mono-code text-xs">
+              ${Object.entries(ds.distMap).map(([k, v]) => `
+                <div class="bg-slate-950/70 border ${String(v).includes('❌') ? 'border-red-500 bg-red-950/40 text-red-300' : String(v).includes('↑') || String(v).includes('↓') ? 'border-emerald-500 bg-emerald-950/30 text-emerald-300' : 'border-slate-800 text-slate-200'} rounded-lg p-2 text-center">
+                  <div class="text-[10px] text-slate-400">dist[${k}]</div>
+                  <div class="font-bold text-sm mt-0.5">${v}</div>
+                </div>`).join('')}
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
+              <div class="text-[11px] text-slate-400 mb-1.5">边表扫描顺序（高亮为本轮发生松弛的边）：</div>
+              <div class="flex flex-wrap gap-1.5 font-mono-code text-xs">
+                ${ds.edgeOrder.map((eStr, idx) => {
+                  const active = ds.activeEdges.includes(idx);
+                  const cls = active
+                    ? (ds.isError ? 'bg-red-500/30 border-red-400 text-red-200' : 'bg-emerald-500/25 border-emerald-400 text-emerald-200')
+                    : 'bg-slate-900 border-slate-700 text-slate-400';
+                  return `<span class="px-2 py-1 rounded-md border ${cls}">${eStr}</span>`;
+                }).join('')}
+              </div>
+            </div>
+            <div class="text-xs px-3 py-2 rounded-lg font-medium ${ds.isError ? 'bg-red-950/60 text-red-300 border border-red-800' : 'bg-slate-800/80 text-cyan-300 border border-slate-700'}">
+              状态：${ds.statusText}
+            </div>
+          </div>`;
+      } else if (ds.type === 'prim_table') {
+        titleEl.innerHTML = '<span>🌲</span><span>MST 辅助表 lowcost[] / parent[]</span>';
+        subEl.textContent = `当前树总权 = ${ds.mstWeight}`;
+        contentEl.innerHTML = `
+          <table class="w-full text-center border-collapse text-xs sm:text-sm font-mono-code">
+            <thead>
+              <tr class="bg-slate-950/80 text-slate-400 border-b border-slate-800">
+                <th class="py-2">顶点</th>
+                <th class="py-2">已入树</th>
+                <th class="py-2">lowcost[]</th>
+                <th class="py-2">连接父节点</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              ${ds.rows.map(r => `
+                <tr class="${r.changed ? 'bg-emerald-950/40 text-emerald-300' : r.inTree === 'T' ? 'bg-cyan-950/25 text-cyan-200' : 'text-slate-300'}">
+                  <td class="py-2 font-bold">${r.id}</td>
+                  <td class="py-2"><span class="px-2 py-0.5 rounded text-xs font-bold ${r.inTree === 'T' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-400'}">${r.inTree}</span></td>
+                  <td class="py-2 font-bold">${r.lowcost}</td>
+                  <td class="py-2">${r.parent}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } else if (ds.type === 'dual_compare') {
+        titleEl.innerHTML = '<span>⚔️</span><span>Prim vs Dijkstra 核心公式实时对照</span>';
+        subEl.textContent = '同图同步对比';
+        contentEl.innerHTML = `
+          <div class="grid grid-cols-2 gap-2.5 text-xs font-mono-code">
+            <div class="bg-emerald-950/25 border ${ds.highlightDiff ? 'border-emerald-400 shadow-lg shadow-emerald-500/15' : 'border-slate-800'} rounded-xl p-3 space-y-2">
+              <div class="font-bold text-emerald-400 text-sm">左：Prim (MST)</div>
+              <div class="text-slate-300">B: <b>${ds.prim.B}</b></div>
+              <div class="text-slate-300">C: <b>${ds.prim.C}</b></div>
+              <div class="p-2 rounded bg-slate-950/80 text-emerald-300 text-[11px] leading-snug">${ds.prim.formula}</div>
+            </div>
+            <div class="bg-cyan-950/25 border ${ds.highlightDiff ? 'border-amber-400 shadow-lg shadow-amber-500/15' : 'border-slate-800'} rounded-xl p-3 space-y-2">
+              <div class="font-bold text-cyan-400 text-sm">右：Dijkstra (SPT)</div>
+              <div class="text-slate-300">B: <b>${ds.dijk.B}</b></div>
+              <div class="text-slate-300">C: <b>${ds.dijk.C}</b></div>
+              <div class="p-2 rounded bg-slate-950/80 text-amber-300 text-[11px] leading-snug">${ds.dijk.formula}</div>
+            </div>
+          </div>`;
+      }
+    }
+
+    // =========================================================================
+    // 6. UI 整体渲染与控制逻辑
+    // =========================================================================
+    function renderTabs() {
+      const container = document.getElementById('algoTabs');
+      container.innerHTML = Object.values(ALGO_META).map(m => {
+        const active = m.id === state.algo;
+        return `
+          <button data-algo="${m.id}" class="algo-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition border ${
+            active
+              ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/60 shadow-md shadow-cyan-500/10'
+              : 'bg-slate-900 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-slate-200'
+          }">${m.tabLabel}</button>`;
+      }).join('');
+
+      container.querySelectorAll('.algo-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopPlay();
+          state.algo = btn.dataset.algo;
+          state.caseType = 'normal';
+          loadCurrentScenario();
+        });
+      });
+    }
+
+    function renderCaseSwitcher() {
+      const meta = ALGO_META[state.algo];
+      const container = document.getElementById('caseSwitcher');
+      container.innerHTML = ['normal', 'special'].map(type => {
+        const active = state.caseType === type;
+        const isSpec = type === 'special';
+        const activeCls = isSpec
+          ? 'bg-amber-500/20 text-amber-300 border-amber-400/70'
+          : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/70';
+        return `
+          <button data-case="${type}" class="case-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border ${
+            active ? activeCls : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:text-slate-200'
+          }">${meta.cases[type].label}</button>`;
+      }).join('');
+
+      container.querySelectorAll('.case-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopPlay();
+          state.caseType = btn.dataset.case;
+          loadCurrentScenario();
+        });
+      });
+    }
+
+    function renderKnowledgeCards() {
+      const cards = ALGO_META[state.algo].knowledge;
+      const borderColors = {
+        cyan: 'border-cyan-500/30', amber: 'border-amber-500/30',
+        emerald: 'border-emerald-500/30', indigo: 'border-indigo-500/30'
+      };
+      const titleColors = {
+        cyan: 'text-cyan-300', amber: 'text-amber-300',
+        emerald: 'text-emerald-300', indigo: 'text-indigo-300'
+      };
+      document.getElementById('knowledgeCards').innerHTML = cards.map(c => `
+        <div class="bg-slate-900/90 border ${borderColors[c.color]} rounded-2xl p-4 shadow-lg">
+          <div class="text-xs sm:text-sm font-bold ${titleColors[c.color]} mb-1.5 flex items-center gap-1.5">
+            <span>${c.icon}</span><span>${c.title}</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${c.content}</p>
+        </div>`).join('');
+    }
+
+    function renderStep() {
+      const { graph, steps, isDual } = state.currentData;
+      const step = steps[state.stepIdx];
+      const meta = ALGO_META[state.algo];
+
+      // 更新进度条与计数
+      const slider = document.getElementById('stepSlider');
+      slider.max = steps.length - 1;
+      slider.value = state.stepIdx;
+      document.getElementById('stepCounter').textContent = `第 ${state.stepIdx + 1} / ${steps.length} 步`;
+
+      // 更新画布标题
+      document.getElementById('canvasTitle').textContent = `${meta.shortName} · ${meta.cases[state.caseType].label}`;
+      document.getElementById('canvasBadge').textContent = meta.cases[state.caseType].badge;
+
+      // 渲染 SVG 画布（支持双屏对比）
+      const svgContainer = document.getElementById('svgContainer');
+      if (isDual && step.dual) {
+        svgContainer.innerHTML = `
+          <div class="w-full h-full grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+            <div class="h-full bg-slate-950/40 rounded-xl border border-emerald-500/25 p-1 flex items-center justify-center">
+              ${renderSingleSVG(graph, step.left, 'left', '左：Prim (最小生成树 MST)')}
+            </div>
+            <div class="h-full bg-slate-950/40 rounded-xl border border-cyan-500/25 p-1 flex items-center justify-center">
+              ${renderSingleSVG(graph, step.right, 'right', '右：Dijkstra (最短路径树 SPT)')}
+            </div>
+          </div>`;
+      } else {
+        svgContainer.innerHTML = renderSingleSVG(graph, step, 'main');
+      }
+
+      // 渲染步骤解说框
+      const card = document.getElementById('narrativeCard');
+      const alertBorder = {
+        info: 'border-slate-800',
+        success: 'border-emerald-500/50',
+        warning: 'border-amber-500/50',
+        error: 'border-red-500/70 bg-red-950/20'
+      }[step.alertType || 'info'];
+      card.className = `bg-slate-900/95 border ${alertBorder} rounded-2xl p-4 shadow-xl transition-colors duration-300`;
+
+      document.getElementById('stepTitle').textContent = step.title;
+      document.getElementById('stepFormulaBadge').textContent = step.formula || '';
+      document.getElementById('stepDesc').innerHTML = step.desc;
+
+      // 渲染右侧数据结构
+      renderDataStructure(step.ds);
+    }
+
+    function loadCurrentScenario() {
+      state.currentData = CASE_BUILDERS[state.algo][state.caseType]();
+      state.stepIdx = 0;
+      renderTabs();
+      renderCaseSwitcher();
+      renderKnowledgeCards();
+      renderStep();
+    }
+
+    // =========================================================================
+    // 7. 播放控制与事件绑定
+    // =========================================================================
+    function updatePlayBtn() {
+      document.getElementById('playIcon').textContent = state.isPlaying ? '⏸' : '▶';
+      document.getElementById('playText').textContent = state.isPlaying ? '暂停' : '播放';
+    }
+
+    function stopPlay() {
+      state.isPlaying = false;
+      if (state.timer) clearInterval(state.timer);
+      state.timer = null;
+      updatePlayBtn();
+    }
+
+    function startPlay() {
+      if (state.stepIdx >= state.currentData.steps.length - 1) {
+        state.stepIdx = 0;
+        renderStep();
+      }
+      state.isPlaying = true;
+      updatePlayBtn();
+      if (state.timer) clearInterval(state.timer);
+      const intervalMs = Math.round(2400 / state.speed);
+      state.timer = setInterval(() => {
+        if (state.stepIdx < state.currentData.steps.length - 1) {
+          state.stepIdx++;
+          renderStep();
+        } else {
+          stopPlay();
+        }
+      }, intervalMs);
+    }
+
+    document.getElementById('btnPlay').addEventListener('click', () => {
+      state.isPlaying ? stopPlay() : startPlay();
+    });
+
+    document.getElementById('btnPrev').addEventListener('click', () => {
+      stopPlay();
+      if (state.stepIdx > 0) { state.stepIdx--; renderStep(); }
+    });
+
+    document.getElementById('btnNext').addEventListener('click', () => {
+      stopPlay();
+      if (state.stepIdx < state.currentData.steps.length - 1) { state.stepIdx++; renderStep(); }
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      stopPlay();
+      state.stepIdx = 0;
+      renderStep();
+    });
+
+    document.getElementById('stepSlider').addEventListener('input', (e) => {
+      stopPlay();
+      state.stepIdx = Number(e.target.value);
+      renderStep();
+    });
+
+    document.getElementById('speedRange').addEventListener('input', (e) => {
+      state.speed = parseFloat(e.target.value);
+      document.getElementById('speedLabel').textContent = `${state.speed.toFixed(1)}x`;
+      if (state.isPlaying) { startPlay(); }
+    });
+
+    // 键盘快捷键
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        state.isPlaying ? stopPlay() : startPlay();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        stopPlay();
+        if (state.stepIdx < state.currentData.steps.length - 1) { state.stepIdx++; renderStep(); }
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        stopPlay();
+        if (state.stepIdx > 0) { state.stepIdx--; renderStep(); }
+      }
+    });
+
+    // 模态框控制
+    const modal = document.getElementById('compareModal');
+    document.getElementById('btnOpenModal').addEventListener('click', () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+    document.getElementById('btnCloseModal').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    });
+
+    // 启动初始化
+    window.onload = () => {
+      loadCurrentScenario();
+    };
+  </script>
+</body>
+</html>
