@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>考研 408 传输层全景结构图与核心算法过程动画</title>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+
+      --indigo: #2563eb;
+      --indigo-dark: #4f46e5;
+      --indigo-bg: #eff6ff;
+      --indigo-bd: #bfdbfe;
+
+      --udp: #d97706;
+      --udp-bg: #fffbeb;
+      --udp-bd: #fde68a;
+
+      --tcp: #0284c7;
+      --tcp-bg: #f0f9ff;
+      --tcp-bd: #bae6fd;
+
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-bd: #fecaca;
+
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-bd: #a7f3d0;
+
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --purple-bd: #ddd6fe;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 105px;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* ==================== 顶部导航栏 ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-back-map {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--indigo);
+      background: var(--indigo-bg);
+      color: var(--indigo);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .btn-back-map:hover { background: var(--indigo); color: #fff; }
+    .btn-back-map.show { display: inline-flex; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p  { font-size: 11px; color: var(--text-muted); }
+
+    .nav-pages {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      background: var(--bg-soft);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .page-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .page-btn:hover { background: rgba(255,255,255,0.75); color: var(--text-main); }
+    .page-btn.active {
+      background: #ffffff;
+      color: var(--indigo);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    /* ==================== 页面容器 ==================== */
+    main {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 18px 0;
+    }
+    .page-view { display: none; }
+    .page-view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.5px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .tag-must { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-bd); }
+    .tag-warn { background: var(--udp-bg); color: var(--udp); border: 1px solid var(--udp-bd); }
+    .tag-tcp  { background: var(--tcp-bg); color: var(--tcp); border: 1px solid var(--tcp-bd); }
+    .tag-link { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd); }
+
+    .btn-anim-jump {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.28);
+      transition: all 0.16s;
+    }
+    .btn-anim-jump:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-anim-jump.lg {
+      width: 100%;
+      justify-content: center;
+      padding: 10px 16px;
+      font-size: 13px;
+      margin-top: 12px;
+      border-radius: 11px;
+    }
+
+    /* ==================== 主页面：全景结构图 + 右侧精讲 ==================== */
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .map-tools-left { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tool-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tool-btn:hover { border-color: var(--indigo); color: var(--indigo); }
+    .tool-btn.act-red { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .tool-btn.act-blue { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 68fr) minmax(320px, 32fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) { .map-layout { grid-template-columns: 1fr; } }
+
+    .tree-card {
+      padding: 0;
+      overflow: hidden;
+    }
+    .tree-scroll {
+      overflow-x: auto;
+      padding: 20px 18px;
+      background-color: #ffffff;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .tree-stage {
+      position: relative;
+      display: inline-block;
+      min-width: 100%;
+    }
+    #mapSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .t-branch {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 36px;
+    }
+    .t-children {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .t-branch[data-depth="0"] > .t-children { gap: 18px; }
+    .t-branch[data-depth="1"] > .t-children { gap: 10px; }
+
+    .t-node {
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 9px 12px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      flex-shrink: 0;
+    }
+    .t-node:hover { border-color: var(--indigo); transform: translateY(-1px); }
+    .t-node.selected {
+      border-color: var(--indigo) !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+    }
+    .t-node.d0 {
+      width: 170px;
+      background: linear-gradient(135deg, #1e293b, #334155);
+      border-color: #0f172a;
+      color: #ffffff;
+      text-align: center;
+      padding: 14px 12px;
+    }
+    .t-node.d0 .nt { color: #fff; font-size: 14px; justify-content: center; }
+    .t-node.d0 .ns { color: #cbd5e1; }
+    .t-node.d1 { width: 190px; border-left: 4px solid var(--indigo); }
+    .t-node.d1.udp { border-left-color: var(--udp); }
+    .t-node.d1.tcp { border-left-color: var(--tcp); }
+    .t-node.d1.mech { border-left-color: var(--purple); }
+    .t-node.d2 { width: 295px; }
+
+    .nt {
+      font-size: 12.8px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .ns {
+      font-size: 11.4px;
+      color: var(--text-sub);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    body.compact-map .ns { display: none; }
+    body.focus-must .t-node:not(.d0):not(.is-must) { opacity: 0.26; }
+    body.focus-must .t-node.is-must { box-shadow: 0 0 0 2.5px rgba(220, 38, 38, 0.28); }
+
+    /* 右侧常驻精讲面板 */
+    .detail-panel {
+      position: sticky;
+      top: 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .detail-title { font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
+    .detail-body { font-size: 12.8px; color: var(--text-sub); line-height: 1.65; }
+    .detail-body code {
+      background: var(--bg-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.8px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .pitfall-red {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-bd);
+      color: #991b1b;
+      font-size: 12.2px;
+      line-height: 1.58;
+    }
+    .exam-angle {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--indigo-bg);
+      border: 1px solid var(--indigo-bd);
+      color: #1e40af;
+      font-size: 12.2px;
+    }
+
+    /* ==================== 动画页面通用布局 ==================== */
+    .case-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .case-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s;
+    }
+    .case-btn:hover { border-color: var(--indigo); color: var(--indigo); }
+    .case-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .cb-pill {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+    .cb-pill.norm { background: var(--indigo-bg); color: var(--indigo); }
+    .cb-pill.spec { background: var(--danger-bg); color: var(--danger); }
+    .case-btn.active .cb-pill.norm { background: #3b82f6; color: #fff; }
+    .case-btn.active .cb-pill.spec { background: #ef4444; color: #fff; }
+
+    .anim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1060px) { .anim-grid { grid-template-columns: 1fr; } }
+
+    .stage-card { padding: 14px 16px; }
+    .stage-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .kicker { font-size: 11.5px; font-weight: 800; color: var(--text-muted); }
+
+    .step-card { border-left: 4px solid var(--indigo); }
+    .step-card.warn { border-left-color: var(--udp); }
+    .step-card.danger { border-left-color: var(--danger); }
+    .step-card.green { border-left-color: var(--green); }
+    .step-title { font-size: 15.5px; font-weight: 800; margin-bottom: 7px; }
+    .step-desc { font-size: 12.8px; color: var(--text-sub); line-height: 1.65; }
+    .step-desc code {
+      background: var(--bg-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.8px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .formula-dark {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      line-height: 1.68;
+    }
+    .f-g { color: #34d399; font-weight: 800; }
+    .f-a { color: #fbbf24; font-weight: 800; }
+    .f-r { color: #f87171; font-weight: 800; }
+    .f-b { color: #60a5fa; font-weight: 800; }
+
+    /* ==================== 动画页 1：UDP 16位矩阵与累加器 ==================== */
+    .udp-matrix {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .udp-row {
+      display: grid;
+      grid-template-columns: 128px 1fr 78px;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+    .udp-row.pseudo { border-style: dashed; border-color: var(--udp); background: var(--udp-bg); }
+    .udp-row.hdr    { border-color: var(--indigo-bd); background: var(--indigo-bg); }
+    .udp-row.data   { border-color: var(--green-bd); background: var(--green-bg); }
+    .udp-row.active { outline: 3px solid var(--indigo); transform: scale(1.01); }
+    .udp-row.err    { border-color: var(--danger); background: var(--danger-bg); }
+
+    .acc-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+    }
+    .carry-badge {
+      display: inline-block;
+      background: #dc2626;
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    /* ==================== 动画页 3：滑动窗口条 ==================== */
+    .win-bar {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+      margin: 8px 0 12px;
+    }
+    .win-seg {
+      border-radius: 9px;
+      padding: 8px 5px;
+      text-align: center;
+      border: 2px solid var(--border);
+      font-size: 11px;
+      font-weight: 800;
+      transition: all 0.25s;
+    }
+    .ws-acked  { background: #d1fae5; border-color: #059669; color: #065f46; }
+    .ws-sent   { background: #fef3c7; border-color: #d97706; color: #92400e; }
+    .ws-allow  { background: #dbeafe; border-color: #2563eb; color: #1e40af; }
+    .ws-block  { background: #f1f5f9; border-color: #cbd5e1; color: #94a3b8; }
+    .ws-lost   { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .metric-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .metric-box small { display: block; font-size: 10.5px; color: var(--text-muted); font-weight: 700; }
+    .metric-box strong { font-size: 16px; font-weight: 900; color: var(--text-main); }
+
+    /* ==================== 悬浮可拖拽深色毛玻璃控制栏 ==================== */
+    .floating-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.90);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.34);
+      padding: 8px 14px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      color: #f8fafc;
+      user-select: none;
+      max-width: calc(100vw - 20px);
+    }
+    .floating-dock.visible { display: flex; }
+    .floating-dock.collapsed .dock-full { display: none; }
+    .floating-dock:not(.collapsed) .dock-mini { display: none; }
+    .drag-handle { cursor: grab; padding: 4px; color: #94a3b8; font-size: 15px; font-weight: 800; letter-spacing: -2px; touch-action: none; }
+    .drag-handle:active { cursor: grabbing; color: #fff; }
+    .dock-btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(30,41,59,0.88);
+      color: #f1f5f9;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .dock-btn:hover:not(:disabled) { background: rgba(51,65,85,0.96); }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-main {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-color: rgba(147,197,253,0.5);
+      padding: 7px 15px;
+      min-width: 88px;
+      justify-content: center;
+    }
+    .dock-btn.next-hi { background: #f8fafc; color: #0f172a; border-color: #fff; }
+    .dock-prog { display: flex; align-items: center; gap: 7px; }
+    .dock-step { font-size: 11.5px; font-weight: 800; min-width: 38px; text-align: center; }
+    .dock-slider { width: 100px; accent-color: #60a5fa; cursor: pointer; }
+
+    /* ==================== 速查表模态框 ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 920px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+    }
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: #fff;
+    }
+    .modal-body { padding: 16px 20px 22px; }
+    .close-btn { border: none; background: var(--bg-soft); width: 30px; height: 30px; border-radius: 8px; font-size: 18px; cursor: pointer; }
+    .ref-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+    .ref-table th, .ref-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    .ref-table th { background: var(--bg-soft); font-weight: 800; }
+    .ref-table td:first-child { font-weight: 800; color: var(--indigo); background: #fafcff; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部固定导航栏 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="header-left">
+        <button id="btnBackMap" class="btn-back-map">← 返回全景结构图</button>
+        <div class="brand">
+          <div class="brand-icon">408</div>
+          <div>
+            <h1>传输层全景结构图与核心算法过程动画</h1>
+            <p>5.1 传输层服务 · 5.2 UDP 协议 · 5.3 TCP 协议（上/中/下）408 重点精炼版</p>
+          </div>
+        </div>
+      </div>
+
+      <nav id="navPages" class="nav-pages" aria-label="页面切换">
+        <button class="page-btn active" data-page="page-map">🗺️ 全景结构图</button>
+        <button class="page-btn" data-page="page-udp">🧮 UDP校验和动画</button>
+        <button class="page-btn" data-page="page-conn">🤝 握手挥手与SYN洪泛</button>
+        <button class="page-btn" data-page="page-win">📦 滑动窗口与流控</button>
+        <button class="page-btn" data-page="page-cong">📈 TCP拥塞控制</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- =================================================================== -->
+    <!-- 主页面：🗺️ 传输层 408 全景知识结构图 -->
+    <!-- =================================================================== -->
+    <section id="page-map" class="page-view active">
+      <div class="map-toolbar">
+        <div class="map-tools-left">
+          <button id="btnFocusMust" class="tool-btn">🔥 仅高亮 ★408必考与⚠坑点</button>
+          <button id="btnToggleSummary" class="tool-btn">🗂️ 收起/展开摘要</button>
+          <button id="btnOpenRef" class="tool-btn" style="border-color:var(--indigo-bd);color:var(--indigo);background:var(--indigo-bg);">📊 TCP vs UDP &amp; 熟知端口速查表</button>
+        </div>
+        <span style="font-size:12px;color:var(--text-muted);">💡 点击任意节点在右侧看 408 精讲；带紫色按钮的算法节点可直接跳转专属动画页</span>
+      </div>
+
+      <div class="map-layout">
+        <!-- 左侧 68%：统一结构图画布 -->
+        <div class="card tree-card">
+          <div class="tree-scroll">
+            <div class="tree-stage" id="mapStage">
+              <svg id="mapSvg"></svg>
+              <div id="mapTreeRoot"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧 32%：常驻 408 考点精讲与文字说明面板 -->
+        <aside class="detail-panel">
+          <div class="card" id="detailCard">
+            <div class="stage-head" style="margin-bottom:6px;">
+              <span class="kicker">📖 408 考点精讲与文字说明</span>
+              <span id="detailTags"></span>
+            </div>
+            <h2 id="detailTitle" class="detail-title">第五章 · 传输层核心逻辑主线</h2>
+            <div id="detailBody" class="detail-body"></div>
+            <div id="detailPitfall" class="pitfall-red"></div>
+            <div id="detailExam" class="exam-angle"></div>
+            <div id="detailJumpWrap"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 跳转动画页 1：🧮 UDP 伪首部校验和计算动画 -->
+    <!-- =================================================================== -->
+    <section id="page-udp" class="page-view">
+      <div class="case-bar" id="udpCases"></div>
+      <div class="anim-grid">
+        <div class="card stage-card">
+          <div class="stage-head">
+            <span class="kicker">🧮 12B 伪首部（虚线：不传输）+ 8B UDP 首部 + 数据区（16位对齐）</span>
+            <span class="tag tag-warn">二进制反码求和</span>
+          </div>
+          <div id="udpMatrix" class="udp-matrix mono"></div>
+          <div id="udpAcc" class="acc-box mono"></div>
+        </div>
+        <div class="card step-card" id="udpStepCard">
+          <div class="stage-head"><span class="kicker mono" id="udpStepNum"></span><span class="tag tag-must" id="udpPhase"></span></div>
+          <h2 class="step-title" id="udpTitle"></h2>
+          <div class="step-desc" id="udpDesc"></div>
+          <div class="formula-dark mono" id="udpFormula"></div>
+          <div class="pitfall-red" id="udpPitfall"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 跳转动画页 2：🤝 TCP 三次握手、四次挥手与 SYN 洪泛 -->
+    <!-- =================================================================== -->
+    <section id="page-conn" class="page-view">
+      <div class="case-bar" id="connCases"></div>
+      <div class="anim-grid">
+        <div class="card stage-card">
+          <div class="stage-head">
+            <span class="kicker">🤝 双端状态机与报文时序图（实时展示资源分配与 2MSL 倒计时）</span>
+            <span class="tag tag-tcp">seq / ack / SYN / FIN</span>
+          </div>
+          <svg id="connSvg" viewBox="0 0 680 420" style="width:100%;height:auto;display:block;background:#fafcff;border:1px solid var(--border);border-radius:10px;"></svg>
+        </div>
+        <div class="card step-card" id="connStepCard">
+          <div class="stage-head"><span class="kicker mono" id="connStepNum"></span><span class="tag tag-tcp" id="connPhase"></span></div>
+          <h2 class="step-title" id="connTitle"></h2>
+          <div class="step-desc" id="connDesc"></div>
+          <div class="formula-dark mono" id="connFormula"></div>
+          <div class="pitfall-red" id="connPitfall"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 跳转动画页 3：📦 TCP 可靠传输与滑动窗口流量控制 -->
+    <!-- =================================================================== -->
+    <section id="page-win" class="page-view">
+      <div class="case-bar" id="winCases"></div>
+      <div class="anim-grid">
+        <div class="card stage-card">
+          <div class="stage-head">
+            <span class="kicker">📦 发送方字节流滑窗 · 双向信道 · 接收方缓存仪表盘</span>
+            <span class="tag tag-tcp" id="winRwndTag">rwnd = 400B</span>
+          </div>
+          <div style="font-size:11.5px;font-weight:800;color:var(--text-sub);">① 发送方字节流滑动窗口（每段 100B）</div>
+          <div id="winSenderBar" class="win-bar mono"></div>
+          <svg id="winSvg" viewBox="0 0 680 155" style="width:100%;height:auto;display:block;background:#fafcff;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;"></svg>
+          <div style="font-size:11.5px;font-weight:800;color:var(--text-sub);">② 接收方缓存与动态窗口状态</div>
+          <div id="winMetrics" class="metric-grid mono"></div>
+        </div>
+        <div class="card step-card" id="winStepCard">
+          <div class="stage-head"><span class="kicker mono" id="winStepNum"></span><span class="tag tag-tcp" id="winPhase"></span></div>
+          <h2 class="step-title" id="winTitle"></h2>
+          <div class="step-desc" id="winDesc"></div>
+          <div class="formula-dark mono" id="winFormula"></div>
+          <div class="pitfall-red" id="winPitfall"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 跳转动画页 4：📈 TCP 拥塞控制动态折线动画 -->
+    <!-- =================================================================== -->
+    <section id="page-cong" class="page-view">
+      <div class="case-bar" id="congCases"></div>
+      <div class="anim-grid">
+        <div class="card stage-card">
+          <div class="stage-head">
+            <span class="kicker">📈 拥塞窗口 cwnd 随传输轮次 RTT 变化动态折线图</span>
+            <span class="tag tag-must">swnd = min(rwnd, cwnd)</span>
+          </div>
+          <svg id="congSvg" viewBox="0 0 680 390" style="width:100%;height:auto;display:block;background:#ffffff;border:1px solid var(--border);border-radius:10px;"></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card step-card" id="congStepCard">
+            <div class="stage-head"><span class="kicker mono" id="congStepNum"></span><span class="tag tag-must" id="congPhase"></span></div>
+            <h2 class="step-title" id="congTitle"></h2>
+            <div class="step-desc" id="congDesc"></div>
+            <div class="formula-dark mono" id="congFormula"></div>
+            <div class="pitfall-red" id="congPitfall"></div>
+          </div>
+          <div class="card">
+            <div class="kicker" style="margin-bottom:6px;">🎛 当前轮次实时仪表盘</div>
+            <div id="congMetrics" class="metric-grid mono"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 可自由拖拽的深色毛玻璃悬浮控制胶囊栏 ==================== -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住拖到屏幕任意位置">⋮⋮</div>
+    <button id="btnExpandDock" class="dock-btn play-main dock-mini">🎛 控制栏</button>
+    <button id="btnReset" class="dock-btn dock-full" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn dock-full" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-main dock-full" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi dock-full" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-prog dock-full">
+      <span id="dockStep" class="dock-step mono">1 / 1</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="0" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-full mono" title="切换倍速">1.0x</button>
+    <button id="btnCenter" class="dock-btn dock-full" title="居中复位">⌖</button>
+    <button id="btnCollapse" class="dock-btn dock-full" title="折叠">▾</button>
+  </div>
+
+  <!-- ==================== TCP vs UDP & 熟知端口速查表弹窗 ==================== -->
+  <div id="refModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📊 408 必背：TCP vs UDP 核心对比 &amp; 熟知端口号速查</h3>
+        <button id="btnCloseRef" class="close-btn">×</button>
+      </div>
+      <div class="modal-body">
+        <table class="ref-table">
+          <thead><tr><th>对比维度</th><th>TCP（传输控制协议）</th><th>UDP（用户数据报协议）</th></tr></thead>
+          <tbody>
+            <tr><td>连接性</td><td>面向连接（三次握手建连、四次挥手释放）</td><td>无连接、无状态（发包即走，无建连时延）</td></tr>
+            <tr><td>可靠性</td><td>可靠交付（序号、累计确认、重传、流控、拥控）</td><td>尽最大努力交付（不可靠，仅可选校验和）</td></tr>
+            <tr><td>数据边界</td><td><b>面向字节流</b>（可能拆包/粘包，无报文边界）</td><td><b>面向报文</b>（不拆不合，保留应用层报文边界）</td></tr>
+            <tr><td>首部开销</td><td>最小 <b>20B</b>（可变 20~60B，数据偏移单位 4B）</td><td>固定 <b>8B</b>（源口2 + 目口2 + 长度2 + 校验和2）</td></tr>
+            <tr><td>通信对象</td><td>仅支持<b>点对点（一对一）</b>全双工</td><td>支持一对一、一对多、多对一、多对多</td></tr>
+            <tr><td>典型应用</td><td>HTTP(80)、FTP(21/20)、SMTP(25)、TELNET(23)</td><td>DNS(53)、TFTP(69)、SNMP(161)、RTP/实时音视频</td></tr>
+          </tbody>
+        </table>
+        <div style="background:var(--indigo-bg);border:1px solid var(--indigo-bd);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#1e40af;">
+          <b>🎯 熟知端口 (0~1023) 速记：</b>FTP 控制 <b>21</b> / 数据 <b>20</b> · TELNET <b>23</b> · SMTP <b>25</b> · DNS <b>53</b> · TFTP <b>69</b> · HTTP <b>80</b> · SNMP <b>161</b>。登记端口 1024~49151，临时端口 49152~65535。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // 1. 主页面：统一 408 传输层全景结构图数据
+    // =========================================================================
+    const MAP_TREE = {
+      id: 'root', depth: 0, title: '第五章 · 传输层',
+      summary: '进程到进程的端到端逻辑通信（用户功能最低层）',
+      detail: '传输层向应用层提供<b>端到端（进程到进程）</b>的逻辑通信，屏蔽底层网络拓扑与路由细节。核心协议为无连接的 <b>UDP</b> 与面向连接的 <b>TCP</b>。<br><br><b>全局关联主线：</b>TCP 首部中的 <code>SYN/FIN/seq/ack</code> 驱动「连接管理」，<code>seq/ack</code> 驱动「可靠传输」，<code>rwnd</code> 与 <code>cwnd</code> 共同决定发送窗口上限 <code>swnd = min(rwnd, cwnd)</code>。',
+      pitfall: '⚠ 核心辨析：网络层是“主机到主机”通信，传输层才是“进程到进程”通信！传输层对路由器完全不可见。',
+      exam: '🔥 408 高频公式：发送窗口 swnd = min(rwnd, cwnd)；最大吞吐率 ≈ swnd / RTT；数据偏移单位 = 4B。',
+      children: [
+        {
+          id: 'b1', depth: 1, cls: '', title: '1. 基础服务与寻址 (5.1)',
+          summary: '复用/分用 · 软件端口 · Socket',
+          detail: '传输层在 IP 层之上提供最核心的两大附加服务：<b>复用与分用</b>（多应用进程共享传输层）和<b>端到端差错检测</b>（检验首部+数据，区别于 IP 只检首部）。',
+          pitfall: '⚠ 端口只有本地意义，不同主机相同端口号毫无关联！传输层使用的是“软件端口”（16位）。',
+          exam: '🔥 熟知端口必背：FTP(21)、TELNET(23)、SMTP(25)、DNS(53)、TFTP(69)、HTTP(80)、SNMP(161)。',
+          children: [
+            {
+              id: 'b1_1', depth: 2, must: true, title: '核心功能与端口 / Socket',
+              tags: ['★ 必考'],
+              summary: '复用分用 + 首部/数据检错；Socket=(IP, 端口)',
+              detail: '• <b>复用</b>：发送方不同进程共用同一传输协议。<br>• <b>分用</b>：接收方剥去首部后按目的端口交付对应进程。<br>• <b>套接字 Socket = (IP地址, 端口号)</b>：唯一标识全网一台主机上的某个进程。',
+              pitfall: '⚠ 区分：IP 首部检验和只检验首部；UDP/TCP 校验和同时检验“伪首部 + 首部 + 数据”。',
+              exam: '🔥 常考选择题：TCP 连接由四元组 (源IP, 源端口, 目的IP, 目的端口) 唯一确定。'
+            },
+            {
+              id: 'b1_2', depth: 2, must: true, title: '易混辨析：TCP vs 网络层虚电路',
+              tags: ['⚠ 坑点'],
+              summary: 'TCP 仅端到端、路由器不可见，不影响 IP 无连接',
+              detail: '• <b>TCP 连接</b>：仅存在于端系统，中间路由器完全不知道 TCP 连接的存在，<b>不影响网络层提供无连接 IP 服务</b>。<br>• <b>网络层虚电路</b>：沿途每个交换结点都必须保存虚电路状态表，若采用虚电路则网络层无法提供无连接服务。',
+              pitfall: '⚠ 408 经典判断坑：“传输层采用面向连接的 TCP，说明网络层也必须是面向连接的”——大错特错！',
+              exam: '🔥 同理：UDP 数据报封装在 IP 数据报中，对中间路由器也是不可见的。'
+            }
+          ]
+        },
+        {
+          id: 'b2', depth: 1, cls: 'udp', title: '2. UDP 协议 (5.2)',
+          summary: '无连接 · 面向报文 · 8B 首部',
+          detail: 'UDP 在 IP 之上仅增加复用分用和差错检测，无连接、无状态、尽最大努力交付、<b>面向报文</b>（应用层交下来多长就发多长，不拆分也不合并）。',
+          pitfall: '⚠ UDP 首部固定 8B，长度字段最小值为 8（仅含首部）；目的端口错误时丢弃并回 ICMP 端口不可达！',
+          exam: '🔥 适用场景：一次性传输少量数据（DNS、SNMP、TFTP）或实时性要求高（音视频 RTP）。',
+          children: [
+            {
+              id: 'b2_1', depth: 2, must: true, title: '8B 首部与端口不可达处理',
+              tags: ['★ 必考'],
+              summary: '源口2B / 目口2B / 长度2B(≥8) / 校验和2B(可选全0)',
+              detail: '• <b>源端口</b>：不需要回信时可全 0；<b>目的端口</b>：必须填写。<br>• <b>长度</b>：首部 + 数据总字节数，最小值 8。<br>• <b>校验和</b>：可选，不算时填全 0；若算完恰好全 0 必须改填全 1 (<code>0xFFFF</code>)。',
+              pitfall: '⚠ 接收方发现目的端口无对应进程 → 丢弃该报文，并由网络层返回 <b>ICMP 端口不可达</b>差错报文！',
+              exam: '🔥 面向报文易错：若报文太长超过 MTU，由 IP 层分片，UDP 本身绝不拆分。'
+            },
+            {
+              id: 'b2_2', depth: 2, must: true, title: 'UDP 伪首部校验和计算',
+              tags: ['★ 必考', '算法过程'],
+              jump: 'page-udp', jumpLabel: '▶ 演示校验和动画',
+              summary: '12B 伪首部(不传输) + 奇数补0字节 + 二进制反码求和',
+              detail: '计算时临时拼装 <b>12B 伪首部</b>（源IP 4B + 目的IP 4B + 0 1B + 协议号17 1B + UDP长度 2B），若数据为奇数字节则末尾临时补 <code>0x00</code>，按 16 位二进制反码求和（进位回卷 +1）再取反。',
+              pitfall: '⚠ 伪首部和补零字节仅用于计算校验和，<b>既不向下传送也不向上递交</b>！',
+              exam: '🔥 408 大题/选择常考：反码求和回卷进位计算、奇数补零、接收端全 1 验算。'
+            }
+          ]
+        },
+        {
+          id: 'b3', depth: 1, cls: 'tcp', title: '3. TCP 核心与首部 (5.3 上)',
+          summary: '面向连接 · 字节流 · 20B 固定首部',
+          detail: 'TCP 提供面向连接、一对一、全双工、可靠有序、<b>面向字节流</b>的传输服务。固定首部 20B，最大 60B（含 40B 选项）。',
+          pitfall: '⚠ TCP 规定：在连接建立后，所有传送的报文段都必须把 <b>ACK 置 1</b>！',
+          exam: '🔥 数据偏移（首部长度）占 4 位，<b>单位是 4B</b>（最小 5 即 20B，最大 15 即 60B）。',
+          children: [
+            {
+              id: 'b3_1', depth: 2, must: true, title: '20B 首部关键字段与驱动关联',
+              tags: ['★ 必考', '关联枢纽'],
+              summary: 'SYN/FIN→连接管理 | seq/ack→可靠传输 | rwnd→流量控制',
+              detail: '• <b>序号 seq (4B)</b>：本报文段数据第一个字节的编号。<br>• <b>确认号 ack (4B)</b>：期望收到对方下一个报文段的首字节序号。<br>• <b>6个控制位</b>：<code>URG</code>(紧急)、<code>ACK</code>(确认有效)、<code>PSH</code>(尽快交付)、<code>RST</code>(复位)、<code>SYN</code>(同步建连)、<code>FIN</code>(终止释放)。<br>• <b>窗口 rwnd (2B)</b>：允许对方发送的字节数。<br>• <b>校验和 (2B)</b>：同样使用 12B 伪首部（协议号 = <b>6</b>）。',
+              pitfall: '⚠ 关联记忆：首部字段不是孤立的！<code>SYN/FIN</code> 驱动连接管理，<code>seq/ack</code> 驱动可靠传输，<code>rwnd</code> 驱动流量控制！',
+              exam: '🔥 选项字段常考 <b>MSS（最大报文段长度）</b>：仅指 TCP 数据部分最大长度，不含 TCP 首部！'
+            }
+          ]
+        },
+        {
+          id: 'b4', depth: 1, cls: 'mech', title: '4. TCP 四大核心机制 (5.3 中/下)',
+          summary: '连接管理 · 可靠传输 · 流量控制 · 拥塞控制',
+          detail: 'TCP 的灵魂所在，也是考研 408 分值最高、大题最集中的核心板块。点击下方三个子节点即可直接进入专属动态交互动画！',
+          pitfall: '⚠ 牢记发送窗口终极公式：<code>swnd = min[rwnd, cwnd]</code>，同时受流量控制（点对点）与拥塞控制（全局）双重约束！',
+          exam: '🔥 必考大题：握手挥手序号推导、滑动窗口吞吐率计算、拥塞控制 cwnd 逐轮推演。',
+          children: [
+            {
+              id: 'b4_1', depth: 2, must: true, title: '连接管理：三次握手 / 四次挥手 / SYN洪泛',
+              tags: ['★ 必考', '过程动画'],
+              jump: 'page-conn', jumpLabel: '▶ 演示握手与挥手动画',
+              summary: 'SYN/FIN 各占 1 序号 · 半关闭 · TIME-WAIT 等 2MSL',
+              detail: '• <b>三次握手</b>：第 1、2 次 SYN 不携数据但各消耗 1 序号；第 3 次 ACK 可携数据（不携数据不占序号）。<br>• <b>四次挥手</b>：服务端收到 FIN 回 ACK 进入 <code>CLOSE-WAIT</code>（半关闭，仍可发数据）；客户端最后回 ACK 后等 <b>2MSL</b>。<br>• <b>SYN 洪泛</b>：伪造源 IP 狂发 SYN 占满半连接队列。',
+              pitfall: '⚠ 为什么不能两次握手？防止已失效的历史 SYN 请求迟到导致服务端白白分配资源死等！',
+              exam: '🔥 必背状态变迁与 seq/ack 数值计算（u, v, w, u+1, w+1）。'
+            },
+            {
+              id: 'b4_2', depth: 2, must: true, title: '可靠传输与滑动窗口流量控制',
+              tags: ['★ 必考', '过程动画'],
+              jump: 'page-win', jumpLabel: '▶ 演示滑动窗口动画',
+              summary: '累计确认 · 3冗余ACK快重传 · 动态 rwnd · 零窗口探测',
+              detail: '• <b>可靠传输</b>：以字节为单位编号 + 累计确认 + 超时重传 / 收到 <b>3 个冗余 ACK</b> 立即快重传。<br>• <b>流量控制</b>：端到端，靠接收方动态通告 <code>rwnd</code> 调节发送速率（对比链路层点到点固定窗口）。',
+              pitfall: '⚠ 零窗口死锁：接收方发 <code>rwnd=0</code> 后，后续通告的非零窗口包丢失 → 靠发送方<b>持续计时器</b>发 1B 探测包打破！',
+              exam: '🔥 大题高频：给定发送窗口与丢包场景，求各确认号 ack 与最终跳跃确认值。'
+            },
+            {
+              id: 'b4_3', depth: 2, must: true, title: 'TCP 拥塞控制（四大算法）',
+              tags: ['★ 必考', '过程动画'],
+              jump: 'page-cong', jumpLabel: '▶ 演示拥塞控制动画',
+              summary: '慢开始(×2) · 拥塞避免(+1) · 快重传 · 快恢复(减半)',
+              detail: '全局性过程，维护拥塞窗口 <code>cwnd</code> 与慢开始门限 <code>ssthresh</code>：<br>• <code>cwnd &lt; ssthresh</code>：慢开始（每 RTT 翻倍）；<br>• <code>cwnd ≥ ssthresh</code>：拥塞避免（每 RTT +1 MSS）；<br>• <b>超时</b>：<code>ssthresh = max(⌊cwnd/2⌋, 2)</code>，<code>cwnd = 1</code>；<br>• <b>3 冗余 ACK</b>：<code>ssthresh = cwnd/2</code>，<code>cwnd = ssthresh</code>（快恢复直接拥塞避免）。',
+              pitfall: '⚠ 408 头号坑：当 <code>cwnd=8</code> 而 <code>ssthresh=10</code> 时，下一轮慢开始必须截断在 <code>10</code>，绝不能直接翻倍到 <code>16</code>！',
+              exam: '🔥 结合 <code>swnd = min(rwnd, cwnd)</code> 考每个 RTT 的实际发送字节数与总耗时。'
+            }
+          ]
+        }
+      ]
+    };
+
+    const NODE_DICT = {};
+    function indexTree(n) {
+      NODE_DICT[n.id] = n;
+      (n.children || []).forEach(indexTree);
+    }
+    indexTree(MAP_TREE);
+
+    function renderMapNode(n) {
+      const cls = ['t-node', `d${n.depth}`, n.cls || '', n.must ? 'is-must' : ''].filter(Boolean).join(' ');
+      const tagsHtml = (n.tags || []).map(t => `<span class="tag ${t.includes('必考') ? 'tag-must' : t.includes('坑') ? 'tag-warn' : 'tag-link'}">${t}</span>`).join('');
+      const jumpHtml = n.jump ? `<div><button class="btn-anim-jump" data-jump="${n.jump}">${n.jumpLabel}</button></div>` : '';
+      const childrenHtml = n.children && n.children.length
+        ? `<div class="t-children">${n.children.map(renderMapNode).join('')}</div>` : '';
+      return `
+        <div class="t-branch" data-depth="${n.depth}">
+          <div class="${cls}" id="mn-${n.id}" data-nid="${n.id}">
+            <div class="nt"><span>${n.title}</span>${tagsHtml}</div>
+            <div class="ns">${n.summary}</div>
+            ${jumpHtml}
+          </div>
+          ${childrenHtml}
+        </div>`;
+    }
+
+    function drawMapLines() {
+      const stage = $('mapStage'), svg = $('mapSvg');
+      if (!stage || !svg || !$('page-map').classList.contains('active')) return;
+      const sr = stage.getBoundingClientRect();
+      if (!sr.width) return;
+      let html = '';
+      stage.querySelectorAll('.t-branch').forEach(br => {
+        const p = br.firstElementChild;
+        const cw = br.querySelector(':scope > .t-children');
+        if (!p || !cw) return;
+        const pr = p.getBoundingClientRect();
+        const x1 = pr.right - sr.left, y1 = pr.top + pr.height / 2 - sr.top;
+        const d = Number(br.dataset.depth);
+        cw.querySelectorAll(':scope > .t-branch').forEach(cb => {
+          const c = cb.firstElementChild;
+          if (!c) return;
+          const cr = c.getBoundingClientRect();
+          const x2 = cr.left - sr.left, y2 = cr.top + cr.height / 2 - sr.top;
+          const mx = x1 + (x2 - x1) * 0.52;
+          const color = d === 0 ? '#2563eb' : (c.classList.contains('is-must') ? '#64748b' : '#94a3b8');
+          html += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${mx.toFixed(1)} ${y1.toFixed(1)}, ${mx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${d === 0 ? 2.2 : 1.6}" opacity="0.82"/>`;
+          html += `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3" fill="${color}"/>`;
+        });
+      });
+      svg.innerHTML = html;
+    }
+
+    function selectMapNode(nid) {
+      const n = NODE_DICT[nid] || MAP_TREE;
+      document.querySelectorAll('.t-node').forEach(el => el.classList.toggle('selected', el.dataset.nid === n.id));
+      $('detailTitle').textContent = n.title;
+      $('detailTags').innerHTML = (n.tags || []).map(t => `<span class="tag ${t.includes('必考') ? 'tag-must' : 'tag-warn'}">${t}</span>`).join(' ');
+      $('detailBody').innerHTML = n.detail;
+      $('detailPitfall').innerHTML = n.pitfall;
+      $('detailExam').innerHTML = n.exam;
+      $('detailJumpWrap').innerHTML = n.jump
+        ? `<button class="btn-anim-jump lg" data-jump="${n.jump}">${n.jumpLabel}（进入专属交互页面）</button>` : '';
+      $('detailJumpWrap').querySelectorAll('[data-jump]').forEach(b => {
+        b.addEventListener('click', () => switchPage(b.dataset.jump));
+      });
+    }
+
+    // =========================================================================
+    // 2. 四大专属动画页面的确定性案例数据
+    // =========================================================================
+
+    // ---------- 动画页 1：UDP 伪首部校验和 ----------
+    const UDP_CASES = [
+      {
+        id: 'even', type: 'norm', label: '普通案例：偶数长度数据报正常收发',
+        steps: [
+          {
+            phase: '1. 拼装伪首部', pType: '', title: '发送方临时拼装 12B 伪首部（绝不在线路上传输）',
+            desc: 'UDP 校验和不仅检首部和数据，还要防 IP 错投。发送方临时在前面拼上 <b>12B 伪首部</b>（源 IP、目的 IP、0、协议号 17、UDP 长度），把校验和字段先置 <code>0x0000</code>，按 16 位切分。',
+            formula: '伪首部(12B) + UDP首部(8B) + 数据(4B偶数) = 12 个 16位字',
+            pitfall: '⚠ 必考：伪首部既不向下传递给 IP 层，也不向上交付给应用层，仅在计算校验和时临时拼装！',
+            activeRow: 0,
+            rows: [
+              { kind: 'pseudo', lbl: '伪首部: 源IP高16', bin: '11000000 10101000', hex: '0xC0A8' },
+              { kind: 'pseudo', lbl: '伪首部: 0+协议17', bin: '00000000 00010001', hex: '0x0011' },
+              { kind: 'hdr',    lbl: 'UDP首部: 源/目口', bin: '00000000 00110101', hex: '0x0035' },
+              { kind: 'hdr',    lbl: 'UDP首部: 校验和',  bin: '00000000 00000000', hex: '0x0000' },
+              { kind: 'data',   lbl: '数据区 (4B偶数)',  bin: '01000001 01000010', hex: '0x4142' }
+            ],
+            acc: '累加器初始化：0x0000（准备逐行做 16 位二进制反码加法）'
+          },
+          {
+            phase: '2. 逐行反码求和', pType: 'warn', title: '16 位二进制反码相加（演示产生进位回卷 +1）',
+            desc: '将所有 16 位字依次相加。当相加超过 16 位（出现第 17 位进位 <code>1</code>）时，执行<b>回卷进位（End-Around Carry）</b>：把最高位进位 <code>1</code> 加回到最低位！',
+            formula: '0xC0A8 + 0x0011 + 0x0035 + 0x4142 = <span class="f-a">1</span> 0x0230 → 回卷+1 → <span class="f-g">0x0231</span>',
+            pitfall: '⚠ 反码加法规则：有进位则回卷加 1，绝不能直接把进位丢弃！',
+            activeRow: 4,
+            rows: [
+              { kind: 'pseudo', lbl: '伪首部: 源IP高16', bin: '11000000 10101000', hex: '0xC0A8' },
+              { kind: 'pseudo', lbl: '伪首部: 0+协议17', bin: '00000000 00010001', hex: '0x0011' },
+              { kind: 'hdr',    lbl: 'UDP首部: 源/目口', bin: '00000000 00110101', hex: '0x0035' },
+              { kind: 'hdr',    lbl: 'UDP首部: 校验和',  bin: '00000000 00000000', hex: '0x0000' },
+              { kind: 'data',   lbl: '数据区 (4B偶数)',  bin: '01000001 01000010', hex: '0x4142' }
+            ],
+            acc: '反码累加和 = 0x0230 <span class="carry-badge">进位 1 回卷 +1</span> ⇒ <b>0x0231</b> (00000010 00110001)'
+          },
+          {
+            phase: '3. 按位取反填入', pType: 'green', title: '对累加和按位取反 (~) 得校验和 0xFDCE，填入首部发送',
+            desc: '对累加结果 <code>0x0231</code> 按位取反（0 变 1、1 变 0）得 <b><code>0xFDCE</code></b>，写入 UDP 首部校验和字段，随后剥离 12B 伪首部，只把 8B 首部 + 4B 数据发往 IP 层！',
+            formula: '~(0x0231) = <span class="f-g">0xFDCE</span> → 填入 UDP 校验和字段',
+            pitfall: '⚠ 记住发送方动作：反码求和 → 按位取反 → 填入首部 → 丢弃伪首部发送！',
+            activeRow: 3,
+            rows: [
+              { kind: 'pseudo', lbl: '伪首部 (不发送)', bin: '11000000 10101000', hex: '不传输' },
+              { kind: 'hdr',    lbl: 'UDP首部: 校验和', bin: '11111101 11001110', hex: '0xFDCE' },
+              { kind: 'data',   lbl: '数据区 (4B)',     bin: '01000001 01000010', hex: '0x4142' }
+            ],
+            acc: '按位取反：~(00000010 00110001) = <span class="f-g">11111101 11001110 (0xFDCE)</span> ✔ 填入首部！'
+          },
+          {
+            phase: '4. 接收端验算', pType: 'green', title: '接收方重拼伪首部 + 连同校验和相加 = 全 1 (0xFFFF) 通过！',
+            desc: '接收方收到后重新拼上相同伪首部，把所有 16 位字（<b>包含校验和 0xFDCE</b>）全部反码相加：<code>0x0231 + 0xFDCE = 0xFFFF</code>（全 1），说明无差错，交付上层应用进程！',
+            formula: '0x0231 + 0xFDCE = <span class="f-g">0xFFFF (11111111 11111111)</span> ⇒ ✔ 校验通过！',
+            pitfall: '⚠ 接收方验算口诀：连同校验和一起反码求和，结果为全 1（0xFFFF）则无错，否则出错丢弃！',
+            activeRow: -1,
+            rows: [
+              { kind: 'pseudo', lbl: '接收方重拼伪首部', bin: '11000000 10101000', hex: '0xC0A8' },
+              { kind: 'hdr',    lbl: '收到的校验和',     bin: '11111101 11001110', hex: '0xFDCE' },
+              { kind: 'data',   lbl: '收到的数据区',     bin: '01000001 01000010', hex: '0x4142' }
+            ],
+            acc: '接收端总和 = 0x0231 + 0xFDCE = <span class="f-g">0xFFFF (全1)</span> ⇒ ✔ 校验通过，交付进程！'
+          }
+        ]
+      },
+      {
+        id: 'odd', type: 'spec', label: '高频特例 1：奇数长度补全0字节 + 比特翻转检错',
+        steps: [
+          {
+            phase: '1. 奇数字节补0', pType: 'warn', title: '数据为 5 字节（奇数）→ 末尾临时补 1 个全 0 字节凑齐 6B',
+            desc: '因为校验和按 16 位（2 字节）为单位相加，当数据为 <b>5 字节</b>时，最后一个字节 <code>0x45</code> 落单，必须在末尾临时补 1 个全 0 字节 <code>0x00</code> 拼成 <code>0x4500</code> 参与运算！',
+            formula: '5B 数据 + <span class="f-a">临时补 0x00 (1B)</span> = 6B (3个16位字)',
+            pitfall: '⚠ 408 必考：这个末尾补的 0x00 字节和伪首部一样，<b>仅用于算校验和，绝不发送</b>！UDP 长度字段仍填 8+5=13！',
+            activeRow: 2,
+            rows: [
+              { kind: 'pseudo', lbl: '伪首部 (长=13)',  bin: '00000000 00001101', hex: '0x000D' },
+              { kind: 'data',   lbl: '数据前 4 字节',   bin: '01000001 01000010', hex: '0x4142' },
+              { kind: 'pseudo', lbl: '第5B + 临时补0',  bin: '01000101 00000000', hex: '0x45[00]' }
+            ],
+            acc: '发送端算出校验和 0xBA90，剥离伪首部和末尾补零字节，实际发送 13 字节！'
+          },
+          {
+            phase: '2. 传输比特翻转', pType: 'danger', title: '传输途中发生 1 bit 翻转 → 接收端求和不为全 1，丢弃！',
+            desc: '假设第 5 字节 <code>0x45</code> 在信道受干扰翻转为 <code>0x44</code>。接收方同样在末尾临时补 <code>0x00</code> 并连同校验和相加，结果得 <b><code>0xFFFE ≠ 0xFFFF</code></b>，立刻发现差错并丢弃该数据报！',
+            formula: '接收端求和 = <span class="f-r">0xFFFE ≠ 0xFFFF</span> ⇒ ❌ 检出差错，丢弃报文！',
+            pitfall: '⚠ 注意：UDP 校验和检错能力并不强（如两处互补翻转可能漏检），但胜在简单、处理极快！',
+            activeRow: 2,
+            rows: [
+              { kind: 'pseudo', lbl: '接收方重拼伪首部', bin: '00000000 00001101', hex: '0x000D' },
+              { kind: 'hdr',    lbl: '收到的校验和',     bin: '10111010 10010000', hex: '0xBA90' },
+              { kind: 'err',    lbl: '损坏第5B + 补0',   bin: '01000100 00000000', hex: '0x44[00] ❌' }
+            ],
+            acc: '接收端总和 = <span class="f-r">0xFFFE (非全1!)</span> ⇒ ❌ 校验失败，直接丢弃（或附错误报告上交）！'
+          }
+        ]
+      },
+      {
+        id: 'trap', type: 'spec', label: '高频特例 2：校验和全0/全1陷阱 & 端口不可达',
+        steps: [
+          {
+            phase: '1. 全0/全1陷阱', pType: 'danger', title: '🔥 408 神坑：计算出的校验和恰好是全 0 (0x0000) 怎么办？',
+            desc: 'UDP 规定校验和字段填 <b><code>0x0000</code></b> 代表“发送方未开启校验和”。<br>因此，如果发送方开启了校验和，且反码求和再取反后<b>恰好得到 <code>0x0000</code></b>，必须将其改写为 <b>全 1 (<code>0xFFFF</code>)</b> 填入首部！',
+            formula: '校验和 = 0x0000 (未启用) vs 算得全0 → <span class="f-a">必须改填 0xFFFF!</span>',
+            pitfall: '⚠ 为什么能改填 0xFFFF？因为在二进制反码体系中，+0 (0x0000) 和 -0 (0xFFFF) 等价，不影响接收端验算！',
+            activeRow: 1,
+            rows: [
+              { kind: 'hdr', lbl: '原始算得累加和', bin: '11111111 11111111', hex: '0xFFFF' },
+              { kind: 'err', lbl: '取反得0 → 改填全1', bin: '11111111 11111111', hex: '0xFFFF ★' }
+            ],
+            acc: '⚠️ 规则：0x0000 专用于“不计算校验和”；真算得 0 时强制填 <span class="f-a">0xFFFF</span>！'
+          },
+          {
+            phase: '2. 端口不可达', pType: 'warn', title: '校验通过但目的端口无对应进程 → 丢弃并回 ICMP 端口不可达',
+            desc: '即使 UDP 校验和完全正确，若接收方查目的端口（如 <code>9999</code>）发现本机<b>没有任何进程在监听该端口</b>，UDP 会直接丢弃该报文，并由网络层向发送方回送 <b>ICMP 终点不可达（端口不可达）</b>差错报文！',
+            formula: '目的端口 9999 无进程 ⇒ 丢弃 + 回送 <span class="f-r">ICMP 端口不可达</span>',
+            pitfall: '⚠ 这也是 traceroute 探测到达最终目的主机时收到“ICMP 端口不可达”的底层原理！',
+            activeRow: 0,
+            rows: [
+              { kind: 'err',  lbl: '目的端口 9999',   bin: '00100111 00001111', hex: '无进程监听!' },
+              { kind: 'hdr',  lbl: '网络层 ICMP 响应', bin: 'Type=3, Code=3',    hex: '端口不可达' }
+            ],
+            acc: '接收方动作：丢弃 UDP 数据报 → 触发 <span class="f-r">ICMP Type=3, Code=3 (Port Unreachable)</span>！'
+          }
+        ]
+      }
+    ];
+
+    // ---------- 动画页 2：TCP 连接管理 ----------
+    const CONN_CASES = [
+      {
+        id: 'hs3', type: 'norm', label: '普通案例 1：标准三次握手（含第3次携数据规则）',
+        steps: [
+          {
+            phase: '第 1 次握手', pType: '', title: '客户端发送 SYN=1, seq=x → 进入 SYN-SENT 状态',
+            desc: '服务端先处于 <code>LISTEN</code> 状态。客户端发送连接请求报文 <code>SYN=1, seq=x</code>，进入 <code>SYN-SENT</code>。<br><b>规则：</b>SYN 报文<b>不能携带数据</b>，但要<b>消耗掉 1 个序号</b>！',
+            formula: 'Client → Server: <span class="f-b">SYN=1, seq=x</span>（不携数据，占1序号）',
+            pitfall: '⚠ 此时客户端尚未收到确认，服务端也还未分配缓存资源。',
+            cSt: 'SYN-SENT', sSt: 'LISTEN', cRes: false, sRes: false,
+            msgs: [{ dir: 'r', y: 125, txt: '① SYN=1, seq=x', c: '#2563eb' }]
+          },
+          {
+            phase: '第 2 次握手', pType: 'warn', title: '服务端回复 SYN=1, ACK=1, seq=y, ack=x+1 → 分配缓存资源！',
+            desc: '服务端同意建连，回复 <code>SYN=1, ACK=1, seq=y, ack=x+1</code>，进入 <code>SYN-RCVD</code>，并<b>为该 TCP 连接分配缓存和变量</b>！同样不携数据但消耗 1 个序号。',
+            formula: 'Server → Client: <span class="f-a">SYN=1, ACK=1, seq=y, ack=x+1</span>（服务端分配资源!）',
+            pitfall: '⚠ 408 必考安全隐患：正因服务端在第 2 次握手就分配资源，才导致服务端易受 SYN 洪泛攻击！',
+            cSt: 'SYN-SENT', sSt: 'SYN-RCVD', cRes: false, sRes: true,
+            msgs: [
+              { dir: 'r', y: 125, txt: '① SYN=1, seq=x', c: '#94a3b8' },
+              { dir: 'l', y: 215, txt: '② SYN=1, ACK=1, seq=y, ack=x+1', c: '#d97706' }
+            ]
+          },
+          {
+            phase: '第 3 次握手', pType: 'green', title: '客户端回复 ACK=1, seq=x+1, ack=y+1 → 双方进入 ESTABLISHED',
+            desc: '客户端分配自身缓存，发送 <code>ACK=1, seq=x+1, ack=y+1</code>，双方进入 <code>ESTABLISHED</code>。<br><b>必考细节：</b>第 3 次握手<b>可以携带数据</b>！若不携带数据，则<b>不消耗序号</b>（下个数据包仍从 <code>seq=x+1</code> 开始）。',
+            formula: 'Client → Server: <span class="f-g">ACK=1, seq=x+1, ack=y+1</span>（可携数据！）',
+            pitfall: '⚠ 建连完成后，之后所有 TCP 报文段都必须把 ACK 置 1！',
+            cSt: 'ESTABLISHED', sSt: 'ESTABLISHED', cRes: true, sRes: true,
+            msgs: [
+              { dir: 'r', y: 125, txt: '① SYN=1, seq=x', c: '#94a3b8' },
+              { dir: 'l', y: 215, txt: '② SYN=1, ACK=1, seq=y, ack=x+1', c: '#94a3b8' },
+              { dir: 'r', y: 305, txt: '③ ACK=1, seq=x+1, ack=y+1 (可携数据)', c: '#059669' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'wv4', type: 'norm', label: '普通案例 2：标准四次挥手（含半关闭 CLOSE-WAIT）',
+        steps: [
+          {
+            phase: '第 1 次挥手', pType: '', title: '客户端发 FIN=1, seq=u → 进入 FIN-WAIT-1',
+            desc: '客户端数据发完，主动关闭发送方向，发出 <code>FIN=1, seq=u</code>（u 等于前面已发数据最后字节序号 +1），进入 <code>FIN-WAIT-1</code>。FIN 即使不携数据也消耗 1 序号。',
+            formula: 'Client → Server: <span class="f-b">FIN=1, seq=u</span>（消耗1序号）',
+            pitfall: '⚠ 主动关闭方发完 FIN 后不能再发应用数据，但仍可正常接收服务端发来的数据！',
+            cSt: 'FIN-WAIT-1', sSt: 'ESTABLISHED', cRes: true, sRes: true,
+            msgs: [{ dir: 'r', y: 110, txt: '① FIN=1, seq=u', c: '#2563eb' }]
+          },
+          {
+            phase: '第 2 次挥手 (半关闭)', pType: 'warn', title: '服务端回 ACK=1, seq=v, ack=u+1 → 进入半关闭 CLOSE-WAIT',
+            desc: '服务端立即回复确认 <code>ACK=1, seq=v, ack=u+1</code>，进入 <code>CLOSE-WAIT</code>；客户端收到后进入 <code>FIN-WAIT-2</code>。<br>此时进入<b>半关闭状态</b>：服务端可能还有未发完的数据，可继续发给客户端（序号从 <code>v</code> 增长到 <code>w-1</code>）！',
+            formula: 'Server → Client: <span class="f-a">ACK=1, seq=v, ack=u+1</span>（半关闭，服务端可继续发数）',
+            pitfall: '⚠ 为什么挥手要 4 次而不是 3 次？因为服务端收到 FIN 时自己可能还有数据没发完，必须先把 ACK 和 FIN 拆开发！',
+            cSt: 'FIN-WAIT-2', sSt: 'CLOSE-WAIT', cRes: true, sRes: true,
+            msgs: [
+              { dir: 'r', y: 110, txt: '① FIN=1, seq=u', c: '#94a3b8' },
+              { dir: 'l', y: 180, txt: '② ACK=1, seq=v, ack=u+1 (半关闭)', c: '#d97706' }
+            ]
+          },
+          {
+            phase: '第 3 次挥手', pType: '', title: '服务端数据发完，发送 FIN=1, ACK=1, seq=w, ack=u+1',
+            desc: '服务端剩余数据发完后，发送释放报文 <code>FIN=1, ACK=1, seq=w, ack=u+1</code>（注意：因客户端未再发数据，<code>ack</code> 仍是 <code>u+1</code>），服务端进入 <code>LAST-ACK</code>。',
+            formula: 'Server → Client: <span class="f-b">FIN=1, ACK=1, seq=w, ack=u+1</span>',
+            pitfall: '⚠ 408 必考细节：第 3 次挥手的确认号 ack 依然是 u+1，但序号 seq 已变为 w！',
+            cSt: 'FIN-WAIT-2', sSt: 'LAST-ACK', cRes: true, sRes: true,
+            msgs: [
+              { dir: 'r', y: 110, txt: '① FIN=1, seq=u', c: '#94a3b8' },
+              { dir: 'l', y: 180, txt: '② ACK=1, seq=v, ack=u+1', c: '#94a3b8' },
+              { dir: 'l', y: 255, txt: '③ FIN=1, ACK=1, seq=w, ack=u+1', c: '#2563eb' }
+            ]
+          },
+          {
+            phase: '第 4 次挥手 (2MSL)', pType: 'green', title: '客户端回 ACK=1, seq=u+1, ack=w+1 → 进入 TIME-WAIT 等 2MSL',
+            desc: '客户端发出最后确认 <code>ACK=1, seq=u+1, ack=w+1</code>，进入 <b><code>TIME-WAIT</code> 等待 2MSL</b> 后才彻底释放；服务端收到该 ACK 后立刻进入 <code>CLOSED</code>（比客户端早关闭！）。',
+            formula: 'Client → Server: <span class="f-g">ACK=1, seq=u+1, ack=w+1</span>（客户端等 2MSL）',
+            pitfall: '⚠ 记住：被动关闭方（服务端）先进入 CLOSED，主动关闭方（客户端）要多等 2MSL！',
+            cSt: 'TIME-WAIT (2MSL)', sSt: 'CLOSED', cRes: true, sRes: false, msl: true,
+            msgs: [
+              { dir: 'r', y: 110, txt: '① FIN=1, seq=u', c: '#94a3b8' },
+              { dir: 'l', y: 180, txt: '② ACK=1, seq=v, ack=u+1', c: '#94a3b8' },
+              { dir: 'l', y: 255, txt: '③ FIN=1, ACK=1, seq=w, ack=u+1', c: '#94a3b8' },
+              { dir: 'r', y: 330, txt: '④ ACK=1, seq=u+1, ack=w+1', c: '#059669' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'flood', type: 'spec', label: '高频特例 1：SYN 洪泛攻击（SYN Flood）',
+        steps: [
+          {
+            phase: '海量伪造 SYN', pType: 'danger', title: '攻击者伪造虚假源 IP 狂发 SYN，绝不回复第 3 次 ACK',
+            desc: '攻击者利用 TCP 三次握手漏洞（工作在 OSI 第四层），向服务端狂发海量伪造源 IP 的 <code>SYN</code> 报文。服务端每收到一个就分配缓存、回复 <code>SYN+ACK</code> 并挂起在<b>半连接队列</b>中！',
+            formula: '攻击者 ──[海量伪造 SYN]──▶ 服务端半连接队列 <span class="f-r">100% 塞满!</span>',
+            pitfall: '⚠ 服务端收不到第 3 次 ACK，还会不断重传 SYN+ACK，迅速耗尽 CPU 与内存导致正常用户无法连接甚至死机！',
+            cSt: '攻击者 (伪造IP)', sSt: 'SYN-RCVD (过载!)', cRes: false, sRes: true,
+            msgs: [
+              { dir: 'r', y: 115, txt: '伪造 SYN #1 (源IP虚假)', c: '#dc2626' },
+              { dir: 'r', y: 175, txt: '伪造 SYN #2 (源IP虚假)', c: '#dc2626' },
+              { dir: 'r', y: 235, txt: '伪造 SYN #N (塞满队列!)', c: '#dc2626' },
+              { dir: 'l', y: 300, txt: '重传 SYN+ACK (石沉大海...)', c: '#d97706' }
+            ]
+          },
+          {
+            phase: '防御机制', pType: 'green', title: '经典防御手段：SYN Cookie（不提前分配缓存）',
+            desc: '防御核心：采用 <b>SYN Cookie</b> 技术——服务端收到 SYN 时<b>暂不分配缓存和半连接表项</b>，而是把连接参数加密算成一个 Cookie 放在初始序号 <code>seq=y</code> 中发回；只有等客户端真正发来合法的第 3 次 ACK 时才正式分配资源！',
+            formula: 'SYN Cookie：收到第 3 次合法 ACK 后才分配资源 ⇒ <span class="f-g">化解半连接耗尽!</span>',
+            pitfall: '⚠ 记住：SYN 洪泛发生在传输层（第 4 层），根源是服务端在第 2 次握手过早分配资源。',
+            cSt: '正常用户', sSt: 'SYN Cookie 防护中', cRes: true, sRes: true,
+            msgs: [
+              { dir: 'r', y: 140, txt: 'SYN (正常请求)', c: '#2563eb' },
+              { dir: 'l', y: 220, txt: 'SYN+ACK (seq=Cookie, 暂不占内存)', c: '#059669' },
+              { dir: 'r', y: 300, txt: 'ACK (验证Cookie通过 → 分配资源✔)', c: '#059669' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'why2msl', type: 'spec', label: '高频特例 2：为何等 2MSL & 为何不能两次握手',
+        steps: [
+          {
+            phase: '为何等 2MSL', pType: 'warn', title: '原因①：最后一个 ACK 丢失时，靠 2MSL 兜底重传！',
+            desc: '如果客户端发出的第 4 次挥手 <code>ACK</code> 在网络丢失，服务端超时后会重传第 3 次挥手的 <code>FIN</code>。客户端正因处于 <b>TIME-WAIT (2MSL)</b>，才能收到重传的 FIN 并补发 ACK！<br><b>原因②：</b>让本连接产生的所有旧报文在 2MSL 内彻底从网络消失，不干扰下一次新连接。',
+            formula: '第4次 ACK 丢 → 服务端重传 FIN → 客户端在 <span class="f-a">2MSL 内补发 ACK ✔</span>',
+            pitfall: '⚠ 408 简答必背这两条原因：① 保证最后一个 ACK 到达服务端；② 防止旧连接的失效报文混入新连接！',
+            cSt: 'TIME-WAIT (2MSL)', sSt: 'LAST-ACK', cRes: true, sRes: true, msl: true,
+            msgs: [
+              { dir: 'r', y: 120, txt: '④ ACK (中途丢失 ❌)', c: '#dc2626', lost: true },
+              { dir: 'l', y: 215, txt: '服务端超时重传 ③ FIN+ACK', c: '#d97706' },
+              { dir: 'r', y: 310, txt: '客户端 2MSL 内补发 ④ ACK ✔', c: '#059669' }
+            ]
+          },
+          {
+            phase: '为何不能两次握手', pType: 'danger', title: '408 经典论述：若仅两次握手，滞留的历史 SYN 会害死服务端！',
+            desc: '假设客户端发出的第 1 个 <code>SYN</code> 在网络中滞留很久，客户端早已重传并完成通信关闭了连接。后来这个<b>失效的旧 SYN</b> 突然到达服务端：<br>若只需两次握手，服务端回 <code>SYN+ACK</code> 就立刻进入 <code>ESTABLISHED</code> 分配资源傻等，而客户端根本不理会，导致服务端资源被永久浪费！',
+            formula: '旧 SYN 迟到 → 两次握手服务端直接建连死等 | <span class="f-g">三次握手无第3次ACK则自动放弃!</span>',
+            pitfall: '⚠ 一句话秒记：三次握手的核心目的是防止“已失效的连接请求报文段”突然传送到服务端产生错误！',
+            cSt: 'CLOSED (忽略旧包)', sSt: 'SYN-RCVD (等不到ACK)', cRes: false, sRes: true,
+            msgs: [
+              { dir: 'r', y: 130, txt: '滞留很久的失效旧 SYN 突然到达!', c: '#dc2626' },
+              { dir: 'l', y: 225, txt: '服务端回 SYN+ACK (客户端不理会)', c: '#d97706' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // ---------- 动画页 3：TCP 可靠传输与滑动窗口 ----------
+    const WIN_CASES = [
+      {
+        id: 'norm', type: 'norm', label: '普通案例：字节流顺序发送 + 累计确认 + 动态 rwnd',
+        steps: [
+          {
+            phase: '1. 连续发送', pType: '', title: '窗口 rwnd=400B：发送方连续发出 1~100、101~200、201~300',
+            desc: 'TCP 按字节流编号。初始接收窗口 <code>rwnd = 400B</code>，发送方无需等确认即可连续发送 3 个报文段（共 300B），还剩 100B 额度可用。',
+            formula: '发送窗口 = [1, 400] · 已发未确认 = [1, 300] · 可用额度 = 100B',
+            pitfall: '⚠ 区别：数据链路层滑窗固定大小、点对点；传输层 TCP 滑窗动态变化、端到端！',
+            rwnd: '400B', segs: ['sent', 'sent', 'sent', 'allow', 'block', 'block'],
+            chMsg: '发送方 ──[seq=1, 101, 201 (共300B)]──▶ 接收方',
+            metrics: { buf: '300 / 400 B', ooo: '0 段', ack: '待确认', rwnd: '400 B' }
+          },
+          {
+            phase: '2. 累计确认与缩窗', pType: 'warn', title: '接收方应用读取慢 → 累计确认 ack=301，但通告 rwnd=200B！',
+            desc: '接收方收齐 1~300B，发回<b>累计确认 <code>ack=301</code></b>（表示 300 及之前全部收到，期望 301）。同时因应用层只读走了 100B、缓存还占 200B，故在报文首部通告 <b><code>rwnd = 200B</code></b>！',
+            formula: '窗口前沿右移至 301，新窗口 = [301, 500]（宽度动态缩为 <span class="f-a">200B</span>）',
+            pitfall: '⚠ 累计确认优势：即使前面某个 ACK 丢了，只要后面更大的 ack=301 到了，前面全部一并确认！',
+            rwnd: '200B (缩小)', segs: ['acked', 'acked', 'acked', 'allow', 'allow', 'block'],
+            chMsg: '发送方 ◀──[ACK=1, ack=301, rwnd=200B]── 接收方',
+            metrics: { buf: '200 / 400 B', ooo: '0 段', ack: 'ack = 301', rwnd: '200 B ↓' }
+          }
+        ]
+      },
+      {
+        id: 'fast', type: 'spec', label: '高频特例 1：中间丢包 → 3 冗余 ACK 快重传与跳跃确认',
+        steps: [
+          {
+            phase: '1. 中间丢包!', pType: 'danger', title: 'seq=101 中途丢失 ❌，后续 201、301、401 乱序到达接收方',
+            desc: '发送方连发 4 段，<code>seq=1</code> 正常到达（已回 <code>ack=101</code>），但 <b><code>seq=101</code> 在网络丢失</b>！后续 <code>201, 301, 401</code> 陆续到达接收方并被暂存在<b>乱序缓存区</b>。',
+            formula: '接收方收到 201 → 回 <span class="f-a">ack=101 (冗余1)</span><br>收到 301 → 回 <span class="f-a">ack=101 (冗余2)</span> · 收到 401 → 回 <span class="f-r">ack=101 (冗余3!)</span>',
+            pitfall: '⚠ 408 必考：累计确认只确认到第一个丢失字节为止，所以接收方每收到一个乱序段都重复回复 ack=101！',
+            rwnd: '400B', segs: ['acked', 'lost', 'sent', 'sent', 'sent', 'block'],
+            chMsg: 'seq=101 丢失 ❌ ｜ 接收方连续回发 3 个冗余 ack=101！', lost: true,
+            metrics: { buf: '暂存 201~500', ooo: '3 段乱序', ack: '3×冗余 ack=101', rwnd: '400 B' }
+          },
+          {
+            phase: '2. 快重传 + 跳跃确认', pType: 'green', title: '集齐 3 个冗余 ACK 立即快重传 101 → 接收方直接跳跃确认 ack=501！',
+            desc: '发送方收到 <b>3 个冗余 ACK</b> 后，<b>不等重传计时器超时</b>，立刻快重传 <code>seq=101</code>！接收方补齐缺口后将 <code>101~500</code> 一次性交付应用层，并直接回复<b>跳跃确认 <code>ack=501</code></b>！',
+            formula: '快重传 seq=101 补齐缺口 ⇒ 接收方直接回 <span class="f-g">ack = 501 (跳跃确认!)</span>',
+            pitfall: '⚠ 考题高频：补齐 101 后绝不是回 ack=201，而是把已缓存的 201~500 一并确认，直接回 ack=501！',
+            rwnd: '400B', segs: ['acked', 'acked', 'acked', 'acked', 'acked', 'allow'],
+            chMsg: '快重传 seq=101 ──▶ 补齐交付 ◀── 跳跃确认 ack=501 ✔',
+            metrics: { buf: '已清空交付', ooo: '0 段', ack: 'ack = 501 ✔', rwnd: '400 B' }
+          }
+        ]
+      },
+      {
+        id: 'zero', type: 'spec', label: '高频特例 2：零窗口死锁 (rwnd=0) 与持续计时器探测',
+        steps: [
+          {
+            phase: '1. 零窗口死锁', pType: 'danger', title: '接收缓存满回 rwnd=0 → 后续非零窗口通告丢失 → 双方死锁！',
+            desc: '接收方缓存被填满，回复 <code>rwnd = 0</code> 令发送方暂停发送。随后接收方应用层读走数据腾出 300B，发回 <code>rwnd = 300</code> 通知包，但<b>该通知包中途丢失 ❌</b>！发送方干等通知，接收方干等数据，陷入死锁！',
+            formula: 'rwnd=0 停发 → 恢复通知 rwnd=300 丢失 ❌ ⇒ <span class="f-r">死锁!</span>',
+            pitfall: '⚠ 记住：纯 ACK 窗口更新报文没有重传机制，丢了就不会自动重发！',
+            rwnd: '0 B (停发!)', segs: ['acked', 'acked', 'block', 'block', 'block', 'block'],
+            chMsg: '接收方 ◀──(rwnd=300 通知包丢失 ❌)── 双方陷入死锁！', lost: true,
+            metrics: { buf: '缓存已腾空', ooo: '0 段', ack: '死锁等待中', rwnd: '0 B (旧值)' }
+          },
+          {
+            phase: '2. 持续计时器破局', pType: 'green', title: '发送方「持续计时器」到期 → 发 1B 零窗口探测报文打破死锁！',
+            desc: '只要收到 <code>rwnd=0</code>，发送方就启动<b>持续计时器（Persistence Timer）</b>。到期后发送一个仅含 <b>1 字节数据</b>的零窗口探测报文；接收方收到后立刻回复最新窗口 <code>rwnd=300B</code>，死锁瞬间破解！',
+            formula: '持续计时器到期 → 发 1B 探测包 → 接收方回 <span class="f-g">rwnd = 300B ✔</span>',
+            pitfall: '⚠ 408 必考名词：打破零窗口死锁靠的是<b>持续计时器</b>（不是重传计时器，也不是保活计时器）！',
+            rwnd: '300 B (恢复)', segs: ['acked', 'acked', 'allow', 'allow', 'allow', 'block'],
+            chMsg: '1B 零窗口探测包 ──▶ 接收方 ◀── 最新 rwnd=300B ✔',
+            metrics: { buf: '100 / 400 B', ooo: '0 段', ack: '死锁已破 ✔', rwnd: '300 B ↑' }
+          }
+        ]
+      }
+    ];
+
+    // ---------- 动画页 4：TCP 拥塞控制动态折线 ----------
+    const CONG_CASES = [
+      {
+        id: 'classic', type: 'norm', label: '普通案例：慢开始 → 拥塞避免 → 超时 → 3冗余ACK快恢复',
+        maxRtt: 16, maxY: 26,
+        steps: [
+          {
+            phase: '慢开始阶段', pType: '', title: 'RTT 0 → 4：慢开始指数增长 (1 → 2 → 4 → 8 → 16)',
+            desc: '初始 <code>cwnd = 1 MSS</code>，<code>ssthresh = 16 MSS</code>。每经过 1 个 RTT，<code>cwnd</code> 翻倍增长（1→2→4→8→16），直到触及慢开始门限 <code>ssthresh = 16</code>！',
+            formula: 'cwnd &lt; ssthresh ⇒ 每 RTT <span class="f-b">cwnd = cwnd × 2</span>（指数增长）',
+            pitfall: '⚠ 慢开始并不“慢”，只是起点低（从 1 开始），增长速度是指数级的！',
+            rtt: 4, cwnd: 16, ssthresh: 16, rwnd: '∞', algo: '慢开始 → 触及门限',
+            pts: [[0,1],[1,2],[2,4],[3,8],[4,16]], ssLine: [[0,16],[4,16]]
+          },
+          {
+            phase: '拥塞避免阶段', pType: 'green', title: 'RTT 4 → 8：拥塞避免线性 +1 增长 (16 → 20 → 24)',
+            desc: '当 <code>cwnd ≥ ssthresh (16)</code> 后切换为<b>拥塞避免（加法增大）</b>：每经过 1 个 RTT，<code>cwnd</code> 仅线性增加 <code>1 MSS</code>，直到 RTT=8 时 <code>cwnd=24</code> 发生网络拥塞（超时）！',
+            formula: 'cwnd ≥ ssthresh ⇒ 每 RTT <span class="f-g">cwnd = cwnd + 1</span>（至 24 发生超时）',
+            pitfall: '⚠ 拥塞避免并非完全避免拥塞，而是让窗口增长变缓，使网络不容易过快拥塞。',
+            rtt: 8, cwnd: 24, ssthresh: 16, rwnd: '∞', algo: '拥塞避免 (线性+1)',
+            pts: [[0,1],[1,2],[2,4],[3,8],[4,16],[5,17],[6,18],[7,21],[8,24]], ssLine: [[0,16],[8,16]], evt: { x: 8, y: 24, txt: '💥 超时!' }
+          },
+          {
+            phase: '超时重回慢开始', pType: 'danger', title: 'RTT 8 超时处理：ssthresh 减半为 12，cwnd 骤降为 1！',
+            desc: '发生<b>超时</b>代表网络严重拥塞！执行乘法减小：<code>ssthresh = 24 / 2 = 12</code>，并且 <b><code>cwnd</code> 直接重置为 1</b>，重新执行慢开始（1→2→4→8→12）！',
+            formula: '超时 ⇒ <span class="f-r">ssthresh = cwnd/2 = 12</span>，<span class="f-r">cwnd = 1</span>（重回慢开始）',
+            pitfall: '⚠ 注意：从 8 涨到 12 时，受门限 12 限制，不会直接跳到 16！',
+            rtt: 12, cwnd: 12, ssthresh: 12, rwnd: '∞', algo: '超时 → 慢开始回升',
+            pts: [[0,1],[1,2],[2,4],[3,8],[4,16],[5,17],[6,18],[7,21],[8,24],[9,1],[10,2],[11,4],[12,8],[13,12]],
+            ssLine: [[0,16],[8,16],[8,12],[13,12]], evt: { x: 9, y: 1, txt: 'cwnd=1' }
+          },
+          {
+            phase: '3冗余ACK 快恢复', pType: 'warn', title: 'RTT 14 (cwnd=16) 收到 3 个冗余 ACK → 快重传 & 快恢复！',
+            desc: '线性增至 <code>16</code> 时收到 <b>3 个冗余 ACK</b>（说明网络还有包能通过，不算严重拥塞）：<br>执行<b>快恢复</b>：<code>ssthresh = 16 / 2 = 8</code>，且 <b><code>cwnd = ssthresh = 8</code></b>（不降到 1！），直接进入拥塞避免线性 +1！',
+            formula: '3 冗余 ACK ⇒ <span class="f-a">ssthresh = 8, cwnd = 8</span>（直接拥塞避免，不走慢开始!）',
+            pitfall: '⚠ 408 必考对比：超时 cwnd 降为 1；3 冗余 ACK（快恢复）cwnd 降为新 ssthresh！',
+            rtt: 16, cwnd: 10, ssthresh: 8, rwnd: '∞', algo: '快恢复 → 拥塞避免',
+            pts: [[0,1],[1,2],[2,4],[3,8],[4,16],[5,17],[6,18],[7,21],[8,24],[9,1],[10,2],[11,4],[12,8],[13,12],[14,16],[15,8],[16,10]],
+            ssLine: [[0,16],[8,16],[8,12],[14,12],[14,8],[16,8]], evt: { x: 14, y: 16, txt: '3冗余ACK→降8' }
+          }
+        ]
+      },
+      {
+        id: 'nonpow2', type: 'spec', label: '高频特例 1：非 2 次幂门限防“越界”陷阱 (ssthresh=10)',
+        maxRtt: 10, maxY: 18,
+        steps: [
+          {
+            phase: '防越界陷阱!', pType: 'danger', title: '🔥 408 头号计算坑：cwnd=8, ssthresh=10，下一轮是 10 不是 16！',
+            desc: '初始 <code>cwnd=1, ssthresh=10</code>：RTT 0→3 指数增长 <code>1 → 2 → 4 → 8</code>。<br>到了 RTT 3→4，若直接翻倍会变成 <code>16 &gt; 10</code>！规定慢开始<b>不能越过 ssthresh</b>，因此 RTT 4 截断在 <b><code>cwnd = 10</code></b>，随后线性 +1！',
+            formula: 'cwnd=8, ssthresh=10 ⇒ 下轮 = <span class="f-r">min(8×2, 10) = 10</span>（绝不是 16！）',
+            pitfall: '⚠ 408 历年真题极爱把初始 ssthresh 设为 10、12、15 等非 2 次幂数字专门坑人！',
+            rtt: 6, cwnd: 12, ssthresh: 10, rwnd: '∞', algo: '截断于 10 → 线性+1',
+            pts: [[0,1],[1,2],[2,4],[3,8],[4,10],[5,11],[6,12]], ssLine: [[0,10],[6,10]], evt: { x: 4, y: 10, txt: '截断在 10!' }
+          },
+          {
+            phase: '向下取整且 ≥2', pType: 'warn', title: '超时门限规则：ssthresh = max(⌊cwnd / 2⌋, 2)',
+            desc: '假设在 <code>cwnd = 13</code>（奇数）时发生超时：<code>⌊13 / 2⌋ = 6</code>；若在 <code>cwnd = 3</code> 时超时，<code>⌊3 / 2⌋ = 1</code>，但规定 <b><code>ssthresh</code> 最小不能小于 2</b>，故取 <code>2</code>！',
+            formula: 'ssthresh = <span class="f-a">max(⌊cwnd / 2⌋, 2)</span>（向下取整，下限为 2）',
+            pitfall: '⚠ 牢记“向下取整”和“不小于 2”这两个边界条件，选择题直接拿分！',
+            rtt: 9, cwnd: 4, ssthresh: 6, rwnd: '∞', algo: '超时 → ssthresh=6',
+            pts: [[0,1],[1,2],[2,4],[3,8],[4,10],[5,11],[6,12],[7,13],[8,1],[9,2],[10,4]],
+            ssLine: [[0,10],[7,10],[7,6],[10,6]], evt: { x: 7, y: 13, txt: '⌊13/2⌋=6' }
+          }
+        ]
+      },
+      {
+        id: 'dual', type: 'spec', label: '高频特例 2：双窗钳制 swnd = min(rwnd, cwnd) 真题计算',
+        maxRtt: 8, maxY: 20,
+        steps: [
+          {
+            phase: '双窗钳制', pType: 'warn', title: 'MSS=1KB, rwnd=12KB, ssthresh=16KB：rwnd 死死压住实际发送量！',
+            desc: '当 <code>cwnd</code> 从 <code>1→2→4→8→16</code> 增长时，接收方窗口 <b><code>rwnd = 12KB</code></b> 形成一条绿色天花板！<br>RTT=4 时虽然 <code>cwnd=16</code>，但<b>实际发送窗口 <code>swnd = min(12, 16) = 12KB</code></b>！',
+            formula: 'RTT 0~5 实际发包：1, 2, 4, 8, <span class="f-g">12, 12</span> KB（被 rwnd=12 钳制!）',
+            pitfall: '⚠ 408 大题高频：求发送 N KB 数据需要几个 RTT，一定要每轮取 min(rwnd, cwnd) 累加，切忌直接用 cwnd！',
+            rtt: 6, cwnd: 18, ssthresh: 16, rwnd: '12 KB', algo: '受 rwnd=12 钳制',
+            pts: [[0,1],[1,2],[2,4],[3,8],[4,16],[5,17],[6,18]],
+            swndPts: [[0,1],[1,2],[2,4],[3,8],[4,12],[5,12],[6,12]],
+            ssLine: [[0,16],[6,16]], rwndLine: 12, evt: { x: 4, y: 12, txt: 'swnd 钳制在 12!' }
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. 页面路由、动画状态机与 SVG 渲染函数
+    // =========================================================================
+    const SPEEDS = [{ lbl: '0.7x', ms: 3200 }, { lbl: '1.0x', ms: 2200 }, { lbl: '1.5x', ms: 1400 }];
+    const app = {
+      page: 'page-map',
+      caseIdx: { 'page-udp': 0, 'page-conn': 0, 'page-win': 0, 'page-cong': 0 },
+      stepIdx: { 'page-udp': 0, 'page-conn': 0, 'page-win': 0, 'page-cong': 0 },
+      playing: false,
+      timer: null,
+      speedIdx: 1
+    };
+
+    function stopPlay() {
+      app.playing = false;
+      if (app.timer) { clearInterval(app.timer); app.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+
+    function getActiveSteps() {
+      if (app.page === 'page-udp')  return UDP_CASES[app.caseIdx['page-udp']].steps;
+      if (app.page === 'page-conn') return CONN_CASES[app.caseIdx['page-conn']].steps;
+      if (app.page === 'page-win')  return WIN_CASES[app.caseIdx['page-win']].steps;
+      if (app.page === 'page-cong') return CONG_CASES[app.caseIdx['page-cong']].steps;
+      return [];
+    }
+
+    function switchPage(pageId) {
+      stopPlay();
+      app.page = pageId;
+      document.querySelectorAll('.page-view').forEach(v => v.classList.toggle('active', v.id === pageId));
+      document.querySelectorAll('#navPages .page-btn').forEach(b => b.classList.toggle('active', b.dataset.page === pageId));
+      const isMap = pageId === 'page-map';
+      $('btnBackMap').classList.toggle('show', !isMap);
+      $('floatingDock').classList.toggle('visible', !isMap);
+      if (isMap) {
+        requestAnimationFrame(drawMapLines);
+      } else {
+        renderCurrentAnimPage();
+      }
+    }
+
+    function renderCaseBar(containerId, list, pageKey) {
+      $(containerId).innerHTML = list.map((c, i) => `
+        <button class="case-btn ${app.caseIdx[pageKey] === i ? 'active' : ''}" data-i="${i}">
+          <span class="cb-pill ${c.type}">${c.type === 'norm' ? '普通例子' : '🔥 高频特例'}</span>
+          <span>${c.label}</span>
+        </button>`).join('');
+      $(containerId).querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          stopPlay();
+          app.caseIdx[pageKey] = Number(b.dataset.i);
+          app.stepIdx[pageKey] = 0;
+          renderCurrentAnimPage();
+        });
+      });
+    }
+
+    function renderCurrentAnimPage() {
+      const steps = getActiveSteps();
+      const idx = app.stepIdx[app.page] || 0;
+      const st = steps[idx];
+      if (!st) return;
+
+      // 同步悬浮控制栏
+      $('dockStep').textContent = `${idx + 1} / ${steps.length}`;
+      $('dockSlider').max = Math.max(0, steps.length - 1);
+      $('dockSlider').value = idx;
+      $('btnPrev').disabled = idx === 0;
+      $('btnNext').disabled = idx === steps.length - 1;
+
+      if (app.page === 'page-udp') {
+        renderCaseBar('udpCases', UDP_CASES, 'page-udp');
+        $('udpStepCard').className = `card step-card ${st.pType || ''}`;
+        $('udpStepNum').textContent = `步骤 ${idx + 1} / ${steps.length}`;
+        $('udpPhase').textContent = st.phase;
+        $('udpTitle').textContent = st.title;
+        $('udpDesc').innerHTML = st.desc;
+        $('udpFormula').innerHTML = st.formula;
+        $('udpPitfall').innerHTML = st.pitfall;
+        $('udpMatrix').innerHTML = st.rows.map((r, i) => `
+          <div class="udp-row ${r.kind} ${st.activeRow === i ? 'active' : ''}">
+            <b>${r.lbl}</b><span>${r.bin}</span><b style="text-align:right;">${r.hex}</b>
+          </div>`).join('');
+        $('udpAcc').innerHTML = st.acc;
+      } else if (app.page === 'page-conn') {
+        renderCaseBar('connCases', CONN_CASES, 'page-conn');
+        $('connStepCard').className = `card step-card ${st.pType || ''}`;
+        $('connStepNum').textContent = `步骤 ${idx + 1} / ${steps.length}`;
+        $('connPhase').textContent = st.phase;
+        $('connTitle').textContent = st.title;
+        $('connDesc').innerHTML = st.desc;
+        $('connFormula').innerHTML = st.formula;
+        $('connPitfall').innerHTML = st.pitfall;
+        renderConnSvg(st);
+      } else if (app.page === 'page-win') {
+        renderCaseBar('winCases', WIN_CASES, 'page-win');
+        $('winStepCard').className = `card step-card ${st.pType || ''}`;
+        $('winStepNum').textContent = `步骤 ${idx + 1} / ${steps.length}`;
+        $('winPhase').textContent = st.phase;
+        $('winTitle').textContent = st.title;
+        $('winDesc').innerHTML = st.desc;
+        $('winFormula').innerHTML = st.formula;
+        $('winPitfall').innerHTML = st.pitfall;
+        $('winRwndTag').textContent = `rwnd = ${st.rwnd}`;
+        const labels = ['1~100', '101~200', '201~300', '301~400', '401~500', '501~600'];
+        const stTxt = { acked: '已确认', sent: '已发未认', allow: '允许发送', block: '不可发', lost: '丢失❌' };
+        $('winSenderBar').innerHTML = st.segs.map((s, i) => `
+          <div class="win-seg ws-${s}"><div>${labels[i]}</div><div style="font-size:9.5px;margin-top:2px;">${stTxt[s]}</div></div>
+        `).join('');
+        $('winSvg').innerHTML = `
+          <rect x="20" y="20" width="110" height="115" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="75" y="75" text-anchor="middle" font-size="13" font-weight="800" fill="#1e40af">发送方</text>
+          <rect x="550" y="20" width="110" height="115" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+          <text x="605" y="75" text-anchor="middle" font-size="13" font-weight="800" fill="#065f46">接收方</text>
+          <line x1="135" y1="78" x2="545" y2="78" stroke="${st.lost ? '#dc2626' : '#2563eb'}" stroke-width="3" stroke-dasharray="7,4"/>
+          <rect x="170" y="54" width="340" height="44" rx="12" fill="${st.lost ? '#fef2f2' : '#ffffff'}" stroke="${st.lost ? '#dc2626' : '#2563eb'}" stroke-width="2"/>
+          <text x="340" y="80" text-anchor="middle" font-size="12" font-weight="800" fill="${st.lost ? '#b91c1c' : '#0f172a'}">${st.chMsg}</text>`;
+        $('winMetrics').innerHTML = `
+          <div class="metric-box"><small>接收缓存状态</small><strong>${st.metrics.buf}</strong></div>
+          <div class="metric-box"><small>乱序暂存区</small><strong>${st.metrics.ooo}</strong></div>
+          <div class="metric-box"><small>最新确认号</small><strong style="color:var(--indigo);">${st.metrics.ack}</strong></div>
+          <div class="metric-box"><small>通告窗口 rwnd</small><strong style="color:var(--green);">${st.metrics.rwnd}</strong></div>`;
+      } else if (app.page === 'page-cong') {
+        renderCaseBar('congCases', CONG_CASES, 'page-cong');
+        const cObj = CONG_CASES[app.caseIdx['page-cong']];
+        $('congStepCard').className = `card step-card ${st.pType || ''}`;
+        $('congStepNum').textContent = `步骤 ${idx + 1} / ${steps.length}`;
+        $('congPhase').textContent = st.phase;
+        $('congTitle').textContent = st.title;
+        $('congDesc').innerHTML = st.desc;
+        $('congFormula').innerHTML = st.formula;
+        $('congPitfall').innerHTML = st.pitfall;
+        const swndVal = st.rwnd === '∞' ? `${st.cwnd} MSS` : `${Math.min(st.cwnd, 12)} KB`;
+        $('congMetrics').innerHTML = `
+          <div class="metric-box"><small>当前轮次 RTT</small><strong>RTT ${st.rtt}</strong></div>
+          <div class="metric-box"><small>拥塞窗口 cwnd</small><strong style="color:var(--indigo);">${st.cwnd}</strong></div>
+          <div class="metric-box"><small>慢开始门限 ssthresh</small><strong style="color:var(--danger);">${st.ssthresh}</strong></div>
+          <div class="metric-box"><small>实际发送 swnd</small><strong style="color:var(--green);">${swndVal}</strong></div>`;
+        renderCongSvg(cObj, st);
+      }
+    }
+
+    function renderConnSvg(st) {
+      let html = `
+        <rect x="30" y="16" width="160" height="58" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+        <text x="110" y="38" text-anchor="middle" font-size="13" font-weight="800" fill="#1e40af">客户端 (Client)</text>
+        <text x="110" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#2563eb" class="mono">${st.cSt}</text>
+        <circle cx="176" cy="28" r="6" fill="${st.cRes ? '#059669' : '#cbd5e1'}"/>
+
+        <rect x="490" y="16" width="160" height="58" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+        <text x="570" y="38" text-anchor="middle" font-size="13" font-weight="800" fill="#065f46">服务端 (Server)</text>
+        <text x="570" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#059669" class="mono">${st.sSt}</text>
+        <circle cx="636" cy="28" r="6" fill="${st.sRes ? '#059669' : '#cbd5e1'}"/>
+
+        <line x1="110" y1="74" x2="110" y2="400" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="5,4"/>
+        <line x1="570" y1="74" x2="570" y2="400" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="5,4"/>
+        <text x="110" y="414" text-anchor="middle" font-size="10" fill="#64748b">绿灯=已分配缓存资源</text>`;
+
+      (st.msgs || []).forEach(m => {
+        const x1 = m.dir === 'r' ? 115 : 565;
+        const x2 = m.lost ? 340 : (m.dir === 'r' ? 565 : 115);
+        const y2 = m.y + 32;
+        html += `<line x1="${x1}" y1="${m.y}" x2="${x2}" y2="${y2}" stroke="${m.c}" stroke-width="3"/>`;
+        const mx = (x1 + x2) / 2, my = (m.y + y2) / 2 - 10;
+        const bw = Math.max(140, m.txt.length * 8.2 + 18);
+        html += `<rect x="${mx - bw/2}" y="${my - 11}" width="${bw}" height="22" rx="11" fill="${m.c}"/>
+                 <text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" class="mono">${m.txt}</text>`;
+      });
+
+      if (st.msl) {
+        html += `<g transform="translate(110, 365)"><rect x="-65" y="-14" width="130" height="28" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+                 <text text-anchor="middle" y="4" font-size="11" font-weight="800" fill="#92400e">⏱️ 等待 2MSL 倒计时</text></g>`;
+      }
+      $('connSvg').innerHTML = html;
+    }
+
+    function renderCongSvg(cObj, st) {
+      const padL = 54, padR = 26, padT = 26, padB = 42;
+      const W = 680 - padL - padR, H = 390 - padT - padB;
+      const sx = (x) => padL + (x / cObj.maxRtt) * W;
+      const sy = (y) => padT + H - (y / cObj.maxY) * H;
+
+      let html = `
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+H}" stroke="#334155" stroke-width="2"/>
+        <line x1="${padL}" y1="${padT+H}" x2="${padL+W}" y2="${padT+H}" stroke="#334155" stroke-width="2"/>
+        <text x="${padL+W/2}" y="380" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">传输轮次 (RTT)</text>
+        <text x="18" y="${padT+H/2}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569" transform="rotate(-90 18 ${padT+H/2})">窗口大小 (MSS / KB)</text>`;
+
+      for (let y = 0; y <= cObj.maxY; y += 4) {
+        const py = sy(y);
+        html += `<line x1="${padL}" y1="${py}" x2="${padL+W}" y2="${py}" stroke="#e2e8f0" stroke-width="1"/>
+                 <text x="${padL-8}" y="${py+4}" text-anchor="end" font-size="10" fill="#64748b" class="mono">${y}</text>`;
+      }
+      for (let x = 0; x <= cObj.maxRtt; x += 2) {
+        const px = sx(x);
+        html += `<text x="${px}" y="${padT+H+16}" text-anchor="middle" font-size="10" fill="#64748b" class="mono">${x}</text>`;
+      }
+
+      // ssthresh 红色虚线
+      if (st.ssLine) {
+        const d = st.ssLine.map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p[0]).toFixed(1)} ${sy(p[1]).toFixed(1)}`).join(' ');
+        html += `<path d="${d}" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`;
+      }
+      // rwnd 钳制线
+      if (st.rwndLine) {
+        const py = sy(st.rwndLine);
+        html += `<line x1="${padL}" y1="${py}" x2="${padL+W}" y2="${py}" stroke="#059669" stroke-width="2.2" stroke-dasharray="8,4"/>
+                 <text x="${padL+W-6}" y="${py-6}" text-anchor="end" font-size="11" font-weight="800" fill="#059669">rwnd = ${st.rwndLine} KB (接收窗口天花板)</text>`;
+      }
+
+      // cwnd 蓝线
+      const cwD = st.pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p[0]).toFixed(1)} ${sy(p[1]).toFixed(1)}`).join(' ');
+      html += `<path d="${cwD}" fill="none" stroke="#2563eb" stroke-width="3"/>`;
+      st.pts.forEach(p => {
+        html += `<circle cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="4.5" fill="#2563eb" stroke="#fff" stroke-width="1.5"/>`;
+      });
+
+      // swnd 绿线（若存在双窗钳制）
+      if (st.swndPts) {
+        const swD = st.swndPts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p[0]).toFixed(1)} ${sy(p[1]).toFixed(1)}`).join(' ');
+        html += `<path d="${swD}" fill="none" stroke="#059669" stroke-width="3.4"/>`;
+      }
+
+      if (st.evt) {
+        const ex = sx(st.evt.x), ey = sy(st.evt.y);
+        html += `<rect x="${ex-48}" y="${ey-30}" width="96" height="22" rx="11" fill="#dc2626"/>
+                 <text x="${ex}" y="${ey-15.5}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">${st.evt.txt}</text>`;
+      }
+      $('congSvg').innerHTML = html;
+    }
+
+    // =========================================================================
+    // 4. 事件绑定：导航、悬浮控制栏、自由拖拽、快捷键、速查表
+    // =========================================================================
+    document.querySelectorAll('#navPages .page-btn').forEach(b => {
+      b.addEventListener('click', () => switchPage(b.dataset.page));
+    });
+    $('btnBackMap').addEventListener('click', () => switchPage('page-map'));
+
+    $('btnFocusMust').addEventListener('click', () => {
+      const on = document.body.classList.toggle('focus-must');
+      $('btnFocusMust').classList.toggle('act-red', on);
+    });
+    $('btnToggleSummary').addEventListener('click', () => {
+      const on = document.body.classList.toggle('compact-map');
+      $('btnToggleSummary').classList.toggle('act-blue', on);
+      requestAnimationFrame(drawMapLines);
+    });
+
+    $('btnOpenRef').addEventListener('click', () => $('refModal').classList.add('open'));
+    $('btnCloseRef').addEventListener('click', () => $('refModal').classList.remove('open'));
+    $('refModal').addEventListener('click', (e) => { if (e.target === $('refModal')) $('refModal').classList.remove('open'); });
+
+    // 悬浮栏播放控制
+    $('btnReset').addEventListener('click', () => { stopPlay(); app.stepIdx[app.page] = 0; renderCurrentAnimPage(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); if (app.stepIdx[app.page] > 0) { app.stepIdx[app.page]--; renderCurrentAnimPage(); } });
+    $('btnNext').addEventListener('click', () => {
+      stopPlay();
+      const max = getActiveSteps().length - 1;
+      if (app.stepIdx[app.page] < max) { app.stepIdx[app.page]++; renderCurrentAnimPage(); }
+    });
+    $('btnPlay').addEventListener('click', () => {
+      if (app.playing) {
+        stopPlay();
+      } else {
+        const max = getActiveSteps().length - 1;
+        if (app.stepIdx[app.page] >= max) app.stepIdx[app.page] = 0;
+        app.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderCurrentAnimPage();
+        app.timer = setInterval(() => {
+          const m = getActiveSteps().length - 1;
+          if (app.stepIdx[app.page] < m) { app.stepIdx[app.page]++; renderCurrentAnimPage(); }
+          else stopPlay();
+        }, SPEEDS[app.speedIdx].ms);
+      }
+    });
+    $('btnSpeed').addEventListener('click', () => {
+      app.speedIdx = (app.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[app.speedIdx].lbl;
+      if (app.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+    $('dockSlider').addEventListener('input', (e) => { stopPlay(); app.stepIdx[app.page] = Number(e.target.value); renderCurrentAnimPage(); });
+    $('btnCollapse').addEventListener('click', () => $('floatingDock').classList.add('collapsed'));
+    $('btnExpandDock').addEventListener('click', () => $('floatingDock').classList.remove('collapsed'));
+    $('btnCenter').addEventListener('click', () => {
+      const d = $('floatingDock');
+      d.style.left = '50%'; d.style.top = 'auto'; d.style.bottom = '18px'; d.style.transform = 'translateX(-50%)';
+    });
+
+    // 悬浮栏自由拖拽
+    (function initDockDrag() {
+      const dock = $('floatingDock'), handle = $('dragHandle');
+      let dragging = false, ox = 0, oy = 0;
+      handle.addEventListener('pointerdown', (e) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true; ox = e.clientX - r.left; oy = e.clientY - r.top;
+        dock.style.transform = 'none'; dock.style.bottom = 'auto';
+        dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px';
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        dock.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, e.clientX - ox)) + 'px';
+        dock.style.top  = Math.max(8, Math.min(window.innerHeight - r.height - 8, e.clientY - oy)) + 'px';
+      });
+      handle.addEventListener('pointerup', () => dragging = false);
+      handle.addEventListener('pointercancel', () => dragging = false);
+    })();
+
+    // 全局快捷键
+    window.addEventListener('keydown', (e) => {
+      if (app.page === 'page-map' || $('refModal').classList.contains('open') || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    // 初始化启动
+    window.onload = () => {
+      $('mapTreeRoot').innerHTML = renderMapNode(MAP_TREE);
+      document.querySelectorAll('#mapTreeRoot .t-node').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('[data-jump]')) return;
+          selectMapNode(el.dataset.nid);
+        });
+      });
+      document.querySelectorAll('#mapTreeRoot [data-jump]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          switchPage(btn.dataset.jump);
+        });
+      });
+      selectMapNode('root');
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => requestAnimationFrame(drawMapLines)).observe($('mapStage'));
+      }
+      window.addEventListener('resize', () => requestAnimationFrame(drawMapLines));
+      requestAnimationFrame(drawMapLines);
+    };
+  </script>
+</body>
+</html>

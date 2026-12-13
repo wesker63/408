@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>408 计算机网络 · UDP 伪首部与校验和计算可视化动画</title>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --purple-bd: #c4b5fd;
+
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-bd: #93c5fd;
+
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-bd: #6ee7b7;
+
+      --orange: #ea580c;
+      --orange-bg: #fff7ed;
+      --orange-bd: #fdba74;
+
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-bd: #fcd34d;
+
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-bd: #fca5a5;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 112px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* ==================== 顶部导航栏 ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 10px 18px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.25);
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p  { font-size: 11.5px; color: var(--text-muted); }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .top-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s;
+    }
+    .top-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+    .top-btn.primary { border-color: var(--purple-bd); background: var(--purple-bg); color: var(--purple); }
+    .top-btn.primary:hover { background: var(--purple); color: #fff; border-color: var(--purple); }
+
+    /* 场景切换 Tab */
+    .scene-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-soft);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .scene-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s;
+    }
+    .scene-tab:hover { background: rgba(255,255,255,0.75); color: var(--text-main); }
+    .scene-tab.active {
+      background: #ffffff;
+      color: var(--blue);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .s-pill {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 800;
+    }
+    .s-pill.norm { background: var(--blue-bg); color: var(--blue); }
+    .s-pill.spec { background: var(--red-bg); color: var(--red); }
+
+    /* ==================== 主体双栏 (63% / 37%) ==================== */
+    main {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 18px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 63fr) minmax(340px, 37fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+
+    .col-left, .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kicker {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-replay {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-replay:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+
+    /* ==================== 模块 1：报文内存组装与传输通道 ==================== */
+    .mem-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mem-zone {
+      border-radius: 11px;
+      padding: 9px 11px;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .mem-zone.pseudo {
+      background: var(--purple-bg);
+      border: 1.8px dashed var(--purple);
+    }
+    .mem-zone.hdr {
+      background: var(--blue-bg);
+      border: 1.8px solid var(--blue);
+    }
+    .mem-zone.data {
+      background: var(--green-bg);
+      border: 1.8px solid var(--green);
+    }
+    .mem-zone.stripped {
+      opacity: 0.25;
+      transform: translateY(-8px) scale(0.985);
+      filter: grayscale(0.4);
+    }
+    .zone-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .z-badge {
+      font-size: 10px;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+    .z-badge.purple { background: #ede9fe; color: #5b21b6; border: 1px solid var(--purple-bd); }
+    .z-badge.blue   { background: #dbeafe; color: #1e40af; border: 1px solid var(--blue-bd); }
+    .z-badge.green  { background: #d1fae5; color: #065f46; border: 1px solid var(--green-bd); }
+
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+      gap: 6px;
+    }
+    .w-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      transition: all 0.22s ease;
+      position: relative;
+    }
+    .w-card .w-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+    .w-card .w-hex {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--text-main);
+      margin: 2px 0 1px;
+    }
+    .w-card .w-sub {
+      font-size: 10px;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .w-card.done {
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+    .w-card.done .w-top::after {
+      content: "✔";
+      color: var(--green);
+      font-weight: 900;
+    }
+    @keyframes wordPulse {
+      0%, 100% { transform: scale(1.03); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35); }
+      50%      { transform: scale(1.06); box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.16); }
+    }
+    .w-card.active {
+      border-color: var(--blue);
+      background: #eff6ff;
+      z-index: 3;
+      animation: wordPulse 1.15s infinite ease-in-out;
+    }
+    @keyframes errShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      75% { transform: translateX(3px); }
+    }
+    .w-card.err {
+      border-color: var(--red) !important;
+      background: var(--red-bg) !important;
+      animation: errShake 0.45s ease 2;
+    }
+    .w-card.err .w-hex { color: var(--red); }
+    .w-card.pad-word {
+      border: 1.8px dashed var(--orange);
+      background: var(--orange-bg);
+    }
+    .w-card.pad-word.stripped {
+      opacity: 0.25;
+      transform: translateY(-6px);
+    }
+
+    /* 传输通道 SVG 容器 */
+    .channel-box {
+      background: #fafcff;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px 8px;
+    }
+
+    /* ==================== 模块 2：16 位二进制反码累加器 (ALU 显微镜) ==================== */
+    .alu-panel {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+    .alu-inner { min-width: 540px; }
+    .alu-row {
+      display: grid;
+      grid-template-columns: 165px 30px 1fr 84px;
+      gap: 8px;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 13px;
+    }
+    .alu-lbl { font-size: 11.5px; color: #94a3b8; font-weight: 700; text-align: right; }
+    .alu-carry-slot { display: flex; justify-content: center; align-items: center; }
+    .carry-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #dc2626;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.75);
+      animation: carryPop 0.9s infinite alternate;
+    }
+    @keyframes carryPop {
+      from { transform: scale(1); }
+      to   { transform: scale(1.16); }
+    }
+    .alu-bits {
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    .alu-bits .grp {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .alu-hex {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #60a5fa;
+      text-align: left;
+    }
+    .alu-divider {
+      height: 1.5px;
+      background: rgba(148, 163, 184, 0.35);
+      margin: 6px 0;
+    }
+    .alu-res-row .alu-bits .grp { background: rgba(52, 211, 153, 0.14); color: #34d399; }
+    .alu-res-row .alu-hex { color: #34d399; }
+    .alu-err-row .alu-bits .grp { background: rgba(248, 113, 113, 0.18); color: #f87171; }
+    .alu-err-row .alu-hex { color: #f87171; }
+
+    .alu-special-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(220,38,38,0.22), rgba(217,119,6,0.25));
+      border: 1.5px solid #fbbf24;
+      color: #fef3c7;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    /* ==================== 右侧解说与台账栏 ==================== */
+    .step-card { border-left: 4px solid var(--blue); }
+    .step-card.purple { border-left-color: var(--purple); }
+    .step-card.amber  { border-left-color: var(--amber); }
+    .step-card.green  { border-left-color: var(--green); }
+    .step-card.red    { border-left-color: var(--red); }
+
+    .phase-tag {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--blue-bg);
+      color: var(--blue);
+      border: 1px solid var(--blue-bd);
+    }
+    .phase-tag.purple { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-bd); }
+    .phase-tag.amber  { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+    .phase-tag.green  { background: var(--green-bg); color: var(--green); border-color: var(--green-bd); }
+    .phase-tag.red    { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+
+    .step-title { font-size: 15.5px; font-weight: 800; margin-bottom: 7px; line-height: 1.38; }
+    .step-desc { font-size: 12.8px; color: var(--text-sub); line-height: 1.65; }
+    .step-desc code {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11.8px;
+      font-weight: 700;
+    }
+    .pitfall-box {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-bd);
+      color: #92400e;
+      font-size: 12.2px;
+      line-height: 1.58;
+    }
+    .pitfall-box.red {
+      background: var(--red-bg);
+      border-color: var(--red-bd);
+      color: #991b1b;
+    }
+
+    /* 台账表 */
+    .ledger-wrap {
+      max-height: 310px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.4px;
+      text-align: center;
+    }
+    .ledger-table th, .ledger-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 6px 5px;
+    }
+    .ledger-table th {
+      background: var(--bg-soft);
+      color: var(--text-sub);
+      font-weight: 800;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .ledger-table tr.row-cur { background: #eff6ff; font-weight: 800; color: #1e40af; }
+    .ledger-table tr.row-done { background: #f8fafc; color: #334155; }
+    .ledger-table tr.row-err { background: #fef2f2; color: #b91c1c; font-weight: 800; }
+    .carry-mini {
+      display: inline-block;
+      background: #dc2626;
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 0 5px;
+      border-radius: 999px;
+      margin-left: 3px;
+    }
+
+    /* ==================== 深色毛玻璃悬浮控制胶囊栏 ==================== */
+    .floating-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.36);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #f8fafc;
+      user-select: none;
+      max-width: calc(100vw - 20px);
+    }
+    .floating-dock.collapsed .dock-full { display: none; }
+    .floating-dock:not(.collapsed) .dock-mini { display: none; }
+    .drag-handle {
+      cursor: grab;
+      padding: 4px;
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      touch-action: none;
+    }
+    .drag-handle:active { cursor: grabbing; color: #ffffff; }
+    .dock-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.88);
+      color: #f1f5f9;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .dock-btn:hover:not(:disabled) { background: rgba(51, 65, 85, 0.96); transform: translateY(-1px); }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-main {
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      border-color: rgba(196, 181, 253, 0.55);
+      color: #ffffff;
+      padding: 7px 15px;
+      min-width: 88px;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+    }
+    .dock-btn.next-hi { background: #f8fafc; color: #0f172a; border-color: #ffffff; }
+    .dock-btn.next-hi:hover:not(:disabled) { background: #dbeafe; color: #1e3a8a; }
+    .dock-prog { display: flex; align-items: center; gap: 7px; padding: 0 3px; }
+    .dock-step { font-size: 11.5px; font-weight: 800; min-width: 44px; text-align: center; }
+    .dock-slider { width: 105px; accent-color: #a78bfa; cursor: pointer; }
+    @media (max-width: 820px) {
+      .dock-slider { width: 62px; }
+      .floating-dock:not(.collapsed) { border-radius: 18px; flex-wrap: wrap; justify-content: center; }
+    }
+
+    /* ==================== 模态框（速查表 & 自由计算演练沙盘） ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 960px;
+      width: 100%;
+      max-height: 89vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+      border: 1px solid var(--border);
+    }
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      z-index: 3;
+    }
+    .modal-head h3 { font-size: 15.5px; font-weight: 800; }
+    .modal-body { padding: 16px 20px 22px; font-size: 12.8px; color: var(--text-sub); }
+    .close-btn { border: none; background: var(--bg-soft); width: 30px; height: 30px; border-radius: 8px; font-size: 18px; cursor: pointer; }
+
+    .sb-form {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      background: var(--bg-soft);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    @media (max-width: 760px) { .sb-form { grid-template-columns: 1fr 1fr; } }
+    .sb-f label { display: block; font-size: 11px; font-weight: 800; color: var(--text-sub); margin-bottom: 4px; }
+    .sb-f input, .sb-f select {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      font-size: 12.5px;
+      font-weight: 700;
+      outline: none;
+    }
+    .sb-f input:focus { border-color: var(--purple); }
+    .sb-span2 { grid-column: span 2; }
+    .sb-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 680px) { .sb-summary { grid-template-columns: 1fr 1fr; } }
+    .sb-stat {
+      background: var(--purple-bg);
+      border: 1px solid var(--purple-bd);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .sb-stat small { display: block; font-size: 10.5px; color: var(--purple); font-weight: 700; }
+    .sb-stat strong { font-size: 15px; font-weight: 900; color: var(--text-main); }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部导航栏 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-icon mono">UDP</div>
+          <div>
+            <h1>408 计算机网络 · UDP 伪首部与校验和计算可视化动画</h1>
+            <p>16位二进制反码求和 · 回卷进位 · 真题特例精讲</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="btnOpenCheat" class="top-btn">📐 伪首部结构 &amp; 408考点速查</button>
+          <button id="btnOpenSandbox" class="top-btn primary">🧮 自由计算演练沙盘</button>
+        </div>
+      </div>
+
+      <nav id="sceneTabs" class="scene-tabs" aria-label="5大真题场景"></nav>
+    </div>
+  </header>
+
+  <!-- ==================== 主体双栏工作区 ==================== -->
+  <main>
+    <!-- 左侧 63% 主动画舞台 -->
+    <div class="col-left">
+      <!-- 1. 报文内存组装与网络传输通道动画区 -->
+      <div class="card">
+        <div class="card-head">
+          <span id="stageTopTitle" class="kicker">🧩 报文 16 位字切片组装与网络传输通道</span>
+          <button id="btnReplay" class="btn-replay">↻ 重播本步特效</button>
+        </div>
+        <div id="memGroups" class="mem-groups"></div>
+        <div class="channel-box">
+          <svg id="channelSvg" viewBox="0 0 720 96" style="width:100%;height:auto;display:block;"></svg>
+        </div>
+      </div>
+
+      <!-- 2. 16 位二进制反码累加器 (ALU 显微镜) -->
+      <div class="card">
+        <div class="card-head">
+          <span id="aluTitle" class="kicker">🔬 16 位二进制反码累加器（ALU 显微镜）</span>
+          <span id="aluModeTag" class="z-badge blue mono">反码求和</span>
+        </div>
+        <div id="aluPanel" class="alu-panel mono"></div>
+      </div>
+    </div>
+
+    <!-- 右侧 37% 教学解说与台账栏 -->
+    <div class="col-right">
+      <!-- 1. 当前步骤深度解说卡片 -->
+      <div id="stepCard" class="card step-card">
+        <div class="card-head">
+          <span id="stepNum" class="kicker mono">步骤 1 / 1</span>
+          <span id="phaseTag" class="phase-tag">阶段</span>
+        </div>
+        <h2 id="stepTitle" class="step-title"></h2>
+        <div id="stepDesc" class="step-desc"></div>
+        <div id="stepPitfall" class="pitfall-box"></div>
+      </div>
+
+      <!-- 2. 16 位字逐项累加台账表 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="kicker">📋 16 位字逐项累加台账表</span>
+          <span id="ledgerBadge" class="mono" style="font-size:11px;color:var(--text-muted);font-weight:700;"></span>
+        </div>
+        <div class="ledger-wrap">
+          <table class="ledger-table mono">
+            <thead>
+              <tr><th>序号</th><th>区域</th><th>字段与换算</th><th>16进制</th><th>累计和</th></tr>
+            </thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 可自由拖拽的底部悬浮控制胶囊栏 ==================== -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住此处自由拖动悬浮栏">⋮⋮</div>
+    <button id="btnExpandDock" class="dock-btn play-main dock-mini">🎛 控制栏</button>
+
+    <button id="btnReset" class="dock-btn dock-full" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn dock-full" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-main dock-full" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi dock-full" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-prog dock-full">
+      <span id="dockStep" class="dock-step mono">1 / 1</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="0" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-full mono" title="切换倍速">1.0x</button>
+    <button id="btnCenter" class="dock-btn dock-full" title="一键居中归位">⌖</button>
+    <button id="btnCollapse" class="dock-btn dock-full" title="折叠控制栏">−</button>
+  </div>
+
+  <!-- ==================== 弹窗 1：伪首部结构 & 408 考点速查 ==================== -->
+  <div id="cheatModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📐 UDP 12 字节伪首部结构 &amp; 408 六大必考易错坑点</h3>
+        <button class="close-btn" data-close="cheatModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--purple-bg);border:1.5px dashed var(--purple);border-radius:11px;padding:12px;margin-bottom:14px;">
+          <div style="font-weight:800;color:var(--purple);margin-bottom:8px;">12 字节 UDP 伪首部结构图解（仅用于计算校验和，绝不在线路上传输）</div>
+          <div class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;text-align:center;">
+            <div style="grid-column:span 2;background:#fff;border:1px solid var(--purple-bd);padding:6px;border-radius:7px;"><b>W1 + W2：源 IP 地址（4 字节 / 32 位）</b></div>
+            <div style="grid-column:span 2;background:#fff;border:1px solid var(--purple-bd);padding:6px;border-radius:7px;"><b>W3 + W4：目的 IP 地址（4 字节 / 32 位）</b></div>
+            <div style="background:#fff;border:1px solid var(--purple-bd);padding:6px;border-radius:7px;"><b>W5：全0 (1B: 0x00) + 协议号 17 (1B: 0x11)</b></div>
+            <div style="background:#fff;border:1px solid var(--purple-bd);padding:6px;border-radius:7px;"><b>W6：UDP 长度 (2B = 8B首部 + 数据B)</b></div>
+          </div>
+        </div>
+        <div style="background:var(--red-bg);border:1px solid var(--red-bd);border-radius:11px;padding:12px;color:#991b1b;margin-bottom:12px;">
+          <div style="font-weight:800;margin-bottom:6px;">🔥 408 六大必考易错坑点</div>
+          <ol style="padding-left:18px;line-height:1.75;">
+            <li><b>伪首部不传输</b>：既不向下交给 IP 层，也不向上交给应用层，接收方从 IP 首部提取信息临时重建。</li>
+            <li><b>UDP 长度不含伪首部和补零字节</b>：UDP 长度字段（在 W6 和 W9 各出现一次！）恒等于 <code>8 + 真实数据字节数</code>。</li>
+            <li><b>奇数数据末尾补 0x00</b>：最后 1 字节放在高 8 位，临时填充 <code>0x00</code> 放在低 8 位（如 <code>0x5000</code>），且该 <code>0x00</code> 不发送。</li>
+            <li><b>回卷进位（End-Around Carry）</b>：16 位相加产生第 17 位进位 <code>1</code> 时，必须加回最低位，绝不能直接丢弃。</li>
+            <li><b>全 0 改全 1 规则</b>：若取反后恰好得到 <code>0x0000</code>，必须改填 <code>0xFFFF</code>，因为 <code>0x0000</code> 专用于表示“跳过校验和”。</li>
+            <li><b>检错能力并不强</b>：优点是简单、处理极快；但对“同位互补双比特错（-1 与 +1 抵消）”和“16 位字次序颠倒”会<b>漏检</b>！</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：自由计算演练沙盘 ==================== -->
+  <div id="sandboxModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🧮 UDP 校验和自由计算演练沙盘（核对任意 408 真题）</h3>
+        <button class="close-btn" data-close="sandboxModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="sb-form mono">
+          <div class="sb-f"><label>源 IP 地址</label><input id="sbSrcIp" value="192.168.1.10" /></div>
+          <div class="sb-f"><label>目的 IP 地址</label><input id="sbDstIp" value="202.112.14.137" /></div>
+          <div class="sb-f"><label>源端口 (0~65535)</label><input id="sbSrcPort" type="number" value="53000" /></div>
+          <div class="sb-f"><label>目的端口 (0~65535)</label><input id="sbDstPort" type="number" value="53" /></div>
+          <div class="sb-f">
+            <label>数据输入格式</label>
+            <select id="sbDataMode"><option value="ascii">ASCII 文本</option><option value="hex">十六进制字节 (空格分隔)</option></select>
+          </div>
+          <div class="sb-f sb-span2"><label>数据内容（自动识别奇偶并补 0x00）</label><input id="sbData" value="TEST" /></div>
+          <div class="sb-f" style="display:flex;align-items:end;"><button id="btnSbRun" class="top-btn primary" style="width:100%;justify-content:center;height:34px;">⚡ 立即演算</button></div>
+        </div>
+        <div id="sbErr" style="color:var(--red);font-weight:700;margin-bottom:8px;display:none;"></div>
+        <div id="sbSummary" class="sb-summary mono"></div>
+        <div class="ledger-wrap" style="max-height:320px;">
+          <table class="ledger-table mono">
+            <thead><tr><th>字号</th><th>区域</th><th>字段说明</th><th>16进制</th><th>本步运算与回卷</th><th>累计和</th></tr></thead>
+            <tbody id="sbLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // 1. 严谨的 16 位二进制反码算术引擎（100% 零算术误差）
+    // =========================================================================
+    const hex4 = (n) => '0x' + (n & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    const hexRaw4 = (n) => (n & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    function bin16Groups(n) {
+      const s = (n & 0xFFFF).toString(2).padStart(16, '0');
+      return [s.slice(0,4), s.slice(4,8), s.slice(8,12), s.slice(12,16)];
+    }
+    function add16(acc, word) {
+      const raw = (acc & 0xFFFF) + (word & 0xFFFF);
+      const carry = raw > 0xFFFF ? 1 : 0;
+      const result = carry ? ((raw & 0xFFFF) + 1) & 0xFFFF : (raw & 0xFFFF);
+      return { acc: acc & 0xFFFF, word: word & 0xFFFF, raw, low16: raw & 0xFFFF, carry, result };
+    }
+    const not16 = (n) => (~n) & 0xFFFF;
+
+    function ipToWords(ip) {
+      const p = ip.trim().split('.').map(Number);
+      if (p.length !== 4 || p.some(x => isNaN(x) || x < 0 || x > 255)) return null;
+      return [(p[0] << 8) | p[1], (p[2] << 8) | p[3]];
+    }
+
+    // 构造标准 16 位字切片数组
+    function buildPacketWords(cfg) {
+      const sw = ipToWords(cfg.srcIp);
+      const dw = ipToWords(cfg.dstIp);
+      const udpLen = 8 + cfg.bytes.length;
+      const words = [
+        { id: 'W1', zone: 'pseudo', name: '源IP高16位', sub: cfg.srcIp.split('.').slice(0,2).join('.'), val: sw[0] },
+        { id: 'W2', zone: 'pseudo', name: '源IP低16位', sub: cfg.srcIp.split('.').slice(2,4).join('.'), val: sw[1] },
+        { id: 'W3', zone: 'pseudo', name: '目的IP高16位', sub: cfg.dstIp.split('.').slice(0,2).join('.'), val: dw[0] },
+        { id: 'W4', zone: 'pseudo', name: '目的IP低16位', sub: cfg.dstIp.split('.').slice(2,4).join('.'), val: dw[1] },
+        { id: 'W5', zone: 'pseudo', name: '0 + 协议17', sub: '0x00 + 17(0x11)', val: 0x0011 },
+        { id: 'W6', zone: 'pseudo', name: 'UDP长度', sub: `8+${cfg.bytes.length}=${udpLen}`, val: udpLen },
+        { id: 'W7', zone: 'hdr',    name: '源端口', sub: `${cfg.srcPort}`, val: cfg.srcPort },
+        { id: 'W8', zone: 'hdr',    name: '目的端口', sub: `${cfg.dstPort}`, val: cfg.dstPort },
+        { id: 'W9', zone: 'hdr',    name: 'UDP长度', sub: `8+${cfg.bytes.length}=${udpLen}`, val: udpLen },
+        { id: 'W10', zone: 'hdr',   name: '校验和', sub: '初始置 0', val: 0x0000 }
+      ];
+      for (let i = 0; i < cfg.bytes.length; i += 2) {
+        const b1 = cfg.bytes[i];
+        const isPad = (i + 1 >= cfg.bytes.length);
+        const b2 = isPad ? 0x00 : cfg.bytes[i + 1];
+        const idx = 11 + Math.floor(i / 2);
+        const c1 = (b1 >= 32 && b1 <= 126) ? String.fromCharCode(b1) : hexRaw4(b1).slice(2);
+        const c2 = isPad ? '[0x00]' : ((b2 >= 32 && b2 <= 126) ? String.fromCharCode(b2) : hexRaw4(b2).slice(2));
+        words.push({
+          id: `W${idx}`, zone: 'data',
+          name: isPad ? `末字节+补0` : `数据字 ${Math.floor(i/2)+1}`,
+          sub: isPad ? `'${c1}' + 临时0x00` : `"${c1}${c2}"`,
+          val: (b1 << 8) | b2,
+          isPad
+        });
+      }
+      return { words, udpLen };
+    }
+
+    // 预计算每个字累加后的精确台账
+    function computeLedger(words) {
+      let acc = 0;
+      return words.map((w, i) => {
+        const op = add16(acc, w.val);
+        acc = op.result;
+        return { ...w, idx: i, op, accAfter: acc };
+      });
+    }
+
+    // =========================================================================
+    // 2. 五大真题级场景完整步骤生成器
+    // =========================================================================
+    const SCENES = [
+      { id: 's1', type: 'norm', label: '① 标准偶数报文：完整发收全流程' },
+      { id: 's2', type: 'spec', label: '② 奇数长度数据：临时补 0x00 与长度陷阱' },
+      { id: 's3', type: 'spec', label: '③ 差错检测实战：比特翻转 & 伪首部抓出误投 IP' },
+      { id: 's4', type: 'spec', label: '④ 全0改全1陷阱：算出 0x0000 必须填 0xFFFF' },
+      { id: 's5', type: 'spec', label: '⑤ 检错盲区与跳过校验：互补错漏检 & 0x0000 禁用' }
+    ];
+
+    function buildScene(sceneId) {
+      // ---------- 场景 1：标准偶数报文 ----------
+      if (sceneId === 's1') {
+        const cfg = { srcIp: '192.168.1.10', dstIp: '202.112.14.137', srcPort: 53000, dstPort: 53, bytes: [0x54, 0x45, 0x53, 0x54] };
+        const { words } = buildPacketWords(cfg);
+        const led = computeLedger(words);
+        const finalSum = led[led.length - 1].accAfter; // 0x11AD
+        const cksum = not16(finalSum); // 0xEE52
+        const wordsFilled = words.map(w => w.id === 'W10' ? { ...w, val: cksum, sub: '已填入校验和' } : w);
+
+        const steps = [
+          {
+            phase: '阶段1 · 进制换算', pType: 'purple', title: '1. 题目情景与十六进制拆解（UDP 长度 = 12B）',
+            desc: '源 IP <code>192.168.1.10</code> → <code>0xC0A8, 0x010A</code>；目的 IP <code>202.112.14.137</code> → <code>0xCA70, 0x0E89</code>；源端口 <code>53000 (0xCF08)</code>，目的端口 <code>53 (0x0035)</code>；数据 <code>"TEST"</code> 4 字节（偶数）。<br><b>UDP 长度 = 8B 首部 + 4B 数据 = 12B (<code>0x000C</code>)</b>。',
+            pitfall: '⚠️ 408 必考：UDP 长度字段（12B）绝不包含 12B 伪首部！且该值会在 W6（伪首部）与 W9（UDP 首部）各参与一次累加！',
+            words, ledger: led, doneTo: -1, activeIdx: -1,
+            alu: { mode: 'info', msg: '准备将 24 字节（12B 伪首部 + 8B 首部 + 4B 数据）切为 12 个 16 位字送入累加器...' },
+            channel: { mode: 'idle', txt: '发送主机正在组装 12 个 16 位字...' }
+          },
+          {
+            phase: '阶段2 · 内存拼装', pType: 'purple', title: '2. 临时拼装 12B 伪首部，校验和 W10 先置 0x0000',
+            desc: '在发送端内存中临时拼上紫色 <b>12B 伪首部</b>（协议号固定 <code>17 = 0x11</code>），并将 UDP 首部校验和 <code>W10</code> 初始化为 <code>0x0000</code>。接下来从 <code>W1</code> 开始逐字做 16 位反码累加。',
+            pitfall: '⚠️ 伪首部只是临时借用网络层 IP 拼在内存里算账，绝不会真正发到网上！',
+            words, ledger: led, doneTo: -1, activeIdx: 0,
+            alu: { mode: 'add', op: led[0].op, w: led[0] },
+            channel: { mode: 'idle', txt: '发送端内存：W1(0xC0A8) 载入累加器 ACC' }
+          }
+        ];
+
+        // W2 ~ W12 逐字精确推进（共 11 步）
+        const notes = {
+          1: ['W1 + W2（源 IP 累加，无进位）', '将源 IP 低 16 位 <code>W2 (0x010A)</code> 加入累加器，最高位无进位，得 <code>0xC1B2</code>。', '💡 无进位时，16 位反码加法与普通二进制加法完全相同。'],
+          2: ['W3 触发第 1 次「回卷进位 +1」！', '加上目的 IP 高 16 位 <code>W3 (0xCA70)</code>：原始和 <code>0x18C22</code> 产生第 17 位进位 <b>1</b>！将进位 1 沿红弧绕回最低位加 1，得 <b><code>0x8C23</code></b>！', '⚠️ 408 核心规则：16 位反码求和一旦超过 0xFFFF，最高位进位 1 必须回卷加到最低位！'],
+          3: ['加上 W4（目的 IP 低 16 位）', '<code>0x8C23 + 0x0E89 = 0x9AAC</code>，无进位。', '💡 源/目的 IP 全部 4 个字已纳入累加和，确保端到端主机防误投。'],
+          4: ['加上 W5（0x00 + 协议号 17 = 0x0011）', '固定值 <code>0x0011</code> 参与累加，得 <code>0x9ABD</code>。', '💡 对比：TCP 伪首部协议号为 6 (0x0006)，UDP 为 17 (0x0011)。'],
+          5: ['加上 W6（伪首部中的 UDP 长度 0x000C）', 'UDP 长度 <code>12 (0x000C)</code> 第 1 次参与累加，得 <code>0x9AC9</code>。', '💡 伪首部 6 个字至此全部累加完毕！'],
+          6: ['W7（源端口 53000）触发第 2 次「回卷进位 +1」！', '<code>0x9AC9 + 0xCF08 = 0x169D1</code>，产生进位 <b>1</b> 回卷加回最低位，得 <b><code>0x69D2</code></b>！', '⚠️ 连续观察回卷进位：只要相加 ≥ 65536 (0x10000)，就减 0x10000 再 +1。'],
+          7: ['加上 W8（目的端口 53 = 0x0035）', '<code>0x69D2 + 0x0035 = 0x6A07</code>，无进位。', '💡 目的端口 53 对应熟知服务 DNS。'],
+          8: ['加上 W9（首部 UDP 长度 0x000C）与 W10(0x0000)', 'UDP 长度 <code>0x000C</code> 第 2 次参与累加得 <code>0x6A13</code>；紧接着 <code>W10=0x0000</code> 加 0 数值不变。', '⚠️ 易错提醒：UDP 长度在 W6 和 W9 必须各加一次，千万别漏加！'],
+          10: ['加上数据字 W11（"TE" = 0x5445）', 'ASCII 字符 <code>\'T\'(0x54)</code> 与 <code>\'E\'(0x45)</code> 拼成 <code>0x5445</code>，累加得 <code>0xBE58</code>。', '💡 网络字节序（大端序）：先出现的字节放高 8 位！'],
+          11: ['W12（"ST" = 0x5354）触发第 3 次「回卷进位 +1」！', '<code>0xBE58 + 0x5354 = 0x111AC</code>，进位 <b>1</b> 回卷加回最低位，得出全部 12 字最终反码和 <b><code>0x11AD</code></b>！', '🎯 发送端累加阶段全部完成，下一步按位取反即得校验和！']
+        };
+        [1,2,3,4,5,6,7,8,10,11].forEach((idx) => {
+          const item = led[idx];
+          const [t, d, p] = notes[idx];
+          steps.push({
+            phase: item.op.carry ? '阶段3 · 回卷进位' : '阶段2 · 反码累加',
+            pType: item.op.carry ? 'red' : '',
+            title: t, desc: d, pitfall: p,
+            words, ledger: led, doneTo: idx === 8 ? 9 : idx, activeIdx: idx,
+            alu: { mode: 'add', op: item.op, w: item },
+            channel: { mode: 'idle', txt: `发送端 ALU 累加中：当前累计和 = ${hex4(item.accAfter)}` }
+          });
+        });
+
+        // 取反填入
+        steps.push({
+          phase: '阶段4 · 取反填表', pType: 'green', title: `按位取反：~${hex4(finalSum)} = ${hex4(cksum)}，写入 W10！`,
+          desc: `将最终累加和 <code>${hex4(finalSum)}</code> 的 16 位二进制逐位取反（0→1、1→0），得到最终 UDP 校验和 <b><code>${hex4(cksum)}</code></b>，正式写入 UDP 首部 <code>W10</code> 字段！`,
+          pitfall: '⚠️ 记住：发送端最后一定要按位取反！否则接收端相加无法得到全 1 (0xFFFF)。',
+          words: wordsFilled, ledger: led, doneTo: 11, activeIdx: 9,
+          alu: { mode: 'not', src: finalSum, res: cksum },
+          channel: { mode: 'idle', txt: `校验和 ${hex4(cksum)} 已写入 UDP 首部 W10` }
+        });
+
+        // 剥离与网络传输
+        steps.push({
+          phase: '阶段5 · 剥离与传输', pType: 'amber', title: '剥离 12B 伪首部！真实发出 8B UDP 首部 + 4B 数据',
+          desc: '紫色 <b>12B 伪首部向上剥离消失</b>（绝不进入 IP 载荷）！链路上真实传输的是：<code>20B IP首部 + 8B UDP首部(含 0xEE52) + 4B "TEST"</code>，数据包经路由器飞抵接收主机。',
+          pitfall: '⚠️ 408 必考：如果问 IP 数据报总长度，应为 20 + 8 + 4 = 32B，绝不能加上 12B 伪首部！',
+          words: wordsFilled, ledger: led, doneTo: 11, activeIdx: -1, stripPseudo: true,
+          alu: { mode: 'info', msg: '已剥离 12B 伪首部，真实 UDP 数据报 (12B) 正在经由互联网飞往接收主机...' },
+          channel: { mode: 'fly', pkt: `UDP(12B) cksum=${hexRaw4(cksum)}` }
+        });
+
+        // 接收端重建并验算
+        const rxOp = add16(finalSum, cksum); // 0xFFFF
+        steps.push({
+          phase: '阶段6 · 接收端验算', pType: 'green', title: '接收端重建伪首部并连同校验和求和 = 0xFFFF (全1) → 交付 DNS！',
+          desc: `接收主机从 IP 首部提取源/目的 IP 与协议号 17，临时重建 12B 伪首部，将全部 12 个字（含收到的校验和 <code>${hex4(cksum)}</code>）反码求和：<code>${hex4(finalSum)} + ${hex4(cksum)} = 0xFFFF</code>，取反得 <code>0x0000</code> → <b>无差错，按目的端口 53 交付 DNS 进程</b>！`,
+          pitfall: '🎯 验算金标准：接收端连同校验和一起反码求和，结果为全 1 (0xFFFF) 则通过！',
+          words: wordsFilled, ledger: led, doneTo: 11, activeIdx: -1,
+          alu: { mode: 'add', op: rxOp, w: { id: 'W10', name: '收到的校验和', sub: hex4(cksum) }, rxOk: true },
+          channel: { mode: 'arrived', txt: '✔ 校验通过 (0xFFFF) → 交付目的端口 53 (DNS)！' }
+        });
+        return steps;
+      }
+
+      // ---------- 场景 2：奇数长度数据 ----------
+      if (sceneId === 's2') {
+        const cfg = { srcIp: '153.18.8.105', dstIp: '171.2.14.10', srcPort: 1087, dstPort: 13, bytes: [0x34, 0x30, 0x38, 0x2D, 0x55, 0x44, 0x50] }; // "408-UDP" 7B
+        const { words } = buildPacketWords(cfg);
+        const led = computeLedger(words);
+        const finalSum = led[led.length - 1].accAfter; // 0x70A5
+        const cksum = not16(finalSum); // 0x8F5A
+        const wordsFilled = words.map(w => w.id === 'W10' ? { ...w, val: cksum, sub: '已填入校验和' } : w);
+        const rxOp = add16(finalSum, cksum);
+
+        return [
+          {
+            phase: '阶段1 · 长度陷阱', pType: 'amber', title: '1. 408 经典真题：7 字节奇数数据，UDP 长度填 15（绝非 16 或 27！）',
+            desc: '数据 <code>"408-UDP"</code> 共 <b>7 字节（奇数）</b>。因此 <b>UDP 长度 = 8 + 7 = 15 (<code>0x000F</code>)</b>。<br>对比两大错解：<code>16</code>（误把末尾补的 0x00 算进长度）、<code>27</code>（误把 12B 伪首部算进长度）！',
+            pitfall: '⚠️ 铁律：UDP 长度字段永远 = 8 + 真实数据字节数，与伪首部和临时补零无关！',
+            words, ledger: led, doneTo: -1, activeIdx: 5,
+            alu: { mode: 'info', msg: '数据 7 字节为奇数 → W6 和 W9 的 UDP 长度均填 15 (0x000F)！' },
+            channel: { mode: 'idle', txt: '检测到奇数长度数据 (7B)，准备在末尾临时补 1 字节 0x00' }
+          },
+          {
+            phase: '阶段2 · 临时补 0x00', pType: 'amber', title: '2. 末字节 \'P\' (0x50) 落单 → 低 8 位临时补 0x00 凑成 0x5000',
+            desc: '最后 1 字节 <code>\'P\' (0x50)</code> 无法凑满 16 位，在内存末尾临时补 1 字节全 0（橙色虚线块），拼成 <code>W14 = 0x5000</code>。<br>注意：<code>0x50</code> 必须放<b>高 8 位</b>，补的 <code>0x00</code> 放<b>低 8 位</b>（绝不是 <code>0x0050</code>）！',
+            pitfall: '⚠️ 这个橙色 0x00 字节和伪首部一样：只参与算校验和，绝不发送，也不交付给应用层！',
+            words, ledger: led, doneTo: -1, activeIdx: 13,
+            alu: { mode: 'info', msg: '末字 W14 = 0x50 (高8位) | 0x00 (低8位临时填充) = 0x5000' },
+            channel: { mode: 'idle', txt: '内存临时拼装完成：共 14 个 16 位字 (28B)' }
+          },
+          {
+            phase: '阶段3 · 伪首部累加', pType: 'red', title: '3. 伪首部累加：W3 (0xAB02) 触发第 1 次回卷进位 → 0x4C7E',
+            desc: `<code>W1(0x9912) + W2(0x0869) = 0xA17B</code>；加上 <code>W3(0xAB02) = 0x14C7D</code>，触发回卷进位得 <b><code>0x4C7E</code></b>；继续累加 W4~W6 得伪首部总和 <code>${hex4(led[5].accAfter)}</code>。`,
+            pitfall: '💡 台账表已实时记录每一字的精确累计和，可随时对照核验。',
+            words, ledger: led, doneTo: 5, activeIdx: 2,
+            alu: { mode: 'add', op: led[2].op, w: led[2] },
+            channel: { mode: 'idle', txt: `伪首部 6 字累加完毕，当前 ACC = ${hex4(led[5].accAfter)}` }
+          },
+          {
+            phase: '阶段3 · 首部与数据', pType: 'red', title: '4. 累加首部与前 6B 数据：W13 ("UD"=0x5544) 触发回卷进位',
+            desc: `累加 UDP 首部 W7~W10 得 <code>${hex4(led[9].accAfter)}</code>，再累加数据字 W11("40")、W12("8-") 得 <code>${hex4(led[11].accAfter)}</code>；加上 <code>W13(0x5544)</code> 产生进位 1 回卷，得 <b><code>${hex4(led[12].accAfter)}</code></b>！`,
+            pitfall: '💡 下一步将把最关键的“含补零字节末字 W14”加入累加器！',
+            words, ledger: led, doneTo: 12, activeIdx: 12,
+            alu: { mode: 'add', op: led[12].op, w: led[12] },
+            channel: { mode: 'idle', txt: `前 13 字累加完毕，当前 ACC = ${hex4(led[12].accAfter)}` }
+          },
+          {
+            phase: '阶段3 · 末字补零累加', pType: 'amber', title: `5. 关键一步：加上含补零末字 W14 (0x5000) → 最终和 ${hex4(finalSum)}`,
+            desc: `将 <code>W14 = 0x5000</code>（高位 <code>0x50</code> + 临时补零 <code>0x00</code>）加入累加器：<code>${hex4(led[12].accAfter)} + 0x5000 = ${hex4(finalSum)}</code>。`,
+            pitfall: '⚠️ 若误把 W14 写成 0x0050，算出的校验和将完全错误！',
+            words, ledger: led, doneTo: 13, activeIdx: 13,
+            alu: { mode: 'add', op: led[13].op, w: led[13] },
+            channel: { mode: 'idle', txt: `14 字反码求和完成：ACC = ${hex4(finalSum)}` }
+          },
+          {
+            phase: '阶段4 · 取反填表', pType: 'green', title: `6. 按位取反：~${hex4(finalSum)} = ${hex4(cksum)}，填入 W10`,
+            desc: `对 <code>${hex4(finalSum)}</code> 按位取反得到最终校验和 <b><code>${hex4(cksum)}</code></b>，写入 UDP 首部 <code>W10</code>。`,
+            pitfall: '💡 发送前马上将同时剥离“紫色伪首部”与“橙色补零字节”！',
+            words: wordsFilled, ledger: led, doneTo: 13, activeIdx: 9,
+            alu: { mode: 'not', src: finalSum, res: cksum },
+            channel: { mode: 'idle', txt: `校验和 ${hex4(cksum)} 已写入 W10` }
+          },
+          {
+            phase: '阶段5 · 双重剥离', pType: 'amber', title: '7. 双重剥离！同时剥掉 12B 伪首部与 1B 临时 0x00，仅发 15B',
+            desc: '注意观察上方内存区：<b>紫色 12B 伪首部</b> 与 <b>橙色 1B 临时填 0</b> 同时淡出剥离！线路上真实传输的 UDP 报文只有 <b>15 字节</b>（8B 首部 + 7B 数据）！',
+            pitfall: '⚠️ 408 必考：接收端怎么知道要补 0x00？因为接收端读到 UDP 长度字段 = 15（奇数），就会自动在末尾临时补 1 字节 0x00！',
+            words: wordsFilled, ledger: led, doneTo: 13, activeIdx: -1, stripPseudo: true, stripPad: true,
+            alu: { mode: 'info', msg: '双重剥离完成！链路真实发送 15 字节 (8B首部 + 7B "408-UDP")...' },
+            channel: { mode: 'fly', pkt: `UDP(15B) cksum=${hexRaw4(cksum)}` }
+          },
+          {
+            phase: '阶段6 · 接收端验算', pType: 'green', title: '8. 接收端自动补 0x00 并验算 = 0xFFFF → 交付 7B "408-UDP"',
+            desc: `接收端读出长度 <code>15</code>（奇数），自动重建 12B 伪首部 + 末尾 1B <code>0x00</code>，连同 <code>${hex4(cksum)}</code> 求和得 <b><code>0xFFFF</code></b> → 校验通过！剥掉临时 <code>0x00</code> 后，准确交付 7 字节 <code>"408-UDP"</code>！`,
+            pitfall: '🎯 完美闭环：奇数长度数据靠“双方默契临时补 0x00”实现 16 位对齐，不浪费 1 字节带宽！',
+            words: wordsFilled, ledger: led, doneTo: 13, activeIdx: -1,
+            alu: { mode: 'add', op: rxOp, w: { id: 'W10', name: '收到的校验和', sub: hex4(cksum) }, rxOk: true },
+            channel: { mode: 'arrived', txt: '✔ 验算 0xFFFF 通过 → 剥去临时 0x00，交付 7B 数据！' }
+          }
+        ];
+      }
+
+      // ---------- 场景 3：差错检测实战 ----------
+      if (sceneId === 's3') {
+        const cfg = { srcIp: '192.168.1.10', dstIp: '202.112.14.137', srcPort: 53000, dstPort: 53, bytes: [0x54, 0x45, 0x53, 0x54] };
+        const { words } = buildPacketWords(cfg);
+        const led = computeLedger(words);
+        const cksum = not16(led[led.length - 1].accAfter); // 0xEE52
+        const wordsValid = words.map(w => w.id === 'W10' ? { ...w, val: cksum, sub: '校验和' } : w);
+
+        // 第一幕：W11 0x5445 -> 0x5447 (+2)
+        const wordsFlip = wordsValid.map(w => w.id === 'W11' ? { ...w, val: 0x5447, sub: '"TG" (1bit翻转!)', isErr: true } : w);
+        const sumFlipNoCk = computeLedger(words.map(w => w.id === 'W11' ? { ...w, val: 0x5447 } : w))[11].accAfter; // 0x11AF
+        const rxFlipOp = add16(sumFlipNoCk, cksum); // 0x11AF + 0xEE52 = 0x10001 -> carry -> 0x0002
+
+        // 第二幕：目的IP W4 0x0E89 (.137) -> 0x0E88 (.136) (-1)
+        const wordsMis = wordsValid.map(w => w.id === 'W4' ? { ...w, val: 0x0E88, sub: '14.136 (误投!)', isErr: true } : w);
+        const sumMisNoCk = computeLedger(words.map(w => w.id === 'W4' ? { ...w, val: 0x0E88 } : w))[11].accAfter; // 0x11AC
+        const rxMisOp = add16(sumMisNoCk, cksum); // 0x11AC + 0xEE52 = 0xFFFE
+
+        return [
+          {
+            phase: '第一幕 · 比特翻转', pType: 'red', title: '1. 第一幕：信道 ⚡ 干扰导致数据字 W11 从 0x5445 翻转为 0x5447！',
+            desc: '合法报文（校验和 <code>0xEE52</code>）飞过信道时遭遇电磁干扰，<code>W11</code> 从 <code>0x5445 ("TE")</code> 的倒数第 2 位 <code>0→1</code>，翻转为 <b><code>0x5447 ("TG")</code></b>（数值 +2）。',
+            pitfall: '⚡ 观察下方传输通道中段的红色闪电干扰特效，以及上方 W11 的红色抖动警报！',
+            words: wordsFlip, ledger: led, doneTo: 11, activeIdx: 10, stripPseudo: true,
+            alu: { mode: 'info', msg: '⚡ 信道干扰：W11 由 0x5445 变为 0x5447 (+2)，准备到达接收端验算...' },
+            channel: { mode: 'bolt', pkt: 'W11 比特翻转!', boltTxt: '⚡ 1bit翻转' }
+          },
+          {
+            phase: '第一幕 · 抓获错误', pType: 'red', title: `2. 接收端验算：${hex4(sumFlipNoCk)} + ${hex4(cksum)} = 0x10001 回卷得 ${hex4(rxFlipOp.result)} ≠ 0xFFFF！`,
+            desc: `接收端将损坏的数据连同校验和 <code>${hex4(cksum)}</code> 一起求和，回卷后得到 <b><code>${hex4(rxFlipOp.result)} ≠ 0xFFFF</code></b>！<br><b>教材规范处理：</b>接收端判定报文出错，直接<b>丢弃该数据报</b>（或交付上层并<b>必须附上差错报告</b>）。`,
+            pitfall: '⚠️ UDP 是不可靠协议：检出错误后绝不重传，也不给发送方回 NAK！',
+            words: wordsFlip, ledger: led, doneTo: 11, activeIdx: 10,
+            alu: { mode: 'add', op: rxFlipOp, w: { id: 'W10', name: '收到的校验和', sub: hex4(cksum) }, rxErr: true },
+            channel: { mode: 'error', txt: `❌ 校验失败 (${hex4(rxFlipOp.result)} ≠ 0xFFFF) → 丢弃报文！` }
+          },
+          {
+            phase: '第二幕 · 目的IP误投', pType: 'red', title: '3. 第二幕（伪首部立大功）：UDP 数据完好，但路由器误改目的 IP (.137→.136)！',
+            desc: '这次 UDP 首部和数据 <code>"TEST"</code> <b>100% 完好无损</b>！但路由器转发时把 IP 首部目的 IP 从 <code>202.112.14.137 (0x0E89)</code> 误改成了 <code>202.112.14.136 (0x0E88)</code>，误投给了邻机 <code>.136</code>！',
+            pitfall: '🤔 思考：如果没有伪首部，主机 .136 只算 UDP 首部+数据会全对，从而错误接收别人家的隐私数据！',
+            words: wordsMis, ledger: led, doneTo: 11, activeIdx: 3,
+            alu: { mode: 'info', msg: '主机 .136 重建伪首部时填入了自己的 IP (0x0E88)，比发送端原目的 IP (0x0E89) 少了 1！' },
+            channel: { mode: 'bolt', pkt: '误投给 .136!', boltTxt: '⚡ IP错改 .136' }
+          },
+          {
+            phase: '第二幕 · 伪首部抓错', pType: 'red', title: `4. 伪首部精准抓获：${hex4(sumMisNoCk)} + ${hex4(cksum)} = 0xFFFE ≠ 0xFFFF → 拒收！`,
+            desc: `主机 <code>.136</code> 用自己的 IP 重建伪首部后求和：<code>${hex4(sumMisNoCk)} + ${hex4(cksum)} = 0xFFFE ≠ 0xFFFF</code>！差错被<b>伪首部一举抓获</b>，立即丢弃！<br><b>原理总结：</b>伪首部虽略微“打破分层原则”借用了网络层 IP，却换来了端到端“主机+端口”双重防误投保障！`,
+            pitfall: '🔥 408 简答必背：为什么 UDP/TCP 校验和都要加伪首部？答：为了既检查传输层端口和数据，又检查网络层源/目的 IP 是否误投！',
+            words: wordsMis, ledger: led, doneTo: 11, activeIdx: 3,
+            alu: { mode: 'add', op: rxMisOp, w: { id: 'W10', name: '收到的校验和', sub: hex4(cksum) }, rxErr: true },
+            channel: { mode: 'error', txt: '🛡️ 伪首部立功！0xFFFE ≠ 0xFFFF → 拒收误投报文！' }
+          }
+        ];
+      }
+
+      // ---------- 场景 4：全0改全1陷阱 ----------
+      if (sceneId === 's4') {
+        const cfg = { srcIp: '10.0.0.1', dstIp: '10.0.0.2', srcPort: 10000, dstPort: 8080, bytes: [0xA5, 0x37] };
+        const { words } = buildPacketWords(cfg);
+        const led = computeLedger(words);
+        // 前10字之和 = 0x5AC8，+ W11(0xA537) = 0xFFFF
+        const wordsFFFF = words.map(w => w.id === 'W10' ? { ...w, val: 0xFFFF, sub: '全0改填 0xFFFF!' } : w);
+        const rxOp = add16(0xFFFF, 0xFFFF); // 0x1FFFE -> carry -> 0xFFFF!
+
+        return [
+          {
+            phase: '阶段1 · 构造特例', pType: 'purple', title: '1. 精心构造的真题级特例：前 10 字反码和 = 0x5AC8',
+            desc: '源 IP <code>10.0.0.1</code>、目的 IP <code>10.0.0.2</code>、源口 <code>10000 (0x2710)</code>、目口 <code>8080 (0x1F90)</code>、2B 数据 <code>0xA537</code>（UDP 长度 10 = <code>0x000A</code>）。前 10 字累加完毕，精确等于 <b><code>0x5AC8</code></b>。',
+            pitfall: '👀 紧盯下一步：加上 W11 (0xA537) 后会发生奇迹！',
+            words, ledger: led, doneTo: 9, activeIdx: 9,
+            alu: { mode: 'info', msg: `前 10 个 16 位字反码累加完毕：ACC = ${hex4(led[9].accAfter)}` },
+            channel: { mode: 'idle', txt: '前 10 字累加完成，准备加入数据字 W11 (0xA537)...' }
+          },
+          {
+            phase: '阶段2 · 凑成全1', pType: 'amber', title: '2. 加上 W11 (0xA537)：0x5AC8 + 0xA537 = 0xFFFF (16位全1！)',
+            desc: '将最后一个数据字 <code>W11 (0xA537)</code> 加入累加器，结果恰好等于 16 位全 1：<b><code>0xFFFF</code></b>！',
+            pitfall: '⚡ 下面按位取反将直接触发 408 著名的“全 0 改全 1”红灯警报！',
+            words, ledger: led, doneTo: 10, activeIdx: 10,
+            alu: { mode: 'add', op: led[10].op, w: led[10] },
+            channel: { mode: 'idle', txt: '全部 11 字累加和 = 0xFFFF，准备按位取反...' }
+          },
+          {
+            phase: '阶段3 · 全0改全1!', pType: 'red', title: '3. 🔥 触发红灯警报：~0xFFFF = 0x0000 → 强制改写为 0xFFFF！',
+            desc: '对 <code>0xFFFF</code> 按位取反恰好得到 <b><code>0x0000</code></b>！<br>但 UDP 协议规定：校验和字段为 <code>0x0000</code> 表示<b>“未开启校验和”</b>！为避免语义冲突，协议强制将其改填为反码中的 <code>-0</code> —— 即 <b><code>0xFFFF</code></b>！',
+            pitfall: '🔥 408 必背：算出的校验和为全 0 (0x0000) 时，必须全部置为全 1 (0xFFFF) 填入首部！',
+            words: wordsFFFF, ledger: led, doneTo: 10, activeIdx: 9,
+            alu: { mode: 'not', src: 0xFFFF, res: 0x0000, zeroToFFFF: true },
+            channel: { mode: 'fly', pkt: 'UDP cksum=FFFF (改填!)' }
+          },
+          {
+            phase: '阶段4 · 接收端神奇验算', pType: 'green', title: '4. 接收端神奇验算：0xFFFF + 0xFFFF = 0x1FFFE 回卷 +1 = 0xFFFF ✔！',
+            desc: '为什么改成 <code>0xFFFF</code> 不会破坏接收端校验公式？看 ALU 现场演出：<br>前 10 字加数据之和 <code>0xFFFF</code> + 收到的校验和 <code>0xFFFF</code> = <code>0x1FFFE</code> → <b>触发回卷进位 +1</b> → <code>0xFFFE + 1 = 0xFFFF</code>！完美通过！',
+            pitfall: '🎯 彻底悟透：在二进制反码运算中，+0 (0x0000) 和 -0 (0xFFFF) 完全等价，回卷进位让公式严丝合缝！',
+            words: wordsFFFF, ledger: led, doneTo: 10, activeIdx: -1,
+            alu: { mode: 'add', op: rxOp, w: { id: 'W10', name: '改填的校验和', sub: '0xFFFF' }, rxOk: true },
+            channel: { mode: 'arrived', txt: '✔ 0xFFFF + 0xFFFF 回卷仍得 0xFFFF → 完美通过！' }
+          }
+        ];
+      }
+
+      // ---------- 场景 5：检错盲区与跳过校验 ----------
+      const cfg = { srcIp: '192.168.1.10', dstIp: '202.112.14.137', srcPort: 53000, dstPort: 53, bytes: [0x54, 0x45, 0x53, 0x54] };
+      const { words } = buildPacketWords(cfg);
+      const led = computeLedger(words);
+      const cksum = not16(led[led.length - 1].accAfter); // 0xEE52
+      const wordsValid = words.map(w => w.id === 'W10' ? { ...w, val: cksum, sub: '校验和' } : w);
+
+      const wordsComp = wordsValid.map(w =>
+        w.id === 'W11' ? { ...w, val: 0x5444, sub: '"TD" (-1 错!)', isErr: true } :
+        w.id === 'W12' ? { ...w, val: 0x5355, sub: '"SU" (+1 错!)', isErr: true } : w
+      );
+      const wordsSwap = wordsValid.map(w =>
+        w.id === 'W11' ? { ...w, val: 0x5354, sub: '"ST" (顺序颠倒!)', isErr: true } :
+        w.id === 'W12' ? { ...w, val: 0x5445, sub: '"TE" (顺序颠倒!)', isErr: true } : w
+      );
+      const wordsSkip = words.map(w => w.id === 'W10' ? { ...w, val: 0x0000, sub: '0x0000 禁用校验' } : w);
+      const rxBlindOp = add16(0x11AD, cksum);
+
+      return [
+        {
+          phase: '盲区 A · 互补双错', pType: 'red', title: '1. 盲区 A（同位互补双比特错）：-1 与 +1 恰好抵消，彻底漏检！',
+          desc: '教材强调 UDP 校验和“检错能力并不强”。看现场：<code>W11</code> 从 <code>0x5445</code> 错成 <code>0x5444 (-1)</code>，同时 <code>W12</code> 从 <code>0x5354</code> 错成 <code>0x5355 (+1)</code>。<br>接收端反码求和时 <code>-1</code> 和 <code>+1</code> <b>完美抵消</b>，总和依然是 <code>0x11AD + 0xEE52 = 0xFFFF</code> → <b>严重漏检！</b>',
+          pitfall: '⚠️ 对比：这就是为什么链路层采用检错能力极强的 CRC 循环冗余校验，而传输层 UDP 为了极速处理才用简单的反码求和！',
+          words: wordsComp, ledger: led, doneTo: 11, activeIdx: 11,
+          alu: { mode: 'add', op: rxBlindOp, w: { id: 'W10', name: '校验和 (漏检!)', sub: '-1与+1抵消' }, rxOk: true },
+          channel: { mode: 'bolt', pkt: '互补双错漏检!', boltTxt: '⚡ -1/+1抵消' }
+        },
+        {
+          phase: '盲区 B · 顺序颠倒', pType: 'amber', title: '2. 盲区 B（16 位字次序颠倒）："TEST" 变 "STTE"，加法交换律漏检！',
+          desc: '如果 <code>W11 (0x5445)</code> 与 <code>W12 (0x5354)</code> 两个 16 位字前后颠倒，因为加法满足<b>交换律 (A + B = B + A)</b>，反码累加和丝毫不变，校验和依然算出 <code>0xFFFF</code> → <b>漏检！</b>',
+          pitfall: '💡 同理，单从反码求和本身看，插入或删除全 0 字 (0x0000) 也不改变和值（靠 UDP 长度字段才间接发现）。',
+          words: wordsSwap, ledger: led, doneTo: 11, activeIdx: 10,
+          alu: { mode: 'info', msg: '0x5445 + 0x5354 == 0x5354 + 0x5445 ⇒ 加法交换律导致字序颠倒无法检出！' },
+          channel: { mode: 'arrived', txt: '⚠️ 数据已错为 "STTE"，但校验和仍为 0xFFFF (漏检)！' }
+        },
+        {
+          phase: '跳过校验 0x0000', pType: '', title: '3. 选做校验和（0x0000 禁用模式）与 IPv4 vs IPv6 拔高对比',
+          desc: '在 <b>IPv4</b> 中，UDP 校验和是<b>可选的</b>：发送方若追求极限速度不想算，直接把 <code>W10</code> 填为 <b><code>0x0000</code></b>；接收方看到 <code>0x0000</code> 就直接跳过验算放行。<br><b>408 拔高考点：</b>在 <b>IPv6</b> 中（因 IPv6 取消了 IP 首部检验和），UDP 校验和变为<b>强制必选</b>！',
+          pitfall: '🔥 必背对比：IPv4 下 UDP 校验和可选（填 0x0000 跳过）；IPv6 下 UDP 校验和强制必选！',
+          words: wordsSkip, ledger: led, doneTo: -1, activeIdx: 9, stripPseudo: true,
+          alu: { mode: 'info', msg: 'W10 = 0x0000 ⇒ 接收端直接跳过反码求和，零开销放行交付！' },
+          channel: { mode: 'arrived', txt: '✔ 检测到 cksum=0x0000 → 跳过校验直接交付！' }
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 3. 视图渲染：报文切片、传输通道 SVG、ALU 显微镜与台账表
+    // =========================================================================
+    const SPEEDS = [{ l: '0.7x', ms: 3400 }, { l: '1.0x', ms: 2400 }, { l: '1.5x', ms: 1550 }, { l: '2.0x', ms: 1050 }];
+    const state = { sceneIdx: 0, stepIdx: 0, steps: [], playing: false, timer: null, speedIdx: 1, rafId: null };
+
+    function stopPlay() {
+      state.playing = false;
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+    function clearFly() {
+      if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+    }
+
+    function renderMemGroups(st) {
+      const byZone = { pseudo: [], hdr: [], data: [] };
+      st.words.forEach((w, i) => byZone[w.zone].push({ ...w, idx: i }));
+
+      const mkCards = (list) => list.map(w => {
+        const cls = [
+          'w-card', 'mono',
+          w.isPad ? 'pad-word' : '',
+          w.isPad && st.stripPad ? 'stripped' : '',
+          w.isErr ? 'err' : '',
+          st.activeIdx === w.idx ? 'active' : (st.doneTo >= w.idx ? 'done' : '')
+        ].filter(Boolean).join(' ');
+        return `<div class="${cls}">
+          <div class="w-top"><span>${w.id}</span><span>${w.name}</span></div>
+          <div class="w-hex">${hex4(w.val)}</div>
+          <div class="w-sub">${w.sub}</div>
+        </div>`;
+      }).join('');
+
+      $('memGroups').innerHTML = `
+        <div class="mem-zone pseudo ${st.stripPseudo ? 'stripped' : ''}">
+          <div class="zone-head" style="color:var(--purple);">
+            <span>🟣 12 字节伪首部（6 × 16位字）</span>
+            <span class="z-badge purple">${st.stripPseudo ? '已剥离（不传输）' : '仅临时拼接·不传送'}</span>
+          </div>
+          <div class="word-grid">${mkCards(byZone.pseudo)}</div>
+        </div>
+        <div class="mem-zone hdr">
+          <div class="zone-head" style="color:var(--blue);">
+            <span>🔵 8 字节 UDP 首部（4 × 16位字）</span>
+            <span class="z-badge blue">真实传输</span>
+          </div>
+          <div class="word-grid">${mkCards(byZone.hdr)}</div>
+        </div>
+        <div class="mem-zone data">
+          <div class="zone-head" style="color:var(--green);">
+            <span>🟢 数据部分（按 16 位切分）</span>
+            <span class="z-badge green">真实传输${byZone.data.some(x=>x.isPad) ? ' · 橙色0x00不发送' : ''}</span>
+          </div>
+          <div class="word-grid">${mkCards(byZone.data)}</div>
+        </div>`;
+    }
+
+    function renderChannel(ch) {
+      clearFly();
+      const svg = $('channelSvg');
+      let html = `
+        <rect x="14" y="18" width="122" height="58" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+        <text x="75" y="44" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e40af">💻 发送主机</text>
+        <text x="75" y="62" text-anchor="middle" font-size="10" fill="#64748b">UDP + IP</text>
+
+        <rect x="304" y="22" width="112" height="50" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <text x="360" y="51" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">🔀 互联网信道</text>
+
+        <rect x="584" y="18" width="122" height="58" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+        <text x="645" y="44" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065f46">🖥️ 接收主机</text>
+        <text x="645" y="62" text-anchor="middle" font-size="10" fill="#64748b">重建伪首部验算</text>
+
+        <line x1="138" y1="47" x2="302" y2="47" stroke="#94a3b8" stroke-width="2.5"/>
+        <line x1="418" y1="47" x2="582" y2="47" stroke="#94a3b8" stroke-width="2.5"/>`;
+
+      if (ch.mode === 'idle' || ch.mode === 'arrived' || ch.mode === 'error') {
+        const bg = ch.mode === 'arrived' ? '#ecfdf5' : ch.mode === 'error' ? '#fef2f2' : '#f1f5f9';
+        const bd = ch.mode === 'arrived' ? '#059669' : ch.mode === 'error' ? '#dc2626' : '#cbd5e1';
+        const fg = ch.mode === 'arrived' ? '#065f46' : ch.mode === 'error' ? '#b91c1c' : '#334155';
+        html += `<rect x="165" y="72" width="390" height="22" rx="11" fill="${bg}" stroke="${bd}" stroke-width="1.2"/>
+                 <text x="360" y="86.5" text-anchor="middle" font-size="11" font-weight="800" fill="${fg}">${ch.txt}</text>`;
+        svg.innerHTML = html;
+      } else {
+        // fly 或 bolt 动画
+        if (ch.mode === 'bolt') {
+          html += `<rect x="308" y="4" width="104" height="20" rx="10" fill="#dc2626"/>
+                   <text x="360" y="17.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">${ch.boltTxt}</text>`;
+        }
+        html += `<g id="flyPkt"><rect x="-74" y="-12" width="148" height="24" rx="12" fill="${ch.mode==='bolt'?'#dc2626':'#2563eb'}" stroke="#fff" stroke-width="1.8"/>
+                 <text text-anchor="middle" y="4" font-size="10.5" font-weight="800" fill="#fff" class="mono">${ch.pkt}</text></g>`;
+        svg.innerHTML = html;
+        const pktEl = $('flyPkt');
+        const t0 = performance.now();
+        function anim(now) {
+          const t = Math.min(1, (now - t0) / 1100);
+          const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+          const x = 148 + (572 - 148) * ease;
+          if (pktEl) pktEl.setAttribute('transform', `translate(${x.toFixed(1)}, 47)`);
+          if (t < 1) state.rafId = requestAnimationFrame(anim);
+          else state.rafId = null;
+        }
+        state.rafId = requestAnimationFrame(anim);
+      }
+    }
+
+    function renderAlu(alu) {
+      const box = $('aluPanel');
+      const mkGrps = (n) => bin16Groups(n).map(g => `<span class="grp">${g}</span>`).join('');
+
+      if (alu.mode === 'info') {
+        $('aluModeTag').textContent = '状态提示';
+        box.innerHTML = `<div class="alu-inner" style="padding:10px 4px;font-size:13px;color:#e2e8f0;">💡 ${alu.msg}</div>`;
+        return;
+      }
+
+      if (alu.mode === 'not') {
+        $('aluModeTag').textContent = '按位取反 (~)';
+        let html = `<div class="alu-inner">
+          <div class="alu-row"><div class="alu-lbl">最终反码累加和</div><div></div><div class="alu-bits">${mkGrps(alu.src)}</div><div class="alu-hex">${hex4(alu.src)}</div></div>
+          <div class="alu-row"><div class="alu-lbl" style="color:#fbbf24;">逐位取反 (0↔1)</div><div></div><div style="text-align:center;color:#fbbf24;font-weight:800;">↓ ↓ ↓ ↓ &nbsp;&nbsp; ↓ ↓ ↓ ↓ &nbsp;&nbsp; ↓ ↓ ↓ ↓ &nbsp;&nbsp; ↓ ↓ ↓ ↓</div><div></div></div>
+          <div class="alu-divider"></div>
+          <div class="alu-row alu-res-row"><div class="alu-lbl" style="color:#34d399;">得出 UDP 校验和</div><div></div><div class="alu-bits">${mkGrps(alu.res)}</div><div class="alu-hex">${hex4(alu.res)}</div></div>`;
+        if (alu.zeroToFFFF) {
+          html += `<div class="alu-special-banner">🚨 语义冲突警报：取反得 0x0000 与“跳过校验和”冲突 → 强制改填 <span style="color:#34d399;font-size:14px;">0xFFFF</span>（反码中的 -0）！</div>`;
+        }
+        html += `</div>`;
+        box.innerHTML = html;
+        return;
+      }
+
+      // 16 位二进制反码加法模式
+      const op = alu.op;
+      $('aluModeTag').textContent = op.carry ? '⚡ 回卷进位 +1' : (alu.rxOk ? '✔ 验算通过' : alu.rxErr ? '❌ 检出差错' : '反码求和');
+      let html = `<div class="alu-inner">
+        <div class="alu-row"><div class="alu-lbl">当前累加和 (ACC)</div><div></div><div class="alu-bits">${mkGrps(op.acc)}</div><div class="alu-hex">${hex4(op.acc)}</div></div>
+        <div class="alu-row"><div class="alu-lbl">+ ${alu.w.id} (${alu.w.name})</div><div></div><div class="alu-bits">${mkGrps(op.word)}</div><div class="alu-hex">${hex4(op.word)}</div></div>
+        <div class="alu-divider"></div>
+        <div class="alu-row ${!op.carry && alu.rxOk ? 'alu-res-row' : (!op.carry && alu.rxErr ? 'alu-err-row' : '')}">
+          <div class="alu-lbl">${op.carry ? '原始相加结果 (溢出!)' : (alu.rxOk ? '✔ 接收端总和' : alu.rxErr ? '❌ 接收端总和' : '相加后新累加和')}</div>
+          <div class="alu-carry-slot">${op.carry ? '<span class="carry-dot">1</span>' : ''}</div>
+          <div class="alu-bits">${mkGrps(op.low16)}</div>
+          <div class="alu-hex">${op.carry ? '0x1' + hexRaw4(op.low16) : hex4(op.low16)}</div>
+        </div>`;
+
+      if (op.carry) {
+        html += `
+          <svg viewBox="0 0 560 36" style="width:100%;height:36px;display:block;">
+            <defs><marker id="arr-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#f87171"/></marker></defs>
+            <path d="M 185 4 C 185 32, 465 32, 465 10" fill="none" stroke="#f87171" stroke-width="2.4" stroke-dasharray="5,3" marker-end="url(#arr-c)"/>
+            <rect x="242" y="12" width="166" height="20" rx="10" fill="#dc2626"/>
+            <text x="325" y="25.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">回卷进位 +1 (循环进位)</text>
+          </svg>
+          <div class="alu-row ${alu.rxErr ? 'alu-err-row' : 'alu-res-row'}">
+            <div class="alu-lbl" style="color:${alu.rxErr ? '#f87171' : '#34d399'};">回卷后新累加和</div>
+            <div></div>
+            <div class="alu-bits">${mkGrps(op.result)}</div>
+            <div class="alu-hex">${hex4(op.result)}</div>
+          </div>`;
+      }
+      html += `</div>`;
+      box.innerHTML = html;
+    }
+
+    function renderLedger(st) {
+      $('ledgerBadge').textContent = `共 ${st.ledger.length} 个 16 位字`;
+      const zMap = { pseudo: '伪首部', hdr: 'UDP首部', data: '数据' };
+      $('ledgerBody').innerHTML = st.ledger.map((r, i) => {
+        const cls = st.activeIdx === i ? 'row-cur' : (st.words[i] && st.words[i].isErr ? 'row-err' : (st.doneTo >= i ? 'row-done' : ''));
+        const showAcc = st.doneTo >= i || st.activeIdx === i;
+        return `<tr class="${cls}">
+          <td><b>${r.id}</b></td>
+          <td>${zMap[r.zone]}</td>
+          <td>${r.name}</td>
+          <td>${hex4(st.words[i] ? st.words[i].val : r.val)}</td>
+          <td>${showAcc ? hex4(r.accAfter) + (r.op.carry ? '<span class="carry-mini">⚡+1</span>' : '') : '—'}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderStep() {
+      const st = state.steps[state.stepIdx];
+      if (!st) return;
+      const total = state.steps.length;
+
+      $('stepCard').className = `card step-card ${st.pType || ''}`;
+      $('stepNum').textContent = `步骤 ${state.stepIdx + 1} / ${total}`;
+      $('phaseTag').textContent = st.phase;
+      $('phaseTag').className = `phase-tag ${st.pType || ''}`;
+      $('stepTitle').textContent = st.title;
+      $('stepDesc').innerHTML = st.desc;
+      $('stepPitfall').textContent = st.pitfall;
+      $('stepPitfall').className = `pitfall-box ${st.pType === 'red' ? 'red' : ''}`;
+
+      renderMemGroups(st);
+      renderChannel(st.channel);
+      renderAlu(st.alu);
+      renderLedger(st);
+
+      $('dockStep').textContent = `${state.stepIdx + 1} / ${total}`;
+      $('dockSlider').max = Math.max(0, total - 1);
+      $('dockSlider').value = state.stepIdx;
+      $('btnPrev').disabled = state.stepIdx === 0;
+      $('btnNext').disabled = state.stepIdx === total - 1;
+    }
+
+    function renderTabs() {
+      $('sceneTabs').innerHTML = SCENES.map((s, i) => `
+        <button class="scene-tab ${i === state.sceneIdx ? 'active' : ''}" data-i="${i}">
+          <span class="s-pill ${s.type}">${s.type === 'norm' ? '普通真题' : '高频特例'}</span>
+          <span>${s.label}</span>
+        </button>`).join('');
+      $('sceneTabs').querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          stopPlay();
+          state.sceneIdx = Number(b.dataset.i);
+          state.steps = buildScene(SCENES[state.sceneIdx].id);
+          state.stepIdx = 0;
+          renderTabs();
+          renderStep();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. 自由计算演练沙盘（实时核对任意 408 真题）
+    // =========================================================================
+    function runSandbox() {
+      const srcIp = $('sbSrcIp').value.trim();
+      const dstIp = $('sbDstIp').value.trim();
+      const srcPort = Number($('sbSrcPort').value);
+      const dstPort = Number($('sbDstPort').value);
+      const mode = $('sbDataMode').value;
+      const rawData = $('sbData').value;
+      const errEl = $('sbErr');
+
+      if (!ipToWords(srcIp) || !ipToWords(dstIp) || isNaN(srcPort) || srcPort < 0 || srcPort > 65535 || isNaN(dstPort) || dstPort < 0 || dstPort > 65535) {
+        errEl.textContent = '⚠️ 请输入合法的 IPv4 地址与 0~65535 端口号！';
+        errEl.style.display = 'block';
+        return;
+      }
+      let bytes = [];
+      if (mode === 'ascii') {
+        for (let i = 0; i < rawData.length; i++) bytes.push(rawData.charCodeAt(i) & 0xFF);
+      } else {
+        const toks = rawData.trim().split(/[\s,]+/).filter(Boolean);
+        if (toks.some(t => !/^[0-9a-fA-F]{1,2}$/.test(t))) {
+          errEl.textContent = '⚠️ Hex 模式请输入空格分隔的 1~2 位十六进制字节（如 54 45 53 54）！';
+          errEl.style.display = 'block';
+          return;
+        }
+        bytes = toks.map(t => parseInt(t, 16));
+      }
+      errEl.style.display = 'none';
+
+      const { words, udpLen } = buildPacketWords({ srcIp, dstIp, srcPort, dstPort, bytes });
+      const led = computeLedger(words);
+      const sum16 = led[led.length - 1].accAfter;
+      let cksum = not16(sum16);
+      const wasZero = cksum === 0;
+      if (wasZero) cksum = 0xFFFF;
+      const isOdd = bytes.length % 2 === 1;
+
+      $('sbSummary').innerHTML = `
+        <div class="sb-stat"><small>UDP 长度字段</small><strong>${udpLen} B (${hex4(udpLen)})</strong></div>
+        <div class="sb-stat"><small>数据奇偶补零</small><strong>${isOdd ? '奇数 → 末尾补 0x00' : '偶数 (无需补0)'}</strong></div>
+        <div class="sb-stat"><small>最终反码累加和</small><strong>${hex4(sum16)}</strong></div>
+        <div class="sb-stat" style="background:var(--green-bg);border-color:var(--green-bd);"><small style="color:var(--green);">最终 UDP 校验和</small><strong style="color:var(--green);">${hex4(cksum)}${wasZero ? ' (0改FFFF)' : ''}</strong></div>`;
+
+      const zMap = { pseudo: '伪首部', hdr: 'UDP首部', data: '数据' };
+      $('sbLogBody').innerHTML = led.map(r => `
+        <tr>
+          <td><b>${r.id}</b></td>
+          <td>${zMap[r.zone]}</td>
+          <td>${r.name} (${r.sub})</td>
+          <td>${hex4(r.val)}</td>
+          <td>${hex4(r.op.acc)} + ${hex4(r.op.word)} = ${r.op.carry ? '0x1'+hexRaw4(r.op.low16)+'<span class="carry-mini">⚡回卷+1</span>' : hex4(r.op.low16)}</td>
+          <td><b>${hex4(r.accAfter)}</b></td>
+        </tr>`).join('');
+    }
+
+    // =========================================================================
+    // 5. 悬浮栏拖拽、播放控制、弹窗与快捷键
+    // =========================================================================
+    $('btnReplay').addEventListener('click', () => renderStep());
+    $('btnReset').addEventListener('click', () => { stopPlay(); state.stepIdx = 0; renderStep(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); if (state.stepIdx > 0) { state.stepIdx--; renderStep(); } });
+    $('btnNext').addEventListener('click', () => { stopPlay(); if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; renderStep(); } });
+
+    $('btnPlay').addEventListener('click', () => {
+      if (state.playing) {
+        stopPlay();
+      } else {
+        if (state.stepIdx >= state.steps.length - 1) state.stepIdx = 0;
+        state.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderStep();
+        state.timer = setInterval(() => {
+          if (state.stepIdx < state.steps.length - 1) { state.stepIdx++; renderStep(); }
+          else stopPlay();
+        }, SPEEDS[state.speedIdx].ms);
+      }
+    });
+
+    $('btnSpeed').addEventListener('click', () => {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[state.speedIdx].l;
+      if (state.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+    $('dockSlider').addEventListener('input', (e) => { stopPlay(); state.stepIdx = Number(e.target.value); renderStep(); });
+
+    $('btnCollapse').addEventListener('click', () => $('floatingDock').classList.add('collapsed'));
+    $('btnExpandDock').addEventListener('click', () => $('floatingDock').classList.remove('collapsed'));
+    $('btnCenter').addEventListener('click', () => {
+      const d = $('floatingDock');
+      d.style.left = '50%'; d.style.top = 'auto'; d.style.bottom = '18px'; d.style.transform = 'translateX(-50%)';
+    });
+
+    (function initDrag() {
+      const dock = $('floatingDock'), handle = $('dragHandle');
+      let dragging = false, ox = 0, oy = 0;
+      handle.addEventListener('pointerdown', (e) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true; ox = e.clientX - r.left; oy = e.clientY - r.top;
+        dock.style.transform = 'none'; dock.style.bottom = 'auto';
+        dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px';
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        dock.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, e.clientX - ox)) + 'px';
+        dock.style.top  = Math.max(8, Math.min(window.innerHeight - r.height - 8, e.clientY - oy)) + 'px';
+      });
+      handle.addEventListener('pointerup', () => dragging = false);
+      handle.addEventListener('pointercancel', () => dragging = false);
+    })();
+
+    // 弹窗事件
+    $('btnOpenCheat').addEventListener('click', () => $('cheatModal').classList.add('open'));
+    $('btnOpenSandbox').addEventListener('click', () => { $('sandboxModal').classList.add('open'); runSandbox(); });
+    $('btnSbRun').addEventListener('click', runSandbox);
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.remove('open')));
+    document.querySelectorAll('.modal-backdrop').forEach(mb => mb.addEventListener('click', (e) => { if (e.target === mb) mb.classList.remove('open'); }));
+
+    // 全局快捷键
+    window.addEventListener('keydown', (e) => {
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || document.querySelector('.modal-backdrop.open')) return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    // 启动初始化
+    window.onload = () => {
+      state.steps = buildScene(SCENES[0].id);
+      renderTabs();
+      renderStep();
+    };
+  </script>
+</body>
+</html>
