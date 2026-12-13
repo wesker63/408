@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPv4 子网划分与掩码对比 · 408 真题级交互动画</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+
+      --net: #2563eb;
+      --net-bg: #eff6ff;
+      --net-bd: #bfdbfe;
+
+      --sub: #d97706;
+      --sub-bg: #fffbeb;
+      --sub-bd: #fde68a;
+
+      --host: #059669;
+      --host-bg: #ecfdf5;
+      --host-bd: #a7f3d0;
+
+      --warn: #dc2626;
+      --warn-bg: #fef2f2;
+      --warn-bd: #fecaca;
+
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --purple-bd: #ddd6fe;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 115px;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* ==================== 顶部导航栏 ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 10px 18px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 900;
+      font-size: 14px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p  { font-size: 11.5px; color: var(--text-muted); }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .top-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s;
+    }
+    .top-btn:hover { border-color: var(--net); color: var(--net); background: var(--net-bg); }
+    .top-btn.primary { border-color: var(--net-bd); background: var(--net-bg); color: var(--net); }
+    .top-btn.primary:hover { background: var(--net); color: #fff; }
+
+    /* 6 大场景切换 Tab */
+    .scene-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 11px;
+    }
+    .scene-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s;
+    }
+    .scene-tab:hover { background: rgba(255, 255, 255, 0.65); color: var(--text-main); }
+    .scene-tab.active {
+      background: #ffffff;
+      color: var(--net);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .tab-tag {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-weight: 800;
+    }
+    .tab-tag.core { background: var(--net-bg); color: var(--net); }
+    .tab-tag.spec { background: var(--warn-bg); color: var(--warn); }
+
+    /* ==================== 主体双栏布局 (62% / 38%) ==================== */
+    main {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 16px 18px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 62fr) minmax(340px, 38fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .col-left, .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-kicker {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* A. 题目背景横幅 */
+    .problem-banner {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      border: none;
+      padding: 13px 16px;
+    }
+    .pb-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .pb-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.25);
+      color: #93c5fd;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+    }
+    .pb-text {
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.55;
+    }
+    .pb-text b { color: #fcd34d; }
+
+    /* B. 32位二进制舞台 */
+    .btn-replay {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-replay:hover { border-color: var(--net); color: var(--net); background: var(--net-bg); }
+
+    .bit-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .lg-item { display: inline-flex; align-items: center; gap: 4px; }
+    .lg-sq { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid transparent; display: inline-block; }
+
+    .bit-stage-scroll {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .bit-stage-inner {
+      min-width: 670px;
+      position: relative;
+    }
+
+    /* 32位网格行 */
+    .bit-ruler-row, .bit-grid-row {
+      display: grid;
+      grid-template-columns: 112px repeat(4, 1fr) 92px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .bit-row-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-sub);
+      text-align: right;
+      padding-right: 4px;
+      white-space: nowrap;
+    }
+    .bit-row-dec {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      text-align: left;
+      padding-left: 4px;
+      white-space: nowrap;
+    }
+    .octet-group {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 2px;
+      padding: 2px;
+      border-radius: 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      position: relative;
+    }
+    .octet-group.focus-oct {
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+    .ruler-oct {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 2px;
+      padding: 0 3px;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .ruler-oct.weights { color: var(--sub); font-weight: 800; }
+
+    .b-cell {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 800;
+      border: 1px solid transparent;
+      transition: transform 0.18s, background 0.2s, box-shadow 0.2s, opacity 0.2s;
+      position: relative;
+    }
+    .b-net  { background: var(--net-bg);  color: var(--net);  border-color: var(--net-bd); }
+    .b-sub  { background: var(--sub-bg);  color: var(--sub);  border-color: var(--sub-bd); }
+    .b-host { background: var(--host-bg); color: var(--host); border-color: var(--host-bd); }
+    .b-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-bd); }
+    .b-m1   { background: #1e293b; color: #f8fafc; border-color: #0f172a; }
+    .b-m0   { background: #f1f5f9; color: #94a3b8; border-color: #cbd5e1; }
+    .b-dim  { opacity: 0.35; }
+
+    @keyframes borrowPulse {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.5); transform: scale(1); }
+      50% { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.35); transform: scale(1.08); }
+    }
+    .b-borrow { animation: borrowPulse 1.1s infinite ease-in-out; z-index: 2; }
+
+    @keyframes diffPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.75); }
+      50% { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.25); }
+    }
+    .b-diff { background: var(--warn) !important; color: #fff !important; border-color: #991b1b !important; animation: diffPulse 1s infinite; z-index: 3; }
+
+    .b-scan-active {
+      transform: scale(1.16);
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.65);
+      z-index: 4;
+    }
+    .b-bound-right {
+      border-right: 2.5px dashed #dc2626 !important;
+    }
+
+    /* 加权求和计算条 */
+    .weight-calc-bar {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--sub-bg);
+      border: 1px solid var(--sub-bd);
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* AND 运算组框 */
+    .and-group {
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 10px 6px;
+      margin-bottom: 10px;
+      background: #ffffff;
+    }
+    .and-group:last-child { margin-bottom: 0; }
+    .and-group.ok { border-color: var(--host-bd); background: #fafffc; }
+    .and-group.fail { border-color: var(--warn-bd); background: #fffafa; }
+    .and-group-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .res-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .res-pill.ok { background: var(--host-bg); color: var(--host); border: 1px solid var(--host-bd); }
+    .res-pill.fail { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-bd); }
+    .res-pill.info { background: var(--net-bg); color: var(--net); border: 1px solid var(--net-bd); }
+
+    /* C. 地址空间动态切割条 */
+    .space-bar-wrap {
+      display: flex;
+      width: 100%;
+      min-height: 76px;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1.5px solid var(--border-strong);
+      background: #f8fafc;
+    }
+    .space-seg {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 6px 4px;
+      border-right: 1.5px solid #ffffff;
+      position: relative;
+      transition: all 0.35s ease;
+      text-align: center;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .space-seg:last-child { border-right: none; }
+    .space-seg::before, .space-seg::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 3px;
+      background: rgba(220, 38, 38, 0.55);
+    }
+    .space-seg::before { left: 0; }
+    .space-seg::after  { right: 0; }
+    .space-seg.no-res::before, .space-seg.no-res::after { display: none; }
+
+    .seg-title { font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .seg-range { font-size: 10px; font-weight: 700; opacity: 0.9; margin-top: 2px; white-space: nowrap; }
+    .seg-usable { font-size: 9.5px; opacity: 0.8; margin-top: 1px; white-space: nowrap; }
+    .space-seg.hl { box-shadow: inset 0 0 0 2.5px #0f172a; }
+
+    /* VLSM 二叉树 & 非对称拓扑 SVG 容器 */
+    .extra-svg-wrap {
+      margin-top: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px;
+    }
+
+    /* ==================== 右侧深度解析与监控面板 ==================== */
+    .step-card { border-left: 4px solid var(--net); }
+    .step-card.warn { border-left-color: var(--sub); }
+    .step-card.danger { border-left-color: var(--warn); }
+    .step-card.host { border-left-color: var(--host); }
+
+    .phase-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--net-bg);
+      color: var(--net);
+      border: 1px solid var(--net-bd);
+    }
+    .phase-badge.warn { background: var(--sub-bg); color: var(--sub); border-color: var(--sub-bd); }
+    .phase-badge.danger { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-bd); }
+    .phase-badge.host { background: var(--host-bg); color: var(--host); border-color: var(--host-bd); }
+
+    .step-title { font-size: 15.5px; font-weight: 800; color: var(--text-main); margin-bottom: 7px; line-height: 1.38; }
+    .step-desc { font-size: 12.8px; color: var(--text-sub); line-height: 1.65; }
+    .step-desc code {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+      font-size: 11.8px;
+      font-weight: 700;
+    }
+
+    .formula-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .formula-box .f-title {
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-weight: 800;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .f-blue  { color: #60a5fa; font-weight: 800; }
+    .f-amber { color: #fbbf24; font-weight: 800; }
+    .f-green { color: #34d399; font-weight: 800; }
+    .f-red   { color: #f87171; font-weight: 800; }
+
+    /* 掩码对比表 */
+    .mask-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.4px;
+      text-align: center;
+    }
+    .mask-table th, .mask-table td {
+      border: 1px solid var(--border);
+      padding: 6px 5px;
+    }
+    .mask-table th { background: #f1f5f9; color: var(--text-sub); font-weight: 800; }
+    .mask-table tr.hl-row { background: var(--sub-bg); color: #92400e; font-weight: 800; }
+    .mask-table tr.hl-blue { background: var(--net-bg); color: #1e40af; font-weight: 800; }
+
+    /* 陷阱与口诀卡 */
+    .pitfall-card {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-bd);
+    }
+    .pitfall-body {
+      font-size: 12.4px;
+      color: #991b1b;
+      line-height: 1.62;
+    }
+    .pitfall-body b { color: #7f1d1d; }
+
+    /* ==================== 可自由拖拽的深色毛玻璃悬浮控制胶囊栏 ==================== */
+    .floating-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 900;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #f8fafc;
+      user-select: none;
+      max-width: calc(100vw - 20px);
+    }
+    .floating-dock.collapsed {
+      padding: 7px 14px;
+    }
+    .floating-dock.collapsed .dock-full { display: none; }
+    .floating-dock:not(.collapsed) .dock-mini { display: none; }
+
+    .drag-handle {
+      cursor: grab;
+      padding: 4px 4px;
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      touch-action: none;
+    }
+    .drag-handle:active { cursor: grabbing; color: #ffffff; }
+
+    .dock-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f1f5f9;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .dock-btn:hover:not(:disabled) { background: rgba(51, 65, 85, 0.95); transform: translateY(-1px); }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-main {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-color: rgba(147, 197, 253, 0.5);
+      color: #ffffff;
+      padding: 7px 16px;
+      min-width: 90px;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+    .dock-btn.next-hi { background: #f8fafc; color: #0f172a; border-color: #ffffff; }
+    .dock-btn.next-hi:hover:not(:disabled) { background: #dbeafe; color: #1e3a8a; }
+
+    .dock-prog { display: flex; align-items: center; gap: 7px; padding: 0 3px; }
+    .dock-step { font-size: 11.5px; font-weight: 800; min-width: 34px; text-align: center; }
+    .dock-slider { width: 100px; accent-color: #60a5fa; cursor: pointer; }
+    @media (max-width: 820px) {
+      .dock-slider { width: 64px; }
+      .floating-dock:not(.collapsed) { border-radius: 18px; flex-wrap: wrap; justify-content: center; }
+    }
+
+    /* ==================== 模态框（速查表 & 实时掩码对比沙盘） ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 960px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+      border: 1px solid var(--border);
+    }
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      z-index: 2;
+    }
+    .modal-head h3 { font-size: 16px; font-weight: 800; }
+    .modal-body { padding: 16px 20px 22px; }
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+      color: #475569;
+    }
+    .close-btn:hover { background: #e2e8f0; color: #0f172a; }
+
+    /* 沙盘输入表单 */
+    .sb-inputs {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+      background: var(--bg-soft);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    @media (max-width: 720px) { .sb-inputs { grid-template-columns: 1fr; } }
+    .sb-field label { display: block; font-size: 11.5px; font-weight: 800; color: var(--text-sub); margin-bottom: 4px; }
+    .sb-field input, .sb-field select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      outline: none;
+    }
+    .sb-field input:focus, .sb-field select:focus { border-color: var(--net); }
+    .sb-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width: 720px) { .sb-cards { grid-template-columns: 1fr; } }
+    .sb-res-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #ffffff;
+      font-size: 12px;
+    }
+    .sb-res-card h4 { font-size: 13.5px; font-weight: 800; margin-bottom: 8px; color: var(--net); }
+    .sb-kv { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--border); }
+    .sb-kv:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部导航栏 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-icon mono">/26</div>
+          <div>
+            <h1>IPv4 子网划分与掩码对比 · 408 真题级交互动画</h1>
+            <p>32位二进制逐位 AND 扫描 · 多掩码并排对比 · VLSM 二叉树 · 跨字节与非对称排坑</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="btnOpenCheat" class="top-btn">📊 掩码速查表 (/16~/32)</button>
+          <button id="btnOpenSandbox" class="top-btn primary">🧮 实时掩码对比沙盘</button>
+        </div>
+      </div>
+
+      <nav id="sceneTabs" class="scene-tabs" aria-label="6大真题场景"></nav>
+    </div>
+  </header>
+
+  <!-- ==================== 主体双栏布局 ==================== -->
+  <main>
+    <!-- 左侧动画主舞台 -->
+    <div class="col-left">
+      <!-- A. 题目背景横幅 -->
+      <div class="card problem-banner">
+        <div class="pb-top">
+          <span id="pbBadge" class="pb-badge">普通核心</span>
+          <span id="pbMeta" class="mono" style="font-size:11.5px;color:#94a3b8;"></span>
+        </div>
+        <div id="pbText" class="pb-text"></div>
+      </div>
+
+      <!-- B. 32 位二进制解剖与子网掩码对比舞台 -->
+      <div class="card">
+        <div class="card-head">
+          <span id="bitStageTitle" class="card-kicker">🔬 32 位二进制解剖与子网掩码对比</span>
+          <button id="btnReplay" class="btn-replay" title="重新播放本步二进制运算/借位动画">↻ 重播运算动画</button>
+        </div>
+        <div class="bit-legend">
+          <span class="lg-item"><span class="lg-sq" style="background:var(--net-bg);border-color:var(--net-bd);"></span>网络前缀 (Net)</span>
+          <span class="lg-item"><span class="lg-sq" style="background:var(--sub-bg);border-color:var(--sub-bd);"></span>借位子网号 (Subnet)</span>
+          <span class="lg-item"><span class="lg-sq" style="background:var(--host-bg);border-color:var(--host-bd);"></span>主机号 (Host)</span>
+          <span class="lg-item"><span class="lg-sq" style="background:var(--warn-bg);border-color:var(--warn-bd);"></span>分歧位 / 保留地址</span>
+          <span class="lg-item"><span class="lg-sq" style="background:#1e293b;border-color:#0f172a;"></span>掩码 1 (保留)</span>
+          <span class="lg-item"><span class="lg-sq" style="background:#f1f5f9;border-color:#cbd5e1;"></span>掩码 0 (清零)</span>
+        </div>
+        <div class="bit-stage-scroll">
+          <div id="bitStage" class="bit-stage-inner"></div>
+        </div>
+        <div id="weightCalcBar" class="weight-calc-bar mono" style="display:none;"></div>
+      </div>
+
+      <!-- C. 地址空间动态切割条 & VLSM 二叉树 / 非对称拓扑 -->
+      <div class="card">
+        <div class="card-head">
+          <span id="spaceTitle" class="card-kicker">📐 地址空间动态切割条（红边微标 = 首尾网络号/广播号）</span>
+        </div>
+        <div id="spaceBar" class="space-bar-wrap mono"></div>
+        <div id="extraSvgWrap" class="extra-svg-wrap" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- 右侧深度解析与监控面板 -->
+    <div class="col-right">
+      <!-- 1. 当前步骤深度解说卡 -->
+      <div id="stepCard" class="card step-card">
+        <div class="card-head">
+          <span id="stepCounter" class="card-kicker mono">步骤 1 / 5</span>
+          <span id="phaseBadge" class="phase-badge">原理剖析</span>
+        </div>
+        <h2 id="stepTitle" class="step-title"></h2>
+        <div id="stepDesc" class="step-desc"></div>
+        <div id="formulaBox" class="formula-box mono"></div>
+      </div>
+
+      <!-- 2. 子网掩码深度对比表 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-kicker">🔍 本场景子网掩码深度对比表</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mask-table mono">
+            <thead>
+              <tr>
+                <th>前缀</th>
+                <th>十进制掩码</th>
+                <th>关键字节二进制</th>
+                <th>步长</th>
+                <th>可用主机</th>
+              </tr>
+            </thead>
+            <tbody id="maskCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. 408 必考陷阱与秒杀口诀盒 -->
+      <div class="card pitfall-card">
+        <div class="card-head" style="margin-bottom:6px;">
+          <span class="card-kicker" style="color:var(--warn);">⚠️ 408 必考陷阱与秒杀口诀</span>
+        </div>
+        <div id="pitfallBody" class="pitfall-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 可自由拖拽的深色毛玻璃悬浮控制胶囊栏 ==================== -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住此处自由拖动悬浮栏">⋮⋮</div>
+    <button id="btnExpandDock" class="dock-btn play-main dock-mini">🎛 控制栏</button>
+
+    <button id="btnReset" class="dock-btn dock-full" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn dock-full" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-main dock-full" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi dock-full" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-prog dock-full">
+      <span id="dockStep" class="dock-step mono">1/5</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="4" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-full mono" title="切换播放倍速">1x</button>
+    <button id="btnCenter" class="dock-btn dock-full" title="悬浮栏归位居中">⌖ 归位</button>
+    <button id="btnCollapse" class="dock-btn dock-full" title="折叠控制栏">— 折叠</button>
+  </div>
+
+  <!-- ==================== 弹窗 1：掩码速查表 (/16~/32) ==================== -->
+  <div id="cheatModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📊 408 必背子网掩码速查表（/16 ~ /32）</h3>
+        <button class="close-btn" data-close="cheatModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--sub-bg);border:1px solid var(--sub-bd);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:#92400e;">
+          <b>⚡ 考场秒算口诀：</b>记牢 8 个魔数 <code class="mono">128, 192, 224, 240, 248, 252, 254, 255</code>（分别对应借 1~8 位）；<b>块步长 = 256 - 关键字节掩码值</b>！
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mask-table mono">
+            <thead>
+              <tr><th>CIDR</th><th>点分十进制掩码</th><th>关键字节二进制</th><th>块步长</th><th>可用主机数</th><th>高频场景</th></tr>
+            </thead>
+            <tbody id="cheatTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：实时掩码对比沙盘 ==================== -->
+  <div id="sandboxModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🧮 实时 IPv4 掩码对比沙盘（双掩码逐位 AND 对照）</h3>
+        <button class="close-btn" data-close="sandboxModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="sb-inputs">
+          <div class="sb-field">
+            <label>测试 IPv4 地址（主机 IP）</label>
+            <input id="sbIp" class="mono" type="text" value="192.168.1.130" placeholder="如 172.16.5.0" />
+          </div>
+          <div class="sb-field">
+            <label>子网掩码 A (CIDR)</label>
+            <select id="sbMaskA" class="mono"></select>
+          </div>
+          <div class="sb-field">
+            <label>子网掩码 B (CIDR)</label>
+            <select id="sbMaskB" class="mono"></select>
+          </div>
+          <button id="btnSbCalc" class="top-btn primary" style="height:36px;">⚡ 立即对比</button>
+        </div>
+        <div id="sbError" style="color:var(--warn);font-size:12px;font-weight:700;margin-bottom:8px;display:none;"></div>
+        <div class="bit-stage-scroll">
+          <div id="sbBitStage" class="bit-stage-inner"></div>
+        </div>
+        <div id="sbCards" class="sb-cards"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 精确 IPv4 位运算工具库
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function ipToBits(ipStr) {
+      const parts = ipStr.trim().split('.').map(Number);
+      if (parts.length !== 4 || parts.some(n => isNaN(n) || n < 0 || n > 255)) return null;
+      return parts.map(n => n.toString(2).padStart(8, '0')).join('');
+    }
+    function bitsToIp(bits) {
+      return [0, 8, 16, 24].map(i => parseInt(bits.slice(i, i + 8), 2)).join('.');
+    }
+    function cidrToBits(cidr) {
+      return '1'.repeat(cidr) + '0'.repeat(32 - cidr);
+    }
+    function andBits(a, b) {
+      let r = '';
+      for (let i = 0; i < 32; i++) r += (a[i] === '1' && b[i] === '1') ? '1' : '0';
+      return r;
+    }
+    function calcSubnetInfo(ipStr, cidr) {
+      const ipB = ipToBits(ipStr);
+      if (!ipB) return null;
+      const mB = cidrToBits(cidr);
+      const netB = andBits(ipB, mB);
+      const bcastB = netB.slice(0, cidr) + '1'.repeat(32 - cidr);
+      const netInt = parseInt(netB, 2) >>> 0;
+      const bcastInt = parseInt(bcastB, 2) >>> 0;
+      const intToIp = (u) => [(u >>> 24) & 255, (u >>> 16) & 255, (u >>> 8) & 255, u & 255].join('.');
+      const hostBits = 32 - cidr;
+      const usable = cidr === 32 ? 1 : (cidr === 31 ? 2 : Math.max(0, Math.pow(2, hostBits) - 2));
+      const firstUsable = cidr >= 31 ? intToIp(netInt) : intToIp(netInt + 1);
+      const lastUsable  = cidr >= 31 ? intToIp(bcastInt) : intToIp(bcastInt - 1);
+      return {
+        ipB, mB, netB, bcastB,
+        maskIp: bitsToIp(mB),
+        netIp: intToIp(netInt),
+        bcastIp: intToIp(bcastInt),
+        firstUsable, lastUsable, usable
+      };
+    }
+
+    // =========================================================================
+    // 2. 6 大真题级场景完整脚本（100% 数学精确）
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 's1', tag: 'core', tagTxt: '普通核心',
+        name: '1. 定长划分 (FLSM)',
+        meta: '192.168.10.0/24 → 4子网 · 每网≥50主机',
+        problem: '【真题题干】给定 C 类网络 <b>192.168.10.0/24</b>，要求等长划分出 <b>至少 4 个子网</b>，且每个子网至少容纳 <b>50 台可用主机</b>。求新子网掩码、步长、各子网范围，并判断 <b>192.168.10.135</b> 属于哪个子网。',
+        masks: [
+          { cidr: '/24', dec: '255.255.255.0',   bin: '00000000', step: '256', hosts: '254' },
+          { cidr: '/25', dec: '255.255.255.128', bin: '10000000', step: '128', hosts: '126' },
+          { cidr: '/26', dec: '255.255.255.192', bin: '11000000', step: '64',  hosts: '62'  },
+          { cidr: '/27', dec: '255.255.255.224', bin: '11100000', step: '32',  hosts: '30'  }
+        ],
+        steps: [
+          {
+            phase: '原始网络剖析', pType: '', title: '1. 解剖原始网络 192.168.10.0/24 的 32 位结构',
+            desc: '原始网络采用默认 <code>/24</code> 掩码：前 <b>24 位</b>（蓝色）为网络前缀，固定不变；最后 <b>8 位</b>（绿色）为主机号，共有 <code>2^8 - 2 = 254</code> 个可用主机地址。',
+            formula: '<div class="f-title">原始结构公式</div>网络位 = <span class="f-blue">24</span> · 主机位 = <span class="f-green">8</span><br>总地址数 = 2^8 = 256 · 可用主机 = 256 - 2 = <span class="f-green">254</span>',
+            pitfall: '<b>基石记忆：</b>任何常规子网都要扣除“主机号全 0（网络地址）”和“主机号全 1（直接广播地址）”共 2 个特殊地址！',
+            maskHl: 0,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '原掩码 /24', bits: cidrToBits(24), types: 'N'.repeat(24)+'H'.repeat(8), dec: '.0 (/24)', bound: 24 },
+              { label: '示例网络',   bits: ipToBits('192.168.10.0'), types: 'N'.repeat(24)+'H'.repeat(8), dec: '192.168.10.0', bound: 24 }
+            ],
+            space: [{ t: '192.168.10.0/24 (未划分)', r: '.0 ~ .255', u: '可用 .1 ~ .254 (254台)', w: 100, bg: '#eff6ff', c: '#1d4ed8', hl: true }]
+          },
+          {
+            phase: '需求反推', pType: 'warn', title: '2. 双约束反推：借 2 位子网位 (s=2)，留 6 位主机位 (h=6)',
+            desc: '同时满足两个硬指标：<br>① <b>子网数 ≥ 4</b>：需要借位 <code>s</code> 满足 <code>2^s ≥ 4 ⇒ s ≥ 2</code>；<br>② <b>每网主机 ≥ 50</b>：剩余主机位 <code>h</code> 满足 <code>2^h - 2 ≥ 50 ⇒ 2^h ≥ 52 ⇒ h ≥ 6</code>（对比：若 <code>h=5</code> 仅 <code>30</code> 台不够！）。',
+            formula: '<div class="f-title">双约束联立求解</div>子网数：2^s ≥ 4 ⇒ <span class="f-amber">s ≥ 2</span><br>主机数：2^h - 2 ≥ 50 ⇒ <span class="f-green">h ≥ 6</span> (2^6-2 = 62 ≥ 50)<br>校验：24 + s + h = 24 + <span class="f-amber">2</span> + <span class="f-green">6</span> = 32 ✔ 恰好唯一解！',
+            pitfall: '<b>高频易错：</b>算主机位千万别忘了“减 2”！例如要求 63 台主机时，<code>2^6 - 2 = 62 < 63</code>，必须给 7 位主机位（/25）！',
+            maskHl: 2,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '原掩码 /24', bits: cidrToBits(24), types: 'N'.repeat(24)+'H'.repeat(8), dec: '.0 (/24)', bound: 24 },
+              { label: '新掩码 /26', bits: cidrToBits(26), types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.192 (/26)', bound: 26, borrow: [24, 25] }
+            ],
+            weightCalc: '第 4 字节借 2 位：11000000₂ = 128 + 64 = 192  |  块步长 = 2^6 = 256 - 192 = 64',
+            space: [{ t: '准备按步长 64 四等分', r: '256 ÷ 64 = 4 块', u: '每块 64 地址 (62 可用)', w: 100, bg: '#fffbeb', c: '#b45309' }]
+          },
+          {
+            phase: '掩码对比', pType: 'warn', title: '3. 深度对比 /24 vs /26：红色分割线右移 2 位',
+            desc: '掩码从 <code>/24</code> 升级为 <code>/26</code>，红色边界刀向右切入第 4 字节 2 位。借来的 2 位（琥珀橙）共有 <code>00, 01, 10, 11</code> 四种组合，对应 4 个等长子网，每个子网步长（块大小）为 <b><code>64</code></b>。',
+            formula: '<div class="f-title">掩码与步长秒算</div>新掩码末字节 = <span class="f-amber">128 + 64 = 192</span> ⇒ 255.255.255.192<br>步长 = 256 - 192 = <span class="f-green">64</span>（子网网络号：0, 64, 128, 192）',
+            pitfall: '<b>秒算技巧：</b>只要算出步长 64，4 个子网的起点直接累加 64（0, 64, 128, 192），每个子网的广播地址 = 下个子网起点 - 1！',
+            maskHl: 2,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '子网0 (00)', bits: ipToBits('192.168.10.0'),   types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.0/26',   bound: 26 },
+              { label: '子网1 (01)', bits: ipToBits('192.168.10.64'),  types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.64/26',  bound: 26 },
+              { label: '子网2 (10)', bits: ipToBits('192.168.10.128'), types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.128/26', bound: 26, borrow: [24, 25] },
+              { label: '子网3 (11)', bits: ipToBits('192.168.10.192'), types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.192/26', bound: 26 }
+            ],
+            weightCalc: '子网位 00=0 · 01=64 · 10=128 · 11=192（相邻步长恒为 64）',
+            space: [
+              { t: '子网0 (.0/26)',   r: '.0~.63',    u: '.1~.62',    w: 25, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '子网1 (.64/26)',  r: '.64~.127',  u: '.65~.126',  w: 25, bg: '#ecfdf5', c: '#047857' },
+              { t: '子网2 (.128/26)', r: '.128~.191', u: '.129~.190', w: 25, bg: '#fffbeb', c: '#b45309', hl: true },
+              { t: '子网3 (.192/26)', r: '.192~.255', u: '.193~.254', w: 25, bg: '#f5f3ff', c: '#6d28d9' }
+            ]
+          },
+          {
+            phase: '逐位 AND 实战', pType: 'host', title: '4. 逐位 AND 验证：判断 192.168.10.135 的归属子网',
+            desc: '将主机 <code>192.168.10.135</code> 与新掩码 <code>255.255.255.192 (/26)</code> 做<b>逐位“与(AND)”</b>运算：前 26 位遇到掩码 <code>1</code> 原样保留，后 6 位遇到掩码 <code>0</code> 全部清零，立刻得到网络号 <b><code>192.168.10.128</code></b>！',
+            formula: '<div class="f-title">末字节逐位 AND</div>135 = <span class="f-amber">10</span><span class="f-green">000111</span>₂<br>192 = <span class="f-blue">11</span>000000₂<br>AND = <span class="f-amber">10</span>000000₂ = <span class="f-green">128</span> ⇒ 归属子网 2 (.128/26)',
+            pitfall: '<b>CIDR 全0/全1 辨析：</b>在现代 CIDR（408默认）中，子网号全 0（.0/26）和全 1（.192/26）<b>均允许使用</b>！只有每个子网内的“主机号全0/全1”不可分配给主机。',
+            maskHl: 2,
+            bitMode: 'bit_and', focusOct: 3,
+            andGroups: [
+              { title: '192.168.10.135  AND  /26 (255.255.255.192)', ip: '192.168.10.135', cidr: 26, pill: '✅ 归属 192.168.10.128/26', status: 'ok' }
+            ],
+            space: [
+              { t: '子网0 (.0/26)',   r: '.0~.63',    u: '.1~.62',    w: 25, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '子网1 (.64/26)',  r: '.64~.127',  u: '.65~.126',  w: 25, bg: '#ecfdf5', c: '#047857' },
+              { t: '★ 子网2 (.128/26)', r: '.128~.191', u: '含 .135!', w: 25, bg: '#fef3c7', c: '#92400e', hl: true },
+              { t: '子网3 (.192/26)', r: '.192~.255', u: '.193~.254', w: 25, bg: '#f5f3ff', c: '#6d28d9' }
+            ]
+          },
+          {
+            phase: '总结验收', pType: 'host', title: '5. FLSM 定长划分总结：整齐划一，但小部门易浪费地址',
+            desc: '4 个子网完全等长（每块 62 台）。思考：如果其中有一个部门只需要 2 个路由器互联口，分配 62 个地址就会浪费 60 个！这就引出了场景 2 的 <b>VLSM（变长子网划分）</b>。',
+            formula: '<div class="f-title">FLSM 验收清单</div>掩码：255.255.255.192 (/26) · 步长：64<br>4 个可用范围：.1~.62 | .65~.126 | .129~.190 | .193~.254',
+            pitfall: '<b>考场防坑：</b>若题干出现“不采用 CIDR / 早期分类子网”字样，才需扣除全 0 与全 1 两个子网（2^s - 2）；其余 408 现代题均默认可用！',
+            maskHl: 2,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '新掩码 /26', bits: cidrToBits(26), types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.192 (/26)', bound: 26 },
+              { label: '主机 .135',  bits: ipToBits('192.168.10.135'), types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '归属 .128', bound: 26 }
+            ],
+            space: [
+              { t: '子网0 (.0/26)',   r: '.0~.63',    u: '62台', w: 25, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '子网1 (.64/26)',  r: '.64~.127',  u: '62台', w: 25, bg: '#ecfdf5', c: '#047857' },
+              { t: '子网2 (.128/26)', r: '.128~.191', u: '62台', w: 25, bg: '#fffbeb', c: '#b45309' },
+              { t: '子网3 (.192/26)', r: '.192~.255', u: '62台', w: 25, bg: '#f5f3ff', c: '#6d28d9' }
+            ]
+          }
+        ]
+      },
+
+      // ==================== 场景 2：VLSM 变长子网划分 ====================
+      {
+        id: 's2', tag: 'spec', tagTxt: '真题大题',
+        name: '2. 变长划分 (VLSM)',
+        meta: '192.168.1.0/24 → 研发100 / 市场50 / 财务20 / 专线2',
+        problem: '【真题大题】将 <b>192.168.1.0/24</b> 按变长子网掩码（VLSM）分配给：<b>研发部(100台)</b>、<b>市场部(50台)</b>、<b>财务部(20台)</b>、<b>路由器点对点专线(2口)</b>，要求地址利用率最高且无重叠。',
+        masks: [
+          { cidr: '/25', dec: '255.255.255.128', bin: '10000000', step: '128', hosts: '126' },
+          { cidr: '/26', dec: '255.255.255.192', bin: '11000000', step: '64',  hosts: '62'  },
+          { cidr: '/27', dec: '255.255.255.224', bin: '11100000', step: '32',  hosts: '30'  },
+          { cidr: '/30', dec: '255.255.255.252', bin: '11111100', step: '4',   hosts: '2'   }
+        ],
+        steps: [
+          {
+            phase: 'VLSM 铁律', pType: 'warn', title: '1. 降序分配铁律：必须按 100 → 50 → 20 → 2 从大到小切！',
+            desc: 'VLSM 的本质是<b>二叉树（哈夫曼树）不断二分</b>。每个子网的起始地址必须是其块大小的整数倍（前缀对齐）。如果先给 2 口专线切 `.0/30`，剩下的 `.4~.127` 就再也凑不出一个完整的 `/25`（128 连续对齐块）了！',
+            formula: '<div class="f-title">VLSM 需求排序</div>① 研发 100台 → <span class="f-blue">/25 (126台)</span><br>② 市场 50台  → <span class="f-green">/26 (62台)</span><br>③ 财务 20台  → <span class="f-amber">/27 (30台)</span><br>④ 专线 2口   → <span class="f-red">/30 (2口)</span>',
+            pitfall: '<b>408 大题第一铁律：</b>做 VLSM 划分题，无论题干给的部门顺序多乱，动笔前第一步必须<b>按主机数从大到小排序</b>！',
+            maskHl: -1,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '研发 /25', bits: cidrToBits(25), types: 'N'.repeat(24)+'S'+'H'.repeat(7), dec: '.128 (步128)', bound: 25 },
+              { label: '市场 /26', bits: cidrToBits(26), types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.192 (步64)', bound: 26 },
+              { label: '财务 /27', bits: cidrToBits(27), types: 'N'.repeat(24)+'SSS'+'H'.repeat(5), dec: '.224 (步32)', bound: 27 },
+              { label: '专线 /30', bits: cidrToBits(30), types: 'N'.repeat(24)+'SSSSSS'+'HH', dec: '.252 (步4)', bound: 30 }
+            ],
+            space: [{ t: '待切父块 192.168.1.0/24', r: '.0 ~ .255', u: '共 256 地址', w: 100, bg: '#f1f5f9', c: '#475569' }],
+            vlsmTree: { active: ['root'] }
+          },
+          {
+            phase: '切割研发部', pType: '', title: '2. 切研发部 (100台 → /25)：二叉树取左枝 0',
+            desc: '<code>2^7 - 2 = 126 ≥ 100</code>，留 7 位主机位 ⇒ 掩码 <code>/25 (255.255.255.128)</code>，步长 <b>128</b>。在二叉树中直接取左半枝（第 25 位为 <code>0</code>）：<b><code>192.168.1.0/25</code></b>！',
+            formula: '<div class="f-title">研发部 (/25)</div>网络号：192.168.1.0/25 · 广播：.127<br>可用主机：<span class="f-blue">192.168.1.1 ~ 192.168.1.126</span> (126台)',
+            pitfall: '<b>防重叠：</b>左枝 0 (.0~.127) 已完全封口，后续所有部门只能从右枝 1 (.128~.255) 中继续切！',
+            maskHl: 0,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '研发掩码 /25', bits: cidrToBits(25), types: 'N'.repeat(24)+'S'+'H'.repeat(7), dec: '.128', bound: 25, borrow: [24] },
+              { label: '研发 .0/25',   bits: ipToBits('192.168.1.0'), types: 'N'.repeat(24)+'S'+'H'.repeat(7), dec: '.0~.127', bound: 25 }
+            ],
+            space: [
+              { t: '研发 /25', r: '.0~.127', u: '126台', w: 50, bg: '#eff6ff', c: '#1d4ed8', hl: true },
+              { t: '剩余右枝 (.128/25)', r: '.128~.255', u: '128地址', w: 50, bg: '#f1f5f9', c: '#64748b', noRes: true }
+            ],
+            vlsmTree: { active: ['root', 'dev'] }
+          },
+          {
+            phase: '切割市场部', pType: 'host', title: '3. 切市场部 (50台 → /26)：右枝 1 二分取 10',
+            desc: '<code>2^6 - 2 = 62 ≥ 50</code>，留 6 位主机位 ⇒ 掩码 <code>/26 (.192)</code>，步长 <b>64</b>。将剩余右枝 <code>1</code> 再二分，取左支 <code>10</code>（128）：<b><code>192.168.1.128/26</code></b>！',
+            formula: '<div class="f-title">市场部 (/26)</div>网络号：192.168.1.128/26 · 广播：.191<br>可用主机：<span class="f-green">192.168.1.129 ~ 192.168.1.190</span> (62台)',
+            pitfall: '<b>快速核对：</b>128 + 64 = 192，所以市场部广播地址必为 192 - 1 = 191！',
+            maskHl: 1,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '市场掩码 /26', bits: cidrToBits(26), types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.192', bound: 26, borrow: [24, 25] },
+              { label: '市场 .128/26', bits: ipToBits('192.168.1.128'), types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.128~.191', bound: 26 }
+            ],
+            space: [
+              { t: '研发 /25', r: '.0~.127', u: '126台', w: 50, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '市场 /26', r: '.128~.191', u: '62台', w: 25, bg: '#ecfdf5', c: '#047857', hl: true },
+              { t: '剩余 .192/26', r: '.192~.255', u: '64地址', w: 25, bg: '#f1f5f9', c: '#64748b', noRes: true }
+            ],
+            vlsmTree: { active: ['root', 'r1', 'mkt'] }
+          },
+          {
+            phase: '切割财务部', pType: 'warn', title: '4. 切财务部 (20台 → /27)：剩余 11 二分取 110',
+            desc: '<code>2^5 - 2 = 30 ≥ 20</code>，留 5 位主机位 ⇒ 掩码 <code>/27 (.224)</code>，步长 <b>32</b>。将剩余 <code>11</code> 再二分，取左支 <code>110</code>（192）：<b><code>192.168.1.192/27</code></b>！',
+            formula: '<div class="f-title">财务部 (/27)</div>网络号：192.168.1.192/27 · 广播：.223<br>可用主机：<span class="f-amber">192.168.1.193 ~ 192.168.1.222</span> (30台)',
+            pitfall: '<b>掩码累加：</b>/27 借 3 位 = 128 + 64 + 32 = 224，步长 = 256 - 224 = 32。',
+            maskHl: 2,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '财务掩码 /27', bits: cidrToBits(27), types: 'N'.repeat(24)+'SSS'+'H'.repeat(5), dec: '.224', bound: 27, borrow: [24, 25, 26] },
+              { label: '财务 .192/27', bits: ipToBits('192.168.1.192'), types: 'N'.repeat(24)+'SSS'+'H'.repeat(5), dec: '.192~.223', bound: 27 }
+            ],
+            space: [
+              { t: '研发 /25', r: '.0~.127', u: '126台', w: 50, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '市场 /26', r: '.128~.191', u: '62台', w: 25, bg: '#ecfdf5', c: '#047857' },
+              { t: '财务 /27', r: '.192~.223', u: '30台', w: 12.5, bg: '#fffbeb', c: '#b45309', hl: true },
+              { t: '余 .224/27', r: '.224~.255', u: '32', w: 12.5, bg: '#f1f5f9', c: '#64748b', noRes: true }
+            ],
+            vlsmTree: { active: ['root', 'r1', 'r11', 'fin'] }
+          },
+          {
+            phase: '切割专线', pType: 'danger', title: '5. 切点对点专线 (2口 → /30)：从 111 切出 111000 (.224/30)',
+            desc: '<code>2^2 - 2 = 2</code>，留 2 位主机位 ⇒ 掩码 <code>/30 (.252)</code>，步长仅 <b>4</b>！从剩余块 <code>.224~.255</code> 头部切出 <b><code>192.168.1.224/30</code></b>，可用 <code>.225</code> 和 <code>.226</code>，零浪费！',
+            formula: '<div class="f-title">点对点专线 (/30)</div>网络号：192.168.1.224/30 · 广播：.227<br>两端接口 IP：<span class="f-red">.225 和 .226</span>（步长 4）',
+            pitfall: '<b>408 常考：</b>点对点广域网链路（仅两端 2 个接口）最标准配置就是 <code>/30 (255.255.255.252)</code>！',
+            maskHl: 3,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '专线掩码 /30', bits: cidrToBits(30), types: 'N'.repeat(24)+'SSSSSS'+'HH', dec: '.252', bound: 30, borrow: [24,25,26,27,28,29] },
+              { label: '专线 .224/30', bits: ipToBits('192.168.1.224'), types: 'N'.repeat(24)+'SSSSSS'+'HH', dec: '.224~.227', bound: 30 }
+            ],
+            space: [
+              { t: '研发 /25', r: '.0~.127', w: 46, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '市场 /26', r: '.128~.191', w: 23, bg: '#ecfdf5', c: '#047857' },
+              { t: '财务 /27', r: '.192~.223', w: 13, bg: '#fffbeb', c: '#b45309' },
+              { t: '专线/30', r: '.224~.227', w: 9, bg: '#fef2f2', c: '#b91c1c', hl: true },
+              { t: '剩余', r: '.228~.255', w: 9, bg: '#f1f5f9', c: '#64748b', noRes: true }
+            ],
+            vlsmTree: { active: ['root', 'r1', 'r11', 'r111', 'p2p'] }
+          },
+          {
+            phase: 'VLSM 验收', pType: 'host', title: '6. 划分完成：零地址重叠，仍保留 28 个地址待扩展',
+            desc: '所有 4 个子网在二叉树上均为互不包含的叶子节点（前缀码特性），确保路由表查表绝无冲突；且 <code>.228 ~ .255</code> 共 28 个地址完整保留供未来扩容。',
+            formula: '<div class="f-title">地址空间总账</div>128 + 64 + 32 + 4 = <span class="f-green">228</span> 已分配 · 剩余 <span class="f-amber">28</span> (.228~.255)',
+            pitfall: '<b>二叉树检错法：</b>只要你画出的子网在二叉树里“互不为祖先/后代”，就 100% 保证不会发生地址重叠！',
+            maskHl: -1,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '研发 .0/25',   bits: ipToBits('192.168.1.0'),   types: 'N'.repeat(24)+'S'+'H'.repeat(7), dec: '.0~.127', bound: 25 },
+              { label: '市场 .128/26', bits: ipToBits('192.168.1.128'), types: 'N'.repeat(24)+'SS'+'H'.repeat(6), dec: '.128~.191', bound: 26 },
+              { label: '财务 .192/27', bits: ipToBits('192.168.1.192'), types: 'N'.repeat(24)+'SSS'+'H'.repeat(5), dec: '.192~.223', bound: 27 },
+              { label: '专线 .224/30', bits: ipToBits('192.168.1.224'), types: 'N'.repeat(24)+'SSSSSS'+'HH', dec: '.224~.227', bound: 30 }
+            ],
+            space: [
+              { t: '研发 /25', r: '.0~.127', w: 46, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '市场 /26', r: '.128~.191', w: 23, bg: '#ecfdf5', c: '#047857' },
+              { t: '财务 /27', r: '.192~.223', w: 13, bg: '#fffbeb', c: '#b45309' },
+              { t: '专线/30', r: '.224~.227', w: 9, bg: '#fef2f2', c: '#b91c1c' },
+              { t: '剩余28', r: '.228~.255', w: 9, bg: '#f1f5f9', c: '#64748b', noRes: true }
+            ],
+            vlsmTree: { active: ['root', 'dev', 'mkt', 'fin', 'p2p'] }
+          }
+        ]
+      },
+
+      // ==================== 场景 3：跨字节子网划分 (/16 → /22) ====================
+      {
+        id: 's3', tag: 'spec', tagTxt: '高频杀手',
+        name: '3. 跨字节划分 (/16→/22)',
+        meta: '172.16.0.0/16 · 每网≥1000主机 · .5.0 与 .4.255 合法性',
+        problem: '【408 高频杀手】将 B 类网络 <b>172.16.0.0/16</b> 划分成若干子网，每个子网至少容纳 <b>1000 台主机</b>。求掩码与子网步长，并判断 <b>172.16.5.0</b>、<b>172.16.4.255</b>、<b>172.16.7.255</b> 能否分配给主机！',
+        masks: [
+          { cidr: '/16', dec: '255.255.0.0',   bin: '00000000 (第3B)', step: '256 (第3B)', hosts: '65534' },
+          { cidr: '/22', dec: '255.255.252.0', bin: '11111100 (第3B)', step: '4 (第3B)',   hosts: '1022'  },
+          { cidr: '/24', dec: '255.255.255.0', bin: '11111111 (第3B)', step: '1 (第3B)',   hosts: '254'   }
+        ],
+        steps: [
+          {
+            phase: '主机位跨字节', pType: 'warn', title: '1. 算出 h = 10：主机位跨过第 4 字节，侵入第 3 字节 2 位！',
+            desc: '每子网至少 1000 台主机：<code>2^h - 2 ≥ 1000 ⇒ h = 10</code>（<code>2^10 - 2 = 1022</code>）。<br>因此网络前缀 = <code>32 - 10 = 22</code> 位（即 <code>/22</code>），原 <code>/16</code> 向第 3 字节借了 <code>6</code> 位做子网号，第 3 字节末尾留 <b>2 位</b>与第 4 字节 <b>8 位</b>共同组成 10 位主机号！',
+            formula: '<div class="f-title">跨字节位数分配</div>16位原网络 + <span class="f-amber">6位子网(第3字节)</span> + <span class="f-green">10位主机(第3字节2b + 第4字节8b)</span> = 32',
+            pitfall: '<b>核心认知：</b>只要前缀在 <code>/17 ~ /23</code> 之间，主机号就横跨第 3 和第 4 两个字节，千万别再用 `/24` 的直觉看 `.0` 和 `.255`！',
+            maskHl: 1,
+            bitMode: 'compare_mask', focusOct: 2,
+            rows: [
+              { label: '原掩码 /16', bits: cidrToBits(16), types: 'N'.repeat(16)+'H'.repeat(16), dec: '.0.0', bound: 16 },
+              { label: '新掩码 /22', bits: cidrToBits(22), types: 'N'.repeat(16)+'SSSSSS'+'H'.repeat(10), dec: '.252.0', bound: 22, borrow: [16,17,18,19,20,21] }
+            ],
+            weightCalc: '第 3 字节借 6 位：11111100₂ = 255 - 3 = 252  |  第 3 字节步长 = 256 - 252 = 4！',
+            space: [{ t: '172.16.0.0/16 → 按第3字节步长 4 切为 64 个 /22 子网', r: '每个 /22 包含 4 个连续 /24', u: '每网 1022 主机', w: 100, bg: '#fffbeb', c: '#b45309' }]
+          },
+          {
+            phase: '跨字节步长', pType: '', title: '2. 步长 = 4 加在第 3 字节：展开前 3 个 /22 子网',
+            desc: '第 3 字节掩码为 <code>252</code>，故步长 <code>256 - 252 = 4</code> 加在<b>第 3 字节</b>上：<br>• 子网 0：<code>172.16.0.0 ~ 172.16.3.255</code><br>• 子网 1：<code>172.16.4.0 ~ 172.16.7.255</code><br>• 子网 2：<code>172.16.8.0 ~ 172.16.11.255</code>',
+            formula: '<div class="f-title">跨字节步长公式</div>第 3 字节剩余主机位 = 10 - 8 = 2 ⇒ 步长 = 2^2 = <span class="f-amber">4</span><br>子网 1 网络号：172.16.<span class="f-amber">4</span>.0 · 广播：172.16.<span class="f-red">7.255</span>',
+            pitfall: '<b>直观理解：</b>一个 `/22` 就是把 4 个连续的 `/24`（例如 `.4.x, .5.x, .6.x, .7.x`）打通成一间大教室！',
+            maskHl: 1,
+            bitMode: 'compare_mask', focusOct: 2,
+            rows: [
+              { label: '子网0 (.0.0)', bits: ipToBits('172.16.0.0'), types: 'N'.repeat(16)+'SSSSSS'+'H'.repeat(10), dec: '.0.0~.3.255', bound: 22 },
+              { label: '子网1 (.4.0)', bits: ipToBits('172.16.4.0'), types: 'N'.repeat(16)+'SSSSSS'+'H'.repeat(10), dec: '.4.0~.7.255', bound: 22, borrow: [16,17,18,19,20,21] },
+              { label: '子网2 (.8.0)', bits: ipToBits('172.16.8.0'), types: 'N'.repeat(16)+'SSSSSS'+'H'.repeat(10), dec: '.8.0~.11.255', bound: 22 }
+            ],
+            space: [
+              { t: '子网0 (.0.0/22)', r: '.0.0 ~ .3.255', u: '1022台', w: 33.3, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '★ 子网1 (.4.0/22)', r: '.4.0 ~ .7.255', u: '.4.1 ~ .7.254', w: 33.4, bg: '#ecfdf5', c: '#047857', hl: true },
+              { t: '子网2 (.8.0/22)', r: '.8.0 ~ .11.255', u: '1022台', w: 33.3, bg: '#f5f3ff', c: '#6d28d9' }
+            ]
+          },
+          {
+            phase: '真题陷阱 1', pType: 'host', title: '3. 揭秘 172.16.5.0 和 172.16.4.255：都是完全合法的主机地址！',
+            desc: '看 32 位二进制的最后 <b>10 位主机号</b>（绿色）：<br>• <code>172.16.5.0</code> 的 10 位主机号是 <code>01 00000000</code>（<b>不是全 0！</b>）<br>• <code>172.16.4.255</code> 的 10 位主机号是 <code>00 11111111</code>（<b>不是全 1！</b>）<br>因此它们都位于子网 1 (<code>.4.1 ~ .7.254</code>) 内部，<b>完全合法可配给主机</b>！',
+            formula: '<div class="f-title">10 位主机号检验</div>172.16.5.0   → 主机10位 = <span class="f-green">01 00000000</span> (非全0 ⇒ ✔合法!)<br>172.16.4.255 → 主机10位 = <span class="f-green">00 11111111</span> (非全1 ⇒ ✔合法!)',
+            pitfall: '<b>408 必杀防坑：</b>千万别看到 <code>.0</code> 就喊网络地址，看到 <code>.255</code> 就喊广播地址！必须看<b>整个主机号字段</b>是不是全 0 或全 1！',
+            maskHl: 1,
+            bitMode: 'compare_mask', focusOct: 2,
+            rows: [
+              { label: '172.16.5.0',   bits: ipToBits('172.16.5.0'),   types: 'N'.repeat(16)+'SSSSSS'+'H'.repeat(10), dec: '✔ 合法主机!', bound: 22 },
+              { label: '172.16.4.255', bits: ipToBits('172.16.4.255'), types: 'N'.repeat(16)+'SSSSSS'+'H'.repeat(10), dec: '✔ 合法主机!', bound: 22 }
+            ],
+            space: [
+              { t: '子网0', r: '.0.0~.3.255', w: 20, bg: '#f1f5f9', c: '#64748b' },
+              { t: '子网1：.4.0(网) | .4.255(✔) | .5.0(✔) | .7.255(广)', r: '172.16.4.0/22 内部全展开', u: '可用范围：172.16.4.1 ~ 172.16.7.254', w: 60, bg: '#ecfdf5', c: '#047857', hl: true },
+              { t: '子网2', r: '.8.0~.11.255', w: 20, bg: '#f1f5f9', c: '#64748b' }
+            ]
+          },
+          {
+            phase: '真题陷阱 2', pType: 'danger', title: '4. 检验 172.16.7.255：10 位主机号全 1 ⇒ 直接广播地址！',
+            desc: '将 <code>172.16.7.255</code> 与 <code>/22 (255.255.252.0)</code> 做逐位 AND，得网络号 <code>172.16.4.0</code>；再看其后 10 位主机号为 <b><code>11 11111111</code>（全 1）</b>，因此它是子网 1 的<b>直接广播地址</b>，绝不可分配给主机！',
+            formula: '<div class="f-title">172.16.7.255 检验</div>AND /22 = <span class="f-blue">172.16.4.0</span><br>后 10 位主机号 = <span class="f-red">11 11111111 (全1)</span> ⇒ ❌ 广播地址！',
+            pitfall: '<b>秒判口诀：</b>网络号看前 n 位，广播看后 32-n 位是否全 1；在 /22 中只有 3.255、7.255、11.255 才是广播地址！',
+            maskHl: 1,
+            bitMode: 'bit_and', focusOct: 2,
+            andGroups: [
+              { title: '172.16.7.255  AND  /22 (255.255.252.0)', ip: '172.16.7.255', cidr: 22, pill: '❌ 子网1广播地址 (后10位全1)', status: 'fail' }
+            ],
+            space: [
+              { t: '子网0 (.0.0/22)', r: '.0.0~.3.255', w: 33.3, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '子网1 (.4.0/22)', r: '末尾 .7.255 = 广播!', w: 33.4, bg: '#fef2f2', c: '#b91c1c', hl: true },
+              { t: '子网2 (.8.0/22)', r: '.8.0~.11.255', w: 33.3, bg: '#f5f3ff', c: '#6d28d9' }
+            ]
+          },
+          {
+            phase: '跨字节总结', pType: 'host', title: '5. 跨字节划分三步秒杀法总结',
+            desc: '① 算主机位 <code>h</code> 确定关键字节（<code>h>8</code> 就在第 3 字节）；② 用 <code>256 - 关键字节掩码</code> 求步长；③ 检验首尾地址时永远看<b>完整的 32-n 位主机号</b>。',
+            formula: '<div class="f-title">通用跨字节模板</div>/22: 步长 4 (第3B) · /21: 步长 8 (第3B) · /20: 步长 16 (第3B)',
+            pitfall: '<b>考场加分：</b>可用 <code>/16~/32</code> 掩码速查表随时对照第 3 字节步长！',
+            maskHl: 1,
+            bitMode: 'compare_mask', focusOct: 2,
+            rows: [
+              { label: '掩码 /22', bits: cidrToBits(22), types: 'N'.repeat(16)+'SSSSSS'+'H'.repeat(10), dec: '255.255.252.0', bound: 22 },
+              { label: '合法 .5.0', bits: ipToBits('172.16.5.0'), types: 'N'.repeat(16)+'SSSSSS'+'H'.repeat(10), dec: '✔ 主机', bound: 22 }
+            ],
+            space: [
+              { t: '子网0 (.0.0/22)', r: '.0.0~.3.255', w: 33.3, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '子网1 (.4.0/22)', r: '.4.0~.7.255', w: 33.4, bg: '#ecfdf5', c: '#047857' },
+              { t: '子网2 (.8.0/22)', r: '.8.0~.11.255', w: 33.3, bg: '#f5f3ff', c: '#6d28d9' }
+            ]
+          }
+        ]
+      },
+
+      // ==================== 场景 4：非对称子网掩码通信（有去无回） ====================
+      {
+        id: 's4', tag: 'spec', tagTxt: '经典神坑',
+        name: '4. 非对称掩码通信',
+        meta: '同交换机下 A(192.168.1.10/24) vs B(192.168.1.130/25)',
+        problem: '【408 经典神坑】同一台交换机下连接两台主机：<b>A (192.168.1.10/24)</b> 与 <b>B (192.168.1.130/25)</b>（无路由器代理）。问：A 能否直接 Ping 通 B？通信过程发生了什么？',
+        masks: [
+          { cidr: '/24 (A用)', dec: '255.255.255.0',   bin: '00000000', step: '256', hosts: '254' },
+          { cidr: '/25 (B用)', dec: '255.255.255.128', bin: '10000000', step: '128', hosts: '126' }
+        ],
+        steps: [
+          {
+            phase: '故障现场', pType: 'warn', title: '1. 并排对比 A(/24) 与 B(/25)：第 25 位“一刀切”引发认知分歧',
+            desc: 'A 认为整个 <code>.0~.255</code> 都是同一个网段；而 B 的掩码是 <code>/25</code>，把 <code>.0~.127</code> 和 <code>.128~.255</code> 切成了两个不同网段！<br>核心铁律：<b>每台主机只用“自己的子网掩码”去 AND 自己和对方的 IP</b>！',
+            formula: '<div class="f-title">关键分歧位（第 25 位）</div>A(.10)  末字节 = <span class="f-blue">0</span>0001010₂<br>B(.130) 末字节 = <span class="f-red">1</span>0000010₂<br>A的/24无视第25位；B的/25紧盯第25位！',
+            pitfall: '<b>考场铁律：</b>主机 A 根本不知道主机 B 配了什么掩码！判断同/跨网段永远只用发送方<b>自己</b>的掩码！',
+            maskHl: 0,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: 'A的掩码 /24', bits: cidrToBits(24), types: 'N'.repeat(24)+'H'.repeat(8), dec: '.0 (/24)', bound: 24 },
+              { label: 'B的掩码 /25', bits: cidrToBits(25), types: 'N'.repeat(24)+'S'+'H'.repeat(7), dec: '.128 (/25)', bound: 25, borrow: [24] },
+              { label: 'A: .10',      bits: ipToBits('192.168.1.10'),  types: 'N'.repeat(24)+'W'+'H'.repeat(7), dec: '第25位=0', bound: 25 },
+              { label: 'B: .130',     bits: ipToBits('192.168.1.130'), types: 'N'.repeat(24)+'W'+'H'.repeat(7), dec: '第25位=1', bound: 25 }
+            ],
+            space: [
+              { t: 'A 眼中：.0 ~ .255 全是同一个家 (/24)', r: 'A(.10) 和 B(.130) 在一起', w: 100, bg: '#eff6ff', c: '#1d4ed8' }
+            ],
+            asymTopo: { step: 1 }
+          },
+          {
+            phase: 'A 视角 AND', pType: 'host', title: '2. A 视角判断（用 A 的 /24 双 AND）：结果相等 ⇒ A 认为同网段！',
+            desc: 'A 准备 Ping B，拿出<b>自己的 `/24` 掩码</b>分别与 A、B 做逐位 AND：<br>• <code>192.168.1.10 & /24 = 192.168.1.0</code><br>• <code>192.168.1.130 & /24 = 192.168.1.0</code><br>两者完全相等！A 自信地判定 B 就在同网段，准备直接发 ARP 找 B！',
+            formula: '<div class="f-title">A 视角双 AND (/24)</div>A & /24 = <span class="f-green">192.168.1.0</span><br>B & /24 = <span class="f-green">192.168.1.0</span><br>结论：相等 ⇒ <span class="f-green">A 认为同网段，直发！</span>',
+            pitfall: '<b>注意：</b>B 虽然掩码是 /25，但收到同一广播域内的 ARP 请求（问谁是 192.168.1.130）时，仍会老老实实回复自己的 MAC！',
+            maskHl: 0,
+            bitMode: 'bit_and', focusOct: 3,
+            andGroups: [
+              { title: '① A 自己 (192.168.1.10)  AND  A的掩码 /24', ip: '192.168.1.10',  cidr: 24, pill: '网络号 = .0', status: 'ok' },
+              { title: '② 目标 B (192.168.1.130) AND  A的掩码 /24', ip: '192.168.1.130', cidr: 24, pill: '✅ 同样是 .0 (同网段!)', status: 'ok' }
+            ],
+            space: [
+              { t: 'A 视角：.10 与 .130 同属 192.168.1.0/24', r: '直接发往交换机', w: 100, bg: '#ecfdf5', c: '#047857', hl: true }
+            ],
+            asymTopo: { step: 2 }
+          },
+          {
+            phase: '去程成功', pType: 'host', title: '3. 去程成功：ICMP Echo Request 经交换机直达 B！',
+            desc: 'A 通过 ARP 广播拿到 B 的 MAC 地址，封装单播帧经交换机直达 B！B 的网卡和网络层顺利收到了来自 A 的 <b>Ping 请求包</b>！',
+            formula: '<div class="f-title">去程路径</div>A ──(ARP成功 + ICMP Request)──▶ Switch ──▶ <span class="f-green">B 顺利收到!</span>',
+            pitfall: '<b>别被迷惑：</b>“Ping 不通”不代表包没到对方！很多时候是去程到了，回程迷路了！',
+            maskHl: 0,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '去程源 A', bits: ipToBits('192.168.1.10'),  types: 'N'.repeat(24)+'H'.repeat(8), dec: '192.168.1.10', bound: 24 },
+              { label: '去程目 B', bits: ipToBits('192.168.1.130'), types: 'N'.repeat(24)+'H'.repeat(8), dec: '✔ B已收到', bound: 24 }
+            ],
+            space: [
+              { t: '去程：A → Switch → B (直达成功 ✔)', r: '192.168.1.10 → 192.168.1.130', w: 100, bg: '#ecfdf5', c: '#047857', hl: true }
+            ],
+            asymTopo: { step: 3 }
+          },
+          {
+            phase: 'B 视角 AND', pType: 'danger', title: '4. B 视角回包（用 B 的 /25 双 AND）：.128 ≠ .0 ⇒ B 认为跨网段！',
+            desc: 'B 准备给 A 回 Ping 应答，拿出<b>自己的 `/25` 掩码</b>做双 AND：<br>• <code>B(.130) & /25 = 192.168.1.128</code><br>• <code>A(.10)  & /25 = 192.168.1.0</code><br><b>结果不等！</b>B 认定 A 根本不在自己网段，绝不直接发给 A，而是要把回包发给<b>默认网关</b>！',
+            formula: '<div class="f-title">B 视角双 AND (/25)</div>B(.130) & /25 = <span class="f-amber">192.168.1.128</span><br>A(.10)  & /25 = <span class="f-red">192.168.1.0</span><br>结论：不等 ⇒ <span class="f-red">B 认为跨网段，找默认网关！</span>',
+            pitfall: '<b>致命一击：</b>正是第 25 位的 1 vs 0，导致 B 把同在一台交换机下的邻居 A 当成了“外网陌生人”！',
+            maskHl: 1,
+            bitMode: 'bit_and', focusOct: 3,
+            andGroups: [
+              { title: '① B 自己 (192.168.1.130) AND  B的掩码 /25', ip: '192.168.1.130', cidr: 25, pill: '网络号 = .128', status: 'ok' },
+              { title: '② 目标 A (192.168.1.10)  AND  B的掩码 /25', ip: '192.168.1.10',  cidr: 25, pill: '❌ 网络号 = .0 (跨网段!)', status: 'fail' }
+            ],
+            space: [
+              { t: 'B 眼中外网 (.0/25)', r: '含 A(.10)', w: 50, bg: '#fef2f2', c: '#b91c1c', hl: true },
+              { t: 'B 眼中本网 (.128/25)', r: '含 B(.130)', w: 50, bg: '#fffbeb', c: '#b45309' }
+            ],
+            asymTopo: { step: 4 }
+          },
+          {
+            phase: '有去无回', pType: 'danger', title: '5. 回包失败（有去无回，Ping 超时）+ 默认网关排错规律',
+            desc: 'B 把回包发往默认网关；因拓扑中无路由器转发（或网关配错），回包彻底丢失！最终形成经典的<b>“有去无回，无法互通”</b>。<br><b>延伸规律：</b>同网段通信不找默认网关（网关配错也能通）；跨网段才找默认网关！',
+            formula: '<div class="f-title">最终结论</div>去程 A→B：<span class="f-green">✔ 到达</span> · 回程 B→网关：<span class="f-red">✕ 失败</span><br>综合结果：<span class="f-red">A 与 B 无法正常 IP 通信（Ping 超时）</span>',
+            pitfall: '<b>反问思考：</b>如果把 B 的 IP 改为 <code>192.168.1.50/25</code> 呢？此时 A、B 第 25 位都是 0，双方 AND 结果都是 `.0`，即使掩码不同居然也能互通！',
+            maskHl: 1,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: 'B的掩码 /25', bits: cidrToBits(25), types: 'N'.repeat(24)+'S'+'H'.repeat(7), dec: '255.255.255.128', bound: 25 },
+              { label: 'A(.10) ≠ B',  bits: ipToBits('192.168.1.10'), types: 'N'.repeat(24)+'W'+'H'.repeat(7), dec: '✕ 回程失败', bound: 25 }
+            ],
+            space: [
+              { t: '外网 (.0/25) ← A', r: '回包无法直达', w: 50, bg: '#fef2f2', c: '#b91c1c' },
+              { t: '本网 (.128/25) ← B', r: '回包丢给网关✕', w: 50, bg: '#fef2f2', c: '#b91c1c', hl: true }
+            ],
+            asymTopo: { step: 5 }
+          }
+        ]
+      },
+
+      // ==================== 场景 5：路由聚合 & 最长前缀匹配 (LPM) ====================
+      {
+        id: 's5', tag: 'spec', tagTxt: '高频必考',
+        name: '5. 路由聚合 & LPM',
+        meta: '4个/24 聚合成 /22 · 黑洞陷阱 · /22 vs /25 最长前缀匹配',
+        problem: '【408 高频必考】① 将 <b>202.118.128.0/24 ~ 202.118.131.0/24</b> 聚合为一条超网路由；② 辨析 <b>.129~.132</b> 聚合为何产生黑洞；③ 目的 IP <b>202.118.130.200</b> 同时命中 <b>/22</b> 与 <b>/25</b> 时如何转发？',
+        masks: [
+          { cidr: '/21', dec: '255.255.248.0',   bin: '11111000 (第3B)', step: '8 (第3B)',  hosts: '2046' },
+          { cidr: '/22', dec: '255.255.252.0',   bin: '11111100 (第3B)', step: '4 (第3B)',  hosts: '1022' },
+          { cidr: '/24', dec: '255.255.255.0',   bin: '11111111 (第3B)', step: '1 (第3B)',  hosts: '254'  },
+          { cidr: '/25', dec: '255.255.255.128', bin: '10000000 (第4B)', step: '128(第4B)', hosts: '126'  }
+        ],
+        steps: [
+          {
+            phase: '二进制对齐', pType: '', title: '1. 将 4 个 /24 网络号转为 32 位二进制并对齐第 3 字节',
+            desc: '路由聚合（构成超网）的核心方法：<b>把所有待聚合的网络号写成二进制，从左往右找“最长公共前缀”</b>！观察第 3 字节：<code>128, 129, 130, 131</code>。',
+            formula: '<div class="f-title">第 3 字节二进制展开</div>128 = <span class="f-blue">100000</span>00₂ · 129 = <span class="f-blue">100000</span>01₂<br>130 = <span class="f-blue">100000</span>10₂ · 131 = <span class="f-blue">100000</span>11₂',
+            pitfall: '<b>心算技巧：</b>连续 4 个从 4 的倍数开始的 `/24`（如 128~131），刚好完美聚合成一个 `/22`！',
+            maskHl: 2,
+            bitMode: 'aggregate', focusOct: 2, diffBit: 22,
+            aggRows: [
+              { label: '.128.0/24', bits: ipToBits('202.118.128.0'), dec: '128' },
+              { label: '.129.0/24', bits: ipToBits('202.118.129.0'), dec: '129' },
+              { label: '.130.0/24', bits: ipToBits('202.118.130.0'), dec: '130' },
+              { label: '.131.0/24', bits: ipToBits('202.118.131.0'), dec: '131' }
+            ],
+            space: [
+              { t: '.128/24', r: '128', w: 25, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '.129/24', r: '129', w: 25, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '.130/24', r: '130', w: 25, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '.131/24', r: '131', w: 25, bg: '#eff6ff', c: '#1d4ed8' }
+            ]
+          },
+          {
+            phase: '公共前缀聚合', pType: 'host', title: '2. 扫描停在第 23 位分歧处 ⇒ 聚合为 202.118.128.0/22',
+            desc: '前 <b>22 位</b>完全相同，第 23 位出现 0 和 1 的分歧！保留前 22 位，其余 10 位全置 0，得到完美聚合路由：<b><code>202.118.128.0/22</code></b>（掩码 <code>255.255.252.0</code>），路由表从 4 条骤减为 1 条！',
+            formula: '<div class="f-title">完美聚合结果</div>最长公共前缀 = <span class="f-green">22 位</span><br>超网路由：<span class="f-green">202.118.128.0/22</span>（严丝合缝包含 128~131）',
+            pitfall: '<b>聚合原则：</b>路由器通告超网路由可大幅缩小路由表、加快查表速度并减少路由更新开销。',
+            maskHl: 1,
+            bitMode: 'aggregate', focusOct: 2, diffBit: 22,
+            aggRows: [
+              { label: '.128.0/24', bits: ipToBits('202.118.128.0'), dec: '前22位同' },
+              { label: '.129.0/24', bits: ipToBits('202.118.129.0'), dec: '前22位同' },
+              { label: '.130.0/24', bits: ipToBits('202.118.130.0'), dec: '前22位同' },
+              { label: '.131.0/24', bits: ipToBits('202.118.131.0'), dec: '前22位同' }
+            ],
+            space: [
+              { t: '✔ 聚合超网：202.118.128.0/22 (1条代替4条!)', r: '覆盖 .128.0 ~ .131.255', u: '零冗余、无黑洞', w: 100, bg: '#ecfdf5', c: '#047857', hl: true }
+            ]
+          },
+          {
+            phase: '路由黑洞陷阱', pType: 'danger', title: '3. 路由黑洞对照：若聚合 .129~.132，分歧提前至第 22 位！',
+            desc: '如果 4 个网段变成 <code>.129, .130, .131, .132</code>，因为 <code>132 = 10000<b>1</b>00₂</code>，第 22 位就发生分歧！强行聚合会退化为 <code>202.118.128.0/21</code>（覆盖 128~135），把根本不存在的 <code>.128, .133, .134, .135</code> 全部吞入形成<b>路由黑洞</b>！',
+            formula: '<div class="f-title">黑洞警示</div>131 = 10000<span class="f-red">0</span>11₂ vs 132 = 10000<span class="f-red">1</span>00₂<br>公共前缀仅 <span class="f-red">21 位</span> ⇒ 吞入 4 个无关 /24！',
+            pitfall: '<b>408 常考判断：</b>聚合 4 个连续 /24 不一定能聚成 /22！起始编号必须是 <b>4 的倍数</b>（如 128、132、136）才行！',
+            maskHl: 0,
+            bitMode: 'aggregate', focusOct: 2, diffBit: 21,
+            aggRows: [
+              { label: '.129.0/24', bits: ipToBits('202.118.129.0'), dec: '第22位=0' },
+              { label: '.130.0/24', bits: ipToBits('202.118.130.0'), dec: '第22位=0' },
+              { label: '.131.0/24', bits: ipToBits('202.118.131.0'), dec: '第22位=0' },
+              { label: '.132.0/24', bits: ipToBits('202.118.132.0'), dec: '第22位=1!' }
+            ],
+            space: [
+              { t: '黑洞 .128', r: '无关!', w: 12.5, bg: '#fef2f2', c: '#b91c1c' },
+              { t: '真实网段 .129 ~ .132', r: '仅4个真实', w: 50, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '黑洞 .133~.135', r: '无关!', w: 37.5, bg: '#fef2f2', c: '#b91c1c', hl: true }
+            ]
+          },
+          {
+            phase: 'LPM 双组 AND', pType: 'warn', title: '4. 最长前缀匹配实战：202.118.130.200 同时命中 /22 与 /25！',
+            desc: '目的 IP <code>202.118.130.200</code> 到达路由器，逐行与路由表做 AND：<br>• <b>表项 1 (<code>202.118.128.0/22</code>)</b>：AND 结果为 <code>202.118.128.0</code> ✅ 匹配！<br>• <b>表项 2 (<code>202.118.130.128/25</code>)</b>：AND 结果为 <code>202.118.130.128</code> ✅ 也匹配！',
+            formula: '<div class="f-title">双表项同时命中</div>AND /22 = 202.118.128.0 <span class="f-green">✔ 命中 (长度22)</span><br>AND /25 = 202.118.130.128 <span class="f-amber">✔ 命中 (长度25)</span>',
+            pitfall: '<b>查表铁律：</b>路由器绝不是“匹配到第一条就停”，而是必须查遍所有匹配项，选掩码最长的！',
+            maskHl: 3,
+            bitMode: 'bit_and', focusOct: 3,
+            andGroups: [
+              { title: '表项1：202.118.130.200 AND /22 (255.255.252.0)', ip: '202.118.130.200', cidr: 22, pill: '✅ 匹配 .128.0/22', status: 'ok' },
+              { title: '表项2：202.118.130.200 AND /25 (255.255.255.128)', ip: '202.118.130.200', cidr: 25, pill: '★ 匹配 .130.128/25 (更长!)', status: 'ok' }
+            ],
+            space: [
+              { t: '表项1：202.118.128.0/22 (范围大、较粗略)', r: '含 1024 地址', w: 65, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '★ 表项2：.130.128/25 (更具体，胜出!)', r: '掩码 /25 > /22', w: 35, bg: '#fef3c7', c: '#92400e', hl: true }
+            ]
+          },
+          {
+            phase: 'LPM 决策结论', pType: 'host', title: '5. 掩码长度对决：/25 > /22 ⇒ 选择更具体的 /25 接口转发！',
+            desc: '依据<b>最长前缀匹配原则（LPM）</b>，前缀越长代表路由越精确，因此选定 <code>202.118.130.128/25</code> 对应的接口转发！特殊情况：主机路由 <code>/32</code> 优先级最高，默认路由 <code>/0</code> 优先级最低。',
+            formula: '<div class="f-title">LPM 优先级排序</div>/32 (特定主机) &gt; /25 &gt; /22 &gt; ... &gt; /0 (默认路由)',
+            pitfall: '<b>口诀：</b>“宁选最细小胡同，不走宽泛大马路”——掩码越长越优先！',
+            maskHl: 3,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '表项1 /22', bits: cidrToBits(22), types: 'N'.repeat(22)+'H'.repeat(10), dec: '长度 22', bound: 22 },
+              { label: '表项2 /25', bits: cidrToBits(25), types: 'N'.repeat(25)+'H'.repeat(7),  dec: '★ 长度 25 胜!', bound: 25 }
+            ],
+            space: [
+              { t: '最终转发决策：命中 202.118.130.128/25 接口 ✔', r: '25 > 22', w: 100, bg: '#ecfdf5', c: '#047857', hl: true }
+            ]
+          }
+        ]
+      },
+
+      // ==================== 场景 6：/30 反推对端 & 特殊掩码/IP ====================
+      {
+        id: 's6', tag: 'spec', tagTxt: '真题秒杀',
+        name: '6. /30 反推 & 特例',
+        meta: '201.1.3.9/30 秒推对端 .10 · /30 vs /31 vs /32 · 特殊IP',
+        problem: '【408 真题秒杀】路由器 R1 与 R2 之间的点对点链路使用 <b>201.1.3.x/30</b> 编址，已知 R1 接口 IP 为 <b>201.1.3.9</b>，请反推 R2 接口 IP，并对比 <b>/30、/31、/32</b> 与高频特殊 IP。',
+        masks: [
+          { cidr: '/30', dec: '255.255.255.252', bin: '11111100', step: '4', hosts: '2 (常规点对点)' },
+          { cidr: '/31', dec: '255.255.255.254', bin: '11111110', step: '2', hosts: '2 (RFC 3021)' },
+          { cidr: '/32', dec: '255.255.255.255', bin: '11111111', step: '1', hosts: '1 (主机路由)' }
+        ],
+        steps: [
+          {
+            phase: '/30 块结构', pType: 'warn', title: '1. /30 掩码深度剖析：每 4 个数切一块（1网 + 2主 + 1广）',
+            desc: '<code>/30</code> 即 <code>255.255.255.252</code>，仅剩 <b>2 位主机号</b>，块步长 <code>256 - 252 = 4</code>！每块 4 个地址：第 1 个是网络号（4 的倍数），中间 2 个是链路两端可用 IP，最后 1 个是广播地址！',
+            formula: '<div class="f-title">/30 块切分规律</div>块0: .0(网) | <span class="f-green">.1, .2</span> | .3(广)<br>块1: .4(网) | <span class="f-green">.5, .6</span> | .7(广)<br>块2: .8(网) | <span class="f-amber">.9, .10</span> | .11(广)',
+            pitfall: '<b>秒杀口诀：</b>遇到 `/30`，把末字节除以 4 找最近的 4 的倍数（如 9 → 8），立刻锁定 4 地址块！',
+            maskHl: 0,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '掩码 /30', bits: cidrToBits(30), types: 'N'.repeat(24)+'SSSSSS'+'HH', dec: '.252 (步4)', bound: 30, borrow: [24,25,26,27,28,29] }
+            ],
+            weightCalc: '末字节 11111100₂ = 252  |  步长 = 256 - 252 = 4  |  可用主机 = 2² - 2 = 2',
+            space: [
+              { t: '块0 (.0/30)', r: '.0~.3', u: '.1 / .2', w: 25, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '块1 (.4/30)', r: '.4~.7', u: '.5 / .6', w: 25, bg: '#ecfdf5', c: '#047857' },
+              { t: '★ 块2 (.8/30)', r: '.8~.11', u: '.9 / .10', w: 25, bg: '#fef3c7', c: '#92400e', hl: true },
+              { t: '块3 (.12/30)', r: '.12~.15', u: '.13 / .14', w: 25, bg: '#f5f3ff', c: '#6d28d9' }
+            ]
+          },
+          {
+            phase: '真题实战反推', pType: 'host', title: '2. 逐位 AND 锁定块 .8~.11 ⇒ 对端 R2 接口必为 201.1.3.10！',
+            desc: '将 R1 接口 <code>201.1.3.9</code> 与 <code>/30 (.252)</code> 逐位 AND：末字节 <code>00001001 & 11111100 = 00001000 = 8</code>！<br>块 <code>.8~.11</code> 中只有 <code>.9</code> 和 <code>.10</code> 两个可用 IP，既然 R1 占了 <code>.9</code>，对端 R2 必然是 <b><code>201.1.3.10</code></b>！（不是 `.8` 也不是 `.11`！）',
+            formula: '<div class="f-title">反推验证</div>201.1.3.9 AND /30 = <span class="f-blue">201.1.3.8</span> (网络号)<br>广播地址 = 201.1.3.11<br>可用 IP 仅 {.9, .10} ⇒ R2 = <span class="f-green">201.1.3.10 ✔</span>',
+            pitfall: '<b>408 经典坑：</b>很多同学会误选 `.8`！切记 `.8` 是网络地址（末两位 `00`），绝不能配给路由器接口！',
+            maskHl: 0,
+            bitMode: 'bit_and', focusOct: 3,
+            andGroups: [
+              { title: '201.1.3.9  AND  /30 (255.255.255.252)', ip: '201.1.3.9', cidr: 30, pill: '✅ 网络号 .8 ⇒ 对端必为 .10', status: 'ok' }
+            ],
+            space: [
+              { t: '.8 (网络号❌)', r: '00', w: 25, bg: '#fef2f2', c: '#b91c1c', noRes: true },
+              { t: 'R1: .9 (已占)', r: '01', w: 25, bg: '#eff6ff', c: '#1d4ed8', noRes: true },
+              { t: '★ R2: .10 (答案!)', r: '10', w: 25, bg: '#ecfdf5', c: '#047857', hl: true, noRes: true },
+              { t: '.11 (广播❌)', r: '11', w: 25, bg: '#fef2f2', c: '#b91c1c', noRes: true }
+            ]
+          },
+          {
+            phase: '特殊掩码对比', pType: '', title: '3. 横向对比 /30 vs /31 vs /32',
+            desc: '• <b><code>/30</code></b>：传统点对点标准，4 地址仅 2 个可用（利用率 50%）；<br>• <b><code>/31</code> (RFC 3021)</b>：现代点对点链路专享，取消网络号与广播号，2 个地址全可用（利用率 100%）；<br>• <b><code>/32</code></b>：单主机路由（如环回口 Loopback），精确匹配唯一 IP。',
+            formula: '<div class="f-title">利用率对比</div>/30: 2/4 = 50% · /31: <span class="f-green">2/2 = 100%</span> · /32: <span class="f-blue">单主机路由</span>',
+            pitfall: '<b>考试说明：</b>408 常规选择题若问点对点链路子网掩码，默认选 `/30`；若明确提及 RFC 3021 则选 `/31`。',
+            maskHl: 1,
+            bitMode: 'compare_mask', focusOct: 3,
+            rows: [
+              { label: '/30 (.252)', bits: cidrToBits(30), types: 'N'.repeat(30)+'HH', dec: '4址/2主', bound: 30 },
+              { label: '/31 (.254)', bits: cidrToBits(31), types: 'N'.repeat(31)+'H',  dec: '2址/2主', bound: 31 },
+              { label: '/32 (.255)', bits: cidrToBits(32), types: 'N'.repeat(32),     dec: '1址/主机', bound: 32 }
+            ],
+            space: [
+              { t: '/30 (4址: 2主+2保留)', r: '传统点对点', w: 45, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '/31 (2址全用)', r: 'RFC 3021', w: 30, bg: '#ecfdf5', c: '#047857', hl: true },
+              { t: '/32 (单主机)', r: 'Loopback', w: 25, bg: '#f5f3ff', c: '#6d28d9' }
+            ]
+          },
+          {
+            phase: '特殊 IP 盘点', pType: 'danger', title: '4. 408 高频特殊保留 IP 与三段私有 IP 速记',
+            desc: '• <code>0.0.0.0</code>：本网本主机（仅作源，如 DHCP Discover）；<br>• <code>255.255.255.255</code>：受限广播（仅作目的，路由器不转发）；<br>• <code>127.0.0.1</code>：环回测试（不出网卡）；<br>• <b>三段私有 IP</b>：<code>10.0.0.0/8</code>、<code>172.16.0.0/12</code>、<code>192.168.0.0/16</code>（公网路由器不转发，需 NAT）。',
+            formula: '<div class="f-title">私有 IP 必背三段</div>A类：10.0.0.0/8<br>B类：172.16.0.0 ~ 172.31.255.255 (/12)<br>C类：192.168.0.0 ~ 192.168.255.255 (/16)',
+            pitfall: '<b>高频陷阱：</b><code>172.32.0.1</code> 是公网 IP 不是私有 IP！B 类私网仅到 <code>172.31</code>！',
+            maskHl: 2,
+            bitMode: 'compare_mask', focusOct: 0,
+            rows: [
+              { label: '10.0.0.0/8',    bits: ipToBits('10.0.0.0'),    types: 'N'.repeat(8)+'H'.repeat(24),  dec: 'A类私网', bound: 8 },
+              { label: '172.16.0.0/12', bits: ipToBits('172.16.0.0'),  types: 'N'.repeat(12)+'H'.repeat(20), dec: 'B类私网', bound: 12 },
+              { label: '192.168.0/16',  bits: ipToBits('192.168.0.0'), types: 'N'.repeat(16)+'H'.repeat(16), dec: 'C类私网', bound: 16 }
+            ],
+            space: [
+              { t: '10.0.0.0/8 (1个A类)', r: '私网', w: 33.3, bg: '#eff6ff', c: '#1d4ed8' },
+              { t: '172.16~31/12 (16个B类)', r: '私网', w: 33.4, bg: '#fffbeb', c: '#b45309' },
+              { t: '192.168/16 (256个C类)', r: '私网', w: 33.3, bg: '#ecfdf5', c: '#047857' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. 渲染引擎：32位二进制舞台 + 扫描动画 + 地址切割条 + SVG 附图
+    // =========================================================================
+    const SPEEDS = [{ label: '0.75x', ms: 3400 }, { label: '1x', ms: 2500 }, { label: '1.5x', ms: 1650 }, { label: '2x', ms: 1150 }];
+    const state = { sceneIdx: 0, stepIdx: 0, playing: false, timer: null, speedIdx: 1, scanTimers: [] };
+
+    function clearScanTimers() {
+      state.scanTimers.forEach(id => clearTimeout(id));
+      state.scanTimers = [];
+    }
+
+    function stopPlay() {
+      state.playing = false;
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+
+    function renderBitRuler(focusOct) {
+      const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+      let html = `<div class="bit-ruler-row mono"><div class="bit-row-label">位序号 / 权值</div>`;
+      for (let o = 0; o < 4; o++) {
+        const isF = o === focusOct;
+        html += `<div class="ruler-oct ${isF ? 'weights' : ''}">`;
+        for (let b = 0; b < 8; b++) {
+          html += `<span>${isF ? weights[b] : (o * 8 + b + 1)}</span>`;
+        }
+        html += `</div>`;
+      }
+      html += `<div class="bit-row-dec" style="font-size:10px;color:var(--text-muted);">十进制</div></div>`;
+      return html;
+    }
+
+    function renderBitRow(label, bits, types, dec, focusOct, opt = {}) {
+      let html = `<div class="bit-grid-row mono"><div class="bit-row-label">${label}</div>`;
+      for (let o = 0; o < 4; o++) {
+        html += `<div class="octet-group ${o === focusOct ? 'focus-oct' : ''}">`;
+        for (let b = 0; b < 8; b++) {
+          const idx = o * 8 + b;
+          const ch = bits[idx];
+          const t = types ? types[idx] : 'N';
+          let cls = t === 'N' ? 'b-net' : t === 'S' ? 'b-sub' : t === 'H' ? 'b-host' : t === 'W' ? 'b-warn' : t === '1' ? 'b-m1' : 'b-m0';
+          if (opt.borrow && opt.borrow.includes(idx)) cls += ' b-borrow';
+          if (opt.diffBit === idx) cls += ' b-diff';
+          if (opt.bound && idx === opt.bound - 1) cls += ' b-bound-right';
+          html += `<div class="b-cell ${cls}" data-bidx="${idx}">${ch}</div>`;
+        }
+        html += `</div>`;
+      }
+      html += `<div class="bit-row-dec">${dec}</div></div>`;
+      return html;
+    }
+
+    function renderBitStage(st) {
+      clearScanTimers();
+      const stage = $('bitStage');
+      const wBar = $('weightCalcBar');
+      wBar.style.display = st.weightCalc ? 'flex' : 'none';
+      if (st.weightCalc) wBar.textContent = '🧮 ' + st.weightCalc;
+
+      if (st.bitMode === 'compare_mask') {
+        $('bitStageTitle').textContent = '🔬 32 位二进制解剖与掩码边界对比（红虚线 = 网络/主机分界线）';
+        let html = renderBitRuler(st.focusOct);
+        st.rows.forEach(r => {
+          html += renderBitRow(r.label, r.bits, r.types, r.dec, st.focusOct, { borrow: r.borrow, bound: r.bound });
+        });
+        stage.innerHTML = html;
+      } else if (st.bitMode === 'bit_and') {
+        $('bitStageTitle').textContent = '⚡ 逐位“与(AND)”运算扫描动画（&1 原样保留，&0 全部清零）';
+        let html = renderBitRuler(st.focusOct);
+        st.andGroups.forEach((g, gi) => {
+          const info = calcSubnetInfo(g.ip, g.cidr);
+          const mTypes = g.cidr > 0 ? '1'.repeat(g.cidr) + '0'.repeat(32 - g.cidr) : '0'.repeat(32);
+          const ipTypes = 'N'.repeat(g.cidr) + 'H'.repeat(32 - g.cidr);
+          html += `<div class="and-group ${g.status}" data-andg="${gi}">
+            <div class="and-group-head">
+              <span class="mono">${g.title}</span>
+              <span class="res-pill ${g.status}">${g.pill}</span>
+            </div>
+            ${renderBitRow('IP 地址', info.ipB, ipTypes, g.ip, st.focusOct, { bound: g.cidr })}
+            ${renderBitRow('子网掩码', info.mB, mTypes, '/' + g.cidr, st.focusOct, { bound: g.cidr })}
+            ${renderBitRow('AND 结果', info.netB, ipTypes, info.netIp, st.focusOct, { bound: g.cidr })}
+          </div>`;
+        });
+        stage.innerHTML = html;
+        runScanAnimation(stage, 32);
+      } else if (st.bitMode === 'aggregate') {
+        $('bitStageTitle').textContent = '📡 多网络最长公共前缀扫描（红框 = 首个分歧位）';
+        let html = renderBitRuler(st.focusOct);
+        const types = 'N'.repeat(st.diffBit) + 'H'.repeat(32 - st.diffBit);
+        st.aggRows.forEach(r => {
+          html += renderBitRow(r.label, r.bits, types, r.dec, st.focusOct, { diffBit: st.diffBit, bound: st.diffBit });
+        });
+        stage.innerHTML = html;
+        runScanAnimation(stage, st.diffBit + 1);
+      }
+    }
+
+    function runScanAnimation(container, stopAt) {
+      clearScanTimers();
+      for (let i = 0; i < stopAt; i++) {
+        const tid = setTimeout(() => {
+          container.querySelectorAll('.b-scan-active').forEach(el => el.classList.remove('b-scan-active'));
+          container.querySelectorAll(`.b-cell[data-bidx="${i}"]`).forEach(el => el.classList.add('b-scan-active'));
+        }, i * 26);
+        state.scanTimers.push(tid);
+      }
+      const endTid = setTimeout(() => {
+        container.querySelectorAll('.b-scan-active').forEach(el => el.classList.remove('b-scan-active'));
+      }, stopAt * 26 + 220);
+      state.scanTimers.push(endTid);
+    }
+
+    function renderVlsmTree(cfg) {
+      const act = new Set(cfg.active || []);
+      const nd = (id, x, y, t, sub, bg, bd) => {
+        const isA = act.has(id);
+        return `<g transform="translate(${x},${y})">
+          <rect x="-54" y="-20" width="108" height="40" rx="9" fill="${isA ? bg : '#ffffff'}" stroke="${isA ? bd : '#cbd5e1'}" stroke-width="${isA ? 2.6 : 1.4}"/>
+          <text text-anchor="middle" y="-2" font-size="11" font-weight="800" fill="${isA ? bd : '#475569'}">${t}</text>
+          <text text-anchor="middle" y="12" font-size="9.5" font-weight="700" fill="#64748b" class="mono">${sub}</text>
+        </g>`;
+      };
+      return `
+        <div style="font-size:11px;font-weight:800;color:var(--text-muted);margin-bottom:4px;">🌳 VLSM 二叉划分树（哈夫曼树防重叠视角）</div>
+        <svg viewBox="0 0 680 215" style="width:100%;height:auto;display:block;">
+          <line x1="250" y1="30" x2="120" y2="85" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="250" y1="30" x2="380" y2="85" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="380" y1="85" x2="275" y2="140" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="380" y1="85" x2="495" y2="140" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="495" y1="140" x2="405" y2="190" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="495" y1="140" x2="585" y2="190" stroke="#94a3b8" stroke-width="2"/>
+          <text x="172" y="54" font-size="10.5" font-weight="800" fill="#2563eb">0</text>
+          <text x="322" y="54" font-size="10.5" font-weight="800" fill="#475569">1</text>
+          <text x="315" y="110" font-size="10.5" font-weight="800" fill="#059669">10</text>
+          <text x="448" y="110" font-size="10.5" font-weight="800" fill="#475569">11</text>
+          <text x="432" y="166" font-size="10.5" font-weight="800" fill="#d97706">110</text>
+          <text x="552" y="166" font-size="10.5" font-weight="800" fill="#dc2626">111→111000</text>
+          ${nd('root', 250, 26, '根 .0/24', '256 地址', '#eff6ff', '#2563eb')}
+          ${nd('dev',  120, 85, '研发 .0/25', '126台 (左0)', '#eff6ff', '#2563eb')}
+          ${nd('r1',   380, 85, '右枝 .128/25', '128 地址', '#f8fafc', '#475569')}
+          ${nd('mkt',  275, 140, '市场 .128/26', '62台 (10)', '#ecfdf5', '#059669')}
+          ${nd('r11',  495, 140, '剩余 .192/26', '64 地址', '#f8fafc', '#475569')}
+          ${nd('fin',  405, 190, '财务 .192/27', '30台 (110)', '#fffbeb', '#d97706')}
+          ${nd('p2p',  585, 190, '专线 .224/30', '2口 + 余28', '#fef2f2', '#dc2626')}
+        </svg>`;
+    }
+
+    function renderAsymTopo(cfg) {
+      const s = cfg.step;
+      const fwd = s === 3 ? `<line x1="128" y1="55" x2="435" y2="55" stroke="#059669" stroke-width="3.2" stroke-dasharray="6,4"/><rect x="235" y="26" width="120" height="20" rx="8" fill="#059669"/><text x="295" y="39.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">✔ 去程: Ping 请求直达</text>` : '';
+      const ret = s >= 4 ? `<line x1="435" y1="68" x2="585" y2="68" stroke="#dc2626" stroke-width="3.2" stroke-dasharray="5,4"/><rect x="455" y="80" width="136" height="20" rx="8" fill="#dc2626"/><text x="523" y="93.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">✕ 回程发往网关失败!</text>` : '';
+      return `
+        <div style="font-size:11px;font-weight:800;color:var(--text-muted);margin-bottom:4px;">🔌 非对称掩码通信拓扑（有去无回演示）</div>
+        <svg viewBox="0 0 680 112" style="width:100%;height:auto;display:block;">
+          <line x1="120" y1="58" x2="265" y2="58" stroke="#94a3b8" stroke-width="2.5"/>
+          <line x1="345" y1="58" x2="440" y2="58" stroke="#94a3b8" stroke-width="2.5"/>
+          <line x1="515" y1="58" x2="585" y2="58" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4,3"/>
+          ${fwd}${ret}
+          <rect x="20" y="34" width="105" height="48" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="72" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1d4ed8">主机 A (/24)</text>
+          <text x="72" y="70" text-anchor="middle" font-size="10" font-weight="700" fill="#334155" class="mono">.1.10</text>
+
+          <rect x="260" y="38" width="90" height="40" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+          <text x="305" y="62" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">Switch</text>
+
+          <rect x="435" y="34" width="105" height="48" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+          <text x="487" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">主机 B (/25)</text>
+          <text x="487" y="70" text-anchor="middle" font-size="10" font-weight="700" fill="#334155" class="mono">.1.130</text>
+
+          <rect x="580" y="38" width="84" height="40" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3"/>
+          <text x="622" y="62" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b91c1c">默认网关✕</text>
+        </svg>`;
+    }
+
+    function renderStep() {
+      const sc = SCENES[state.sceneIdx];
+      const st = sc.steps[state.stepIdx];
+      if (!st) return;
+
+      // 题目横幅
+      $('pbBadge').textContent = sc.tagTxt;
+      $('pbMeta').textContent = sc.meta;
+      $('pbText').innerHTML = sc.problem;
+
+      // 左侧二进制舞台
+      renderBitStage(st);
+
+      // 地址空间切割条
+      $('spaceBar').innerHTML = (st.space || []).map(seg => `
+        <div class="space-seg ${seg.hl ? 'hl' : ''} ${seg.noRes ? 'no-res' : ''}" style="width:${seg.w}%;background:${seg.bg};color:${seg.c};">
+          <div class="seg-title">${seg.t}</div>
+          <div class="seg-range">${seg.r || ''}</div>
+          ${seg.u ? `<div class="seg-usable">${seg.u}</div>` : ''}
+        </div>`).join('');
+
+      // 额外 SVG（VLSM 二叉树 / 非对称拓扑）
+      const extra = $('extraSvgWrap');
+      if (st.vlsmTree) {
+        extra.style.display = 'block';
+        extra.innerHTML = renderVlsmTree(st.vlsmTree);
+      } else if (st.asymTopo) {
+        extra.style.display = 'block';
+        extra.innerHTML = renderAsymTopo(st.asymTopo);
+      } else {
+        extra.style.display = 'none';
+      }
+
+      // 右侧解说卡
+      $('stepCard').className = `card step-card ${st.pType || ''}`;
+      $('stepCounter').textContent = `步骤 ${state.stepIdx + 1} / ${sc.steps.length}`;
+      $('phaseBadge').textContent = st.phase;
+      $('phaseBadge').className = `phase-badge ${st.pType || ''}`;
+      $('stepTitle').textContent = st.title;
+      $('stepDesc').innerHTML = st.desc;
+      $('formulaBox').innerHTML = st.formula;
+      $('pitfallBody').innerHTML = st.pitfall;
+
+      // 掩码对比表
+      $('maskCompareBody').innerHTML = sc.masks.map((m, i) => `
+        <tr class="${st.maskHl === i ? 'hl-row' : ''}">
+          <td><b>${m.cidr}</b></td><td>${m.dec}</td><td>${m.bin}</td><td>${m.step}</td><td>${m.hosts}</td>
+        </tr>`).join('');
+
+      // 悬浮栏同步
+      $('dockStep').textContent = `${state.stepIdx + 1}/${sc.steps.length}`;
+      $('dockSlider').max = sc.steps.length - 1;
+      $('dockSlider').value = state.stepIdx;
+      $('btnPrev').disabled = state.stepIdx === 0;
+      $('btnNext').disabled = state.stepIdx === sc.steps.length - 1;
+    }
+
+    function renderSceneTabs() {
+      $('sceneTabs').innerHTML = SCENES.map((s, idx) => `
+        <button class="scene-tab ${idx === state.sceneIdx ? 'active' : ''}" data-idx="${idx}">
+          <span class="tab-tag ${s.tag}">${s.tagTxt}</span>
+          <span>${s.name}</span>
+        </button>`).join('');
+      $('sceneTabs').querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopPlay();
+          state.sceneIdx = Number(btn.dataset.idx);
+          state.stepIdx = 0;
+          renderSceneTabs();
+          renderStep();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. 弹窗 1（掩码速查表） & 弹窗 2（实时掩码对比沙盘）
+    // =========================================================================
+    function initCheatTable() {
+      const notes = {
+        16: 'B类默认', 21: '8个/24聚合', 22: '4个/24聚合/千台', 24: 'C类默认',
+        25: '126台/一分为二', 26: '62台/四等分', 27: '30台', 28: '14台',
+        30: '点对点专线(2口)', 31: 'RFC3021点对点', 32: '单主机路由'
+      };
+      let html = '';
+      for (let c = 16; c <= 32; c++) {
+        const mB = cidrToBits(c);
+        const mIp = bitsToIp(mB);
+        const octIdx = c <= 24 ? 2 : 3;
+        const octBin = mB.slice(octIdx * 8, octIdx * 8 + 8);
+        const octVal = parseInt(octBin, 2);
+        const step = c === 32 ? '1' : (c === 16 ? '256(第3B)' : `${256 - octVal}${c < 24 ? '(第3B)' : ''}`);
+        const hosts = c === 32 ? '1' : (c === 31 ? '2(特殊)' : (Math.pow(2, 32 - c) - 2).toLocaleString());
+        html += `<tr class="${[22,24,25,26,30].includes(c) ? 'hl-blue' : ''}">
+          <td><b>/${c}</b></td><td>${mIp}</td><td>${octBin}</td><td>${step}</td><td>${hosts}</td><td>${notes[c] || '-'}</td>
+        </tr>`;
+      }
+      $('cheatTableBody').innerHTML = html;
+
+      // 填充沙盘下拉框
+      let opts = '';
+      for (let c = 8; c <= 32; c++) opts += `<option value="${c}">/${c} (${bitsToIp(cidrToBits(c))})</option>`;
+      $('sbMaskA').innerHTML = opts;
+      $('sbMaskB').innerHTML = opts;
+      $('sbMaskA').value = '24';
+      $('sbMaskB').value = '25';
+    }
+
+    function runSandbox() {
+      const ip = $('sbIp').value.trim();
+      const cA = Number($('sbMaskA').value);
+      const cB = Number($('sbMaskB').value);
+      const infoA = calcSubnetInfo(ip, cA);
+      const errEl = $('sbError');
+      if (!infoA) {
+        errEl.textContent = '⚠️ 请输入合法的 IPv4 地址（例如 192.168.1.130 或 172.16.5.0）！';
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+      const infoB = calcSubnetInfo(ip, cB);
+      const sameNet = infoA.netIp === infoB.netIp;
+      const focusOct = Math.max(cA, cB) > 24 ? 3 : 2;
+
+      const stage = $('sbBitStage');
+      stage.innerHTML = renderBitRuler(focusOct) +
+        `<div class="and-group ${sameNet ? 'ok' : 'fail'}">
+          <div class="and-group-head"><span>掩码 A (/${cA}) 逐位 AND</span><span class="res-pill info">网络号：${infoA.netIp}/${cA}</span></div>
+          ${renderBitRow('IP 地址', infoA.ipB, 'N'.repeat(cA)+'H'.repeat(32-cA), ip, focusOct, { bound: cA })}
+          ${renderBitRow('掩码 A', infoA.mB, '1'.repeat(cA)+'0'.repeat(32-cA), '/' + cA, focusOct, { bound: cA })}
+          ${renderBitRow('结果 A', infoA.netB, 'N'.repeat(cA)+'H'.repeat(32-cA), infoA.netIp, focusOct, { bound: cA })}
+        </div>
+        <div class="and-group ${sameNet ? 'ok' : 'fail'}">
+          <div class="and-group-head"><span>掩码 B (/${cB}) 逐位 AND</span><span class="res-pill ${sameNet ? 'ok' : 'fail'}">网络号：${infoB.netIp}/${cB} (${sameNet ? '网络号相同' : '网络号不同!'})</span></div>
+          ${renderBitRow('IP 地址', infoB.ipB, 'N'.repeat(cB)+'H'.repeat(32-cB), ip, focusOct, { bound: cB })}
+          ${renderBitRow('掩码 B', infoB.mB, '1'.repeat(cB)+'0'.repeat(32-cB), '/' + cB, focusOct, { bound: cB })}
+          ${renderBitRow('结果 B', infoB.netB, 'N'.repeat(cB)+'H'.repeat(32-cB), infoB.netIp, focusOct, { bound: cB })}
+        </div>`;
+
+      const mkCard = (title, c, inf) => `
+        <div class="sb-res-card mono">
+          <h4>${title} (/${c})</h4>
+          <div class="sb-kv"><span>点分十进制掩码</span><b>${inf.maskIp}</b></div>
+          <div class="sb-kv"><span>网络地址</span><b style="color:var(--net);">${inf.netIp}</b></div>
+          <div class="sb-kv"><span>广播地址</span><b style="color:var(--warn);">${inf.bcastIp}</b></div>
+          <div class="sb-kv"><span>可用主机范围</span><b style="color:var(--host);">${inf.firstUsable} ~ ${inf.lastUsable}</b></div>
+          <div class="sb-kv"><span>可用主机数</span><b>${inf.usable.toLocaleString()}</b></div>
+        </div>`;
+      $('sbCards').innerHTML = mkCard('掩码 A 解析结果', cA, infoA) + mkCard('掩码 B 解析结果', cB, infoB);
+    }
+
+    // =========================================================================
+    // 5. 悬浮控制栏、自由拖拽、弹窗与快捷键绑定
+    // =========================================================================
+    $('btnReplay').addEventListener('click', () => renderBitStage(SCENES[state.sceneIdx].steps[state.stepIdx]));
+    $('btnReset').addEventListener('click', () => { stopPlay(); state.stepIdx = 0; renderStep(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); if (state.stepIdx > 0) { state.stepIdx--; renderStep(); } });
+    $('btnNext').addEventListener('click', () => {
+      stopPlay();
+      if (state.stepIdx < SCENES[state.sceneIdx].steps.length - 1) { state.stepIdx++; renderStep(); }
+    });
+
+    $('btnPlay').addEventListener('click', () => {
+      if (state.playing) {
+        stopPlay();
+      } else {
+        if (state.stepIdx >= SCENES[state.sceneIdx].steps.length - 1) state.stepIdx = 0;
+        state.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderStep();
+        state.timer = setInterval(() => {
+          if (state.stepIdx < SCENES[state.sceneIdx].steps.length - 1) { state.stepIdx++; renderStep(); }
+          else stopPlay();
+        }, SPEEDS[state.speedIdx].ms);
+      }
+    });
+
+    $('btnSpeed').addEventListener('click', () => {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[state.speedIdx].label;
+      if (state.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+
+    $('dockSlider').addEventListener('input', (e) => { stopPlay(); state.stepIdx = Number(e.target.value); renderStep(); });
+
+    $('btnCollapse').addEventListener('click', () => $('floatingDock').classList.add('collapsed'));
+    $('btnExpandDock').addEventListener('click', () => $('floatingDock').classList.remove('collapsed'));
+    $('btnCenter').addEventListener('click', () => {
+      const d = $('floatingDock');
+      d.style.left = '50%'; d.style.top = 'auto'; d.style.bottom = '20px'; d.style.transform = 'translateX(-50%)';
+    });
+
+    // Pointer Events 自由拖拽（兼容鼠标与触屏 + 视口边界保护）
+    (function initDockDrag() {
+      const dock = $('floatingDock'), handle = $('dragHandle');
+      let dragging = false, ox = 0, oy = 0;
+      handle.addEventListener('pointerdown', (e) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true;
+        ox = e.clientX - r.left;
+        oy = e.clientY - r.top;
+        dock.style.transform = 'none';
+        dock.style.bottom = 'auto';
+        dock.style.left = r.left + 'px';
+        dock.style.top = r.top + 'px';
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        dock.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, e.clientX - ox)) + 'px';
+        dock.style.top  = Math.max(8, Math.min(window.innerHeight - r.height - 8, e.clientY - oy)) + 'px';
+      });
+      handle.addEventListener('pointerup', () => dragging = false);
+      handle.addEventListener('pointercancel', () => dragging = false);
+    })();
+
+    // 弹窗控制
+    $('btnOpenCheat').addEventListener('click', () => $('cheatModal').classList.add('open'));
+    $('btnOpenSandbox').addEventListener('click', () => { $('sandboxModal').classList.add('open'); runSandbox(); });
+    $('btnSbCalc').addEventListener('click', runSandbox);
+    $('sbMaskA').addEventListener('change', runSandbox);
+    $('sbMaskB').addEventListener('change', runSandbox);
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => $(btn.dataset.close).classList.remove('open'));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(mb => {
+      mb.addEventListener('click', (e) => { if (e.target === mb) mb.classList.remove('open'); });
+    });
+
+    // 全局快捷键（输入框聚焦或弹窗打开时自动禁用）
+    window.addEventListener('keydown', (e) => {
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if ($('cheatModal').classList.contains('open') || $('sandboxModal').classList.contains('open')) return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    // 启动初始化
+    window.onload = () => {
+      initCheatTable();
+      renderSceneTabs();
+      renderStep();
+    };
+  </script>
+</body>
+</html>
