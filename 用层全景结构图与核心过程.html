@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>考研 408 计算机网络：应用层全景结构图与核心过程动画</title>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+
+      /* 五大模块主题色 */
+      --m1: #475569; --m1-bg: #f1f5f9; --m1-bd: #cbd5e1; /* 6.1 蓝灰 */
+      --m2: #2563eb; --m2-bg: #eff6ff; --m2-bd: #bfdbfe; /* 6.2 湛蓝 */
+      --m3: #d97706; --m3-bg: #fffbeb; --m3-bd: #fde68a; /* 6.3 琥珀橙 */
+      --m4: #059669; --m4-bg: #ecfdf5; --m4-bd: #a7f3d0; /* 6.4 翠绿 */
+      --m5: #7c3aed; --m5-bg: #f5f3ff; --m5-bd: #ddd6fe; /* 6.5 紫罗兰 */
+
+      --danger: #dc2626; --danger-bg: #fef2f2; --danger-bd: #fecaca;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 108px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* ==================== 顶部导航栏 ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-back-map {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--m2);
+      background: var(--m2-bg);
+      color: var(--m2);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .btn-back-map:hover { background: var(--m2); color: #fff; }
+    .btn-back-map.show { display: inline-flex; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+    .brand h1 { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p  { font-size: 11px; color: var(--text-muted); }
+
+    .nav-pages {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      background: var(--bg-soft);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .page-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .page-btn:hover { background: rgba(255,255,255,0.75); color: var(--text-main); }
+    .page-btn.active {
+      background: #ffffff;
+      color: var(--m2);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .btn-ref {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--m5-bd);
+      background: var(--m5-bg);
+      color: var(--m5);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .btn-ref:hover { background: var(--m5); color: #fff; border-color: var(--m5); }
+
+    /* ==================== 主容器与页面切换 ==================== */
+    main {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 18px 0;
+    }
+    .page-view { display: none; }
+    .page-view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+    }
+
+    /* 标签体系 */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.5px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .tag-must { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-bd); }
+    .tag-warn { background: var(--m3-bg); color: var(--m3); border: 1px solid var(--m3-bd); }
+    .tag-link {
+      background: var(--m5-bg); color: var(--m5); border: 1px solid var(--m5-bd);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .tag-link:hover { background: var(--m5); color: #fff; }
+
+    .btn-jump {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 9px rgba(37, 99, 235, 0.26);
+      transition: all 0.16s;
+    }
+    .btn-jump:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-jump.lg {
+      width: 100%;
+      justify-content: center;
+      padding: 10px 16px;
+      font-size: 13px;
+      margin-top: 12px;
+      border-radius: 11px;
+    }
+
+    /* ==================== 主视图：全景结构图 + 右侧精讲栏 ==================== */
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .map-tools-left { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tool-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tool-btn:hover { border-color: var(--m2); color: var(--m2); }
+    .tool-btn.act-red  { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .tool-btn.act-blue { background: var(--m2); border-color: var(--m2); color: #fff; }
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 68fr) minmax(320px, 32fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) { .map-layout { grid-template-columns: 1fr; } }
+
+    .tree-card { padding: 0; overflow: hidden; }
+    .tree-scroll {
+      overflow-x: auto;
+      padding: 20px 18px;
+      background-color: #ffffff;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .tree-stage {
+      position: relative;
+      display: inline-block;
+      min-width: 100%;
+    }
+    #mapSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .t-branch {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 36px;
+    }
+    .t-children {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .t-branch[data-depth="0"] > .t-children { gap: 18px; }
+
+    .t-node {
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 9px 12px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      flex-shrink: 0;
+    }
+    .t-node:hover { border-color: var(--m2); transform: translateY(-1px); }
+    .t-node.selected {
+      border-color: var(--m2) !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+    }
+    .t-node.link-hl {
+      border-color: var(--m5) !important;
+      background: var(--m5-bg) !important;
+      box-shadow: 0 0 0 3.5px rgba(124, 58, 237, 0.35) !important;
+    }
+
+    .t-node.d0 {
+      width: 175px;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border-color: #0f172a;
+      color: #ffffff;
+      text-align: center;
+      padding: 15px 12px;
+    }
+    .t-node.d0 .nt { color: #fff; font-size: 14px; justify-content: center; }
+    .t-node.d0 .ns { color: #cbd5e1; }
+
+    .t-node.d1 { width: 196px; border-left: 4px solid var(--m1); }
+    .t-node.d1.c2 { border-left-color: var(--m2); }
+    .t-node.d1.c3 { border-left-color: var(--m3); }
+    .t-node.d1.c4 { border-left-color: var(--m4); }
+    .t-node.d1.c5 { border-left-color: var(--m5); }
+    .t-node.d2 { width: 305px; }
+
+    .nt {
+      font-size: 12.6px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .ns {
+      font-size: 11.3px;
+      color: var(--text-sub);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    body.compact-map .ns { display: none; }
+    body.focus-must .t-node:not(.d0):not(.is-must) { opacity: 0.26; }
+    body.focus-must .t-node.is-must { box-shadow: 0 0 0 2.5px rgba(220, 38, 38, 0.25); }
+
+    /* 右侧精讲面板 */
+    .detail-panel {
+      position: sticky;
+      top: 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .detail-title { font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
+    .detail-sec { margin-top: 9px; font-size: 12.6px; color: var(--text-sub); line-height: 1.62; }
+    .detail-sec code {
+      background: var(--bg-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11.6px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .box-red {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-bd);
+      color: #991b1b;
+      font-size: 12.2px;
+      line-height: 1.58;
+    }
+    .box-amber {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--m3-bg);
+      border: 1px solid var(--m3-bd);
+      color: #92400e;
+      font-size: 12.2px;
+      line-height: 1.58;
+    }
+
+    /* ==================== 4 个专属动画页统一布局 ==================== */
+    .case-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .case-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s;
+    }
+    .case-btn:hover { border-color: var(--m2); color: var(--m2); }
+    .case-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .cb-pill { font-size: 10px; padding: 1.5px 6px; border-radius: 999px; font-weight: 800; }
+    .cb-pill.norm { background: var(--m2-bg); color: var(--m2); }
+    .cb-pill.spec { background: var(--danger-bg); color: var(--danger); }
+    .case-btn.active .cb-pill.norm { background: #3b82f6; color: #fff; }
+    .case-btn.active .cb-pill.spec { background: #ef4444; color: #fff; }
+
+    .anim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.52fr) minmax(335px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1060px) { .anim-grid { grid-template-columns: 1fr; } }
+
+    .stage-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kicker { font-size: 11.5px; font-weight: 800; color: var(--text-muted); }
+    .btn-replay {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-replay:hover { border-color: var(--m2); color: var(--m2); background: var(--m2-bg); }
+
+    .svg-box {
+      background: #ffffff;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .svg-box svg { width: 100%; height: auto; display: block; }
+
+    .step-card { border-left: 4px solid var(--m2); }
+    .step-card.amber  { border-left-color: var(--m3); }
+    .step-card.green  { border-left-color: var(--m4); }
+    .step-card.purple { border-left-color: var(--m5); }
+    .step-card.danger { border-left-color: var(--danger); }
+
+    .step-title { font-size: 15.5px; font-weight: 800; margin-bottom: 7px; line-height: 1.38; }
+    .step-desc { font-size: 12.8px; color: var(--text-sub); line-height: 1.65; }
+    .step-desc code {
+      background: var(--bg-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11.8px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .cmd-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+    .cmd-box .cg { color: #34d399; font-weight: 800; }
+    .cmd-box .ca { color: #fbbf24; font-weight: 800; }
+    .cmd-box .cr { color: #f87171; font-weight: 800; }
+    .cmd-box .cb { color: #60a5fa; font-weight: 800; }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .stat-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .stat-box small { display: block; font-size: 10.5px; color: var(--text-muted); font-weight: 700; }
+    .stat-box strong { font-size: 15px; font-weight: 900; color: var(--text-main); }
+
+    /* ==================== 深色毛玻璃悬浮控制胶囊栏 ==================== */
+    .floating-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.36);
+      padding: 8px 14px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      color: #f8fafc;
+      user-select: none;
+      max-width: calc(100vw - 20px);
+    }
+    .floating-dock.visible { display: flex; }
+    .floating-dock.collapsed .dock-full { display: none; }
+    .floating-dock:not(.collapsed) .dock-mini { display: none; }
+
+    .drag-handle {
+      cursor: grab;
+      padding: 4px;
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      touch-action: none;
+    }
+    .drag-handle:active { cursor: grabbing; color: #fff; }
+    .dock-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.88);
+      color: #f1f5f9;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .dock-btn:hover:not(:disabled) { background: rgba(51, 65, 85, 0.96); transform: translateY(-1px); }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-main {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-color: rgba(147, 197, 253, 0.55);
+      padding: 7px 15px;
+      min-width: 88px;
+      justify-content: center;
+    }
+    .dock-btn.next-hi { background: #f8fafc; color: #0f172a; border-color: #fff; }
+    .dock-prog { display: flex; align-items: center; gap: 7px; }
+    .dock-step { font-size: 11.5px; font-weight: 800; min-width: 40px; text-align: center; }
+    .dock-slider { width: 100px; accent-color: #60a5fa; cursor: pointer; }
+    @media (max-width: 820px) {
+      .dock-slider { width: 62px; }
+      .floating-dock:not(.collapsed) { border-radius: 18px; flex-wrap: wrap; justify-content: center; }
+    }
+
+    /* ==================== 全局协议对比速查模态框 ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 1020px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    }
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 2;
+    }
+    .modal-body { padding: 16px 20px 22px; overflow-x: auto; }
+    .close-btn { border: none; background: var(--bg-soft); width: 30px; height: 30px; border-radius: 8px; font-size: 18px; cursor: pointer; }
+    .ref-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+    .ref-table th, .ref-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    .ref-table th { background: var(--bg-soft); font-weight: 800; white-space: nowrap; }
+    .ref-table td:first-child { font-weight: 800; color: var(--m2); background: #fafcff; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部固定导航栏 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="header-left">
+        <button id="btnBackMap" class="btn-back-map">← 返回全景结构图</button>
+        <div class="brand">
+          <div class="brand-icon">408</div>
+          <div>
+            <h1>应用层全景结构图与核心过程动画</h1>
+            <p>6.1 应用模型 · 6.2 DNS · 6.3 FTP · 6.4 电子邮件 · 6.5 万维网与 HTTP</p>
+          </div>
+        </div>
+      </div>
+
+      <nav id="navPages" class="nav-pages" aria-label="页面切换">
+        <button class="page-btn active" data-page="page-map">🗺️ 全景结构图</button>
+        <button class="page-btn" data-page="page-dns">🌐 DNS解析动画</button>
+        <button class="page-btn" data-page="page-ftp">📁 FTP双连接</button>
+        <button class="page-btn" data-page="page-mail">✉️ 邮件/Webmail</button>
+        <button class="page-btn" data-page="page-http">⚡ HTTP与RTT</button>
+      </nav>
+
+      <button id="btnOpenRef" class="btn-ref">📊 应用层协议全维度对比速查表</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- =================================================================== -->
+    <!-- 主视图：🗺️ 第 6 章 应用层 408 全景知识结构图 -->
+    <!-- =================================================================== -->
+    <section id="page-map" class="page-view active">
+      <div class="map-toolbar">
+        <div class="map-tools-left">
+          <button id="btnFocusMust" class="tool-btn">🔥 仅高亮 ★必考与⚠易错</button>
+          <button id="btnToggleCompact" class="tool-btn">🗂️ 精简骨架 / 详细展开</button>
+        </div>
+        <span style="font-size:12px;color:var(--text-muted);">💡 点击节点看右侧 408 精讲 · 点击紫色「🔗 联动」徽章高亮关联节点 · 点击「▶ 查看过程动画」进入动画页</span>
+      </div>
+
+      <div class="map-layout">
+        <div class="card tree-card">
+          <div class="tree-scroll">
+            <div class="tree-stage" id="mapStage">
+              <svg id="mapSvg"></svg>
+              <div id="mapTreeRoot"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="detail-panel">
+          <div class="card">
+            <div class="stage-head" style="margin-bottom:6px;">
+              <span class="kicker">📖 必要文字说明与 408 精讲</span>
+              <span id="detailTags"></span>
+            </div>
+            <h2 id="detailTitle" class="detail-title">第 6 章 · 应用层核心脉络</h2>
+            <div id="detailPrinciple" class="detail-sec"></div>
+            <div id="detailKey" class="detail-sec"></div>
+            <div id="detailPitfall" class="box-red"></div>
+            <div id="detailMnem" class="box-amber"></div>
+            <div id="detailJump"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4 个专属过程动画页（复用统一高颜值模板） -->
+    <!-- =================================================================== -->
+    <section id="page-dns"  class="page-view"><div class="case-bar" id="cases-dns"></div><div id="body-dns"></div></section>
+    <section id="page-ftp"  class="page-view"><div class="case-bar" id="cases-ftp"></div><div id="body-ftp"></div></section>
+    <section id="page-mail" class="page-view"><div class="case-bar" id="cases-mail"></div><div id="body-mail"></div></section>
+    <section id="page-http" class="page-view"><div class="case-bar" id="cases-http"></div><div id="body-http"></div></section>
+  </main>
+
+  <!-- ==================== 底部悬浮可拖拽深色毛玻璃控制栏 ==================== -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住拖到屏幕任意位置">⋮⋮</div>
+    <button id="btnExpandDock" class="dock-btn play-main dock-mini">🎛 控制栏</button>
+    <button id="btnReset" class="dock-btn dock-full" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn dock-full" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-main dock-full" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi dock-full" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-prog dock-full">
+      <span id="dockStep" class="dock-step mono">1 / 1</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="0" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-full mono" title="切换倍速">1x</button>
+    <button id="btnCenter" class="dock-btn dock-full" title="居中复位">⌖</button>
+    <button id="btnCollapse" class="dock-btn dock-full" title="折叠为迷你胶囊">▾</button>
+  </div>
+
+  <!-- ==================== 全局速查弹窗 ==================== -->
+  <div id="refModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📊 408 必背：应用层核心协议全维度对比速查表</h3>
+        <button id="btnCloseRef" class="close-btn">×</button>
+      </div>
+      <div class="modal-body">
+        <table class="ref-table">
+          <thead>
+            <tr><th>应用层协议</th><th>传输层协议</th><th>熟知端口</th><th>有/无状态</th><th>推/拉方向</th><th>连接特征与 408 高频考点</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>DNS</td><td>UDP (主) / TCP</td><td class="mono"><b>53</b></td><td>无状态(有缓存)</td><td>查询/应答</td><td>主机→本地递归，本地→外部迭代；超 512B/区传送用 TCP</td></tr>
+            <tr><td>FTP 控制连接</td><td>TCP</td><td class="mono"><b>21</b></td><td><b>有状态</b></td><td>带外控制</td><td>整个会话期间始终保持打开，传 7 位 ASCII 命令</td></tr>
+            <tr><td>FTP 数据连接</td><td>TCP</td><td class="mono"><b>20</b>(主动) / &gt;1023(被动)</td><td>临时连接</td><td>传文件</td><td>每传 1 个文件新建并关闭；被动模式 PASV 不用 20 端口！</td></tr>
+            <tr><td>SMTP</td><td>TCP</td><td class="mono"><b>25</b></td><td>有状态会话</td><td><b>推 (Push)</b></td><td>发件UA→发件服务器 &amp; 发件服务器→收件服务器；仅传 7 位 ASCII（靠 MIME 扩充）</td></tr>
+            <tr><td>POP3</td><td>TCP</td><td class="mono"><b>110</b></td><td>较简单</td><td><b>拉 (Pull)</b></td><td>收件UA从收件服务器拉取；两种模式：下载并删除 / 下载并保留</td></tr>
+            <tr><td>IMAP</td><td>TCP</td><td class="mono"><b>143</b></td><td><b>有状态</b></td><td><b>拉 (Pull)</b></td><td>支持远程文件夹管理与<b>部分读取</b>（先看头再下大附件）</td></tr>
+            <tr><td>HTTP</td><td>TCP</td><td class="mono"><b>80</b></td><td><b>无状态</b>(靠Cookie)</td><td>请求/响应</td><td>1.0 非持久(2RTT/对象)；1.1 持久非流水(1+N) / 流水(1+1)；Webmail 浏览器↔服务器用 HTTP！</td></tr>
+          </tbody>
+        </table>
+        <div class="box-amber" style="margin-top:0;">
+          <b>🎯 408 终极秒记口诀：</b><br>
+          “<b>DNS 53 跑 UDP</b>（递归本地迭代外）；<b>FTP 双 TCP</b>（21 控制常在线，20 主动数据传）；<b>发信推 SMTP 25</b>，<b>收信拉 POP3 110 / IMAP 143</b>，Webmail 两头换 HTTP；<b>HTTP 80 无状态</b>，Cookie 记人持久快！”
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // 1. 主视图：应用层 408 全景结构图数据（含跨模块关联）
+    // =========================================================================
+    const MAP_TREE = {
+      id: 'root', depth: 0, title: '第6章 应用层\n(进程间通信)',
+      summary: 'C/S 与 P2P 模型 · DNS · FTP · 邮件 · HTTP',
+      principle: '<b>核心脉络：</b>应用层定义运行在不同端系统上的应用程序进程如何相互传递报文。绝大多数 408 核心协议（DNS、FTP、SMTP/POP3、HTTP）均采用 <b>C/S 模型</b>。',
+      key: '<b>跨模块黄金联动：</b>① 访问网页必先经 <b>6.2 DNS</b> 解析 IP，再经 <b>6.5 HTTP</b> 拿网页；② <b>6.4 Webmail</b> 浏览器与邮件服务器之间用的正是 <b>6.5 HTTP</b>！',
+      pitfall: '⚠ 必考区分：哪些用 UDP（DNS、TFTP、SNMP），哪些用 TCP（FTP、SMTP、POP3、IMAP、HTTP）！',
+      mnem: '💡 口诀：应用层抓五块——模型、域名、文件、邮件、万维网。',
+      children: [
+        {
+          id: 'm1', depth: 1, cls: '', title: '6.1 网络应用模型',
+          summary: 'C/S 模型（主考） vs P2P 模型',
+          principle: '<b>C/S（客户/服务器）</b>：服务器永远在线、有固定 IP、客户间不直接通信、可扩展性受限。<br><b>P2P（对等）</b>：无固定服务器、任意对等方直接通信、可扩展性极强、健壮性好。',
+          key: '<b>应用归属：</b>C/S 对应 Web、FTP、DNS、电子邮件；P2P 对应 BitTorrent 等文件分发。',
+          pitfall: '⚠ 408 考点：P2P 节点既是客户又是服务器；P2P 易造成网络拥塞，故 ISP 常持限制态度。',
+          mnem: '💡 C/S 中心集中好管理，P2P 人多力量大（扩展性强）。',
+          children: [
+            {
+              id: 'm1_1', depth: 2, must: true, title: 'C/S 模型 vs P2P 模型核心对比',
+              tags: ['★ 必考'], linkTo: 'm5_1', linkTxt: '🔗 联动 Web/FTP/邮件',
+              summary: '地位/扩展性/直接通信对比；C/S 支撑 DNS/FTP/邮件/HTTP',
+              principle: 'C/S 模式下各计算机地位不平等，客户机之间不直接通信；P2P 模式下每个结点平等，减轻了中心服务器压力。',
+              key: '★ 408 常考 P2P 最短分发时间对比 C/S 分发时间的概念理解。',
+              pitfall: '⚠ 误区：C/S 模型中并非“只能一台服务器”，大型网站常使用服务器集群来解决单机瓶颈。',
+              mnem: '💡 C/S：固定在线不直连；P2P：亦客亦服扩得快。'
+            }
+          ]
+        },
+        {
+          id: 'm2', depth: 1, cls: 'c2', title: '6.2 域名系统 (DNS)',
+          summary: '域名→IP · UDP 53 · 分布式数据库',
+          principle: '将便于记忆的层次域名（如 <code>www.abc.xyz.com</code>）映射为 IP 地址，采用 C/S 模型，默认运行在 <b>UDP 53</b> 端口。',
+          key: '<b>层次域名空间：</b>右高左低，标号不区分大小写，仅允许字母/数字/连字符 <code>-</code>，单标号 ≤63 字符，全长 ≤255 字符。',
+          pitfall: '⚠ 反向解析（IP→域名）使用基础结构顶级域名 <code>.arpa</code>；超 512B 或区域传送改用 TCP 53！',
+          mnem: '💡 DNS 53 跑 UDP，右高左低不区分大小写。',
+          children: [
+            {
+              id: 'm2_1', depth: 2, must: true, title: '4 类域名服务器 & 域名解析过程',
+              tags: ['★ 必考', '⚠ 易错'], linkTo: 'm5_2', linkTxt: '🔗 联动访问网页第1步',
+              jump: 'page-dns', jumpLabel: '▶ 查看过程动画 →',
+              summary: '根/顶级/权限/本地；主机→本地递归，本地→外部迭代；高速缓存',
+              principle: '<b>4 类服务器：</b>根域名服务器、顶级域名服务器、权限（授权）域名服务器、本地域名服务器（不属于层次树但最关键）。',
+              key: '★ <b>查询次数秒算：</b>最少 0 次（命中本地高速缓存），最多按域名层级逐级迭代（根→顶级→各级权限）。',
+              pitfall: '⚠ 高速缓存有 TTL 非永久！实际中根服务器绝不用全递归查询（防负载过重）。',
+              mnem: '💡 递归只给本地做，出门一律走迭代；缓存命中 0 查询！'
+            }
+          ]
+        },
+        {
+          id: 'm3', depth: 1, cls: 'c3', title: '6.3 文件传输协议 (FTP)',
+          summary: 'TCP 双连接 · 有状态 · 21/20',
+          principle: '屏蔽异构系统细节实现可靠文件传输，基于 <b>TCP</b>，采用独特的<b>控制连接 + 数据连接</b>双并行连接。',
+          key: '<b>进程模型：</b>主进程监听 21 端口接收新请求，并发启动从属进程处理单个客户请求。',
+          pitfall: '⚠ FTP 服务器在整个会话期间必须保留用户状态（如当前目录、权限），属于<b>有状态协议</b>！',
+          mnem: '💡 FTP 双 TCP，21 控制常在线，20 主动数据传。',
+          children: [
+            {
+              id: 'm3_1', depth: 2, must: true, title: '控制连接(21) 与 数据连接(20/PASV)',
+              tags: ['★ 必考', '⚠ 易错'],
+              jump: 'page-ftp', jumpLabel: '▶ 查看过程动画 →',
+              summary: '21常开(带外7位ASCII) · 数据连接传完即关 · 主动20 vs 被动>1023',
+              principle: '控制连接（端口 21）全程保持打开，带外传输 7 位 ASCII 控制命令；每传输一个文件就新建一条数据连接，传完立刻关闭。',
+              key: '★ <b>主动模式 (PORT)</b>：服务器用 20 端口主动连客户；<b>被动模式 (PASV)</b>：服务器开随机高端口(&gt;1023)等客户来连。',
+              pitfall: '⚠ 408 易错：FTP 数据连接端口<b>不一定都是 20</b>（被动模式 PASV 不用 20）！',
+              mnem: '💡 控制带外 21 永不断，数据传完就拆散。'
+            }
+          ]
+        },
+        {
+          id: 'm4', depth: 1, cls: 'c4', title: '6.4 电子邮件',
+          summary: 'UA + 邮件服务器 · SMTP/POP3/IMAP/MIME',
+          principle: '由<b>用户代理 (UA)</b>、<b>邮件服务器</b>及<b>发送/读取协议</b>组成。发信靠推（SMTP），收信靠拉（POP3/IMAP）。',
+          key: '★ <b>MIME：</b>因 SMTP 仅能传 7 位 ASCII，MIME 通过增加首部字段和 Base64 编码支持中文与附件，<b>不改变也不取代 SMTP</b>！',
+          pitfall: '⚠ Webmail（浏览器收发邮件）中，浏览器↔邮件服务器用 <b>HTTP</b>，两邮件服务器之间仍用 <b>SMTP</b>！',
+          mnem: '💡 推靠 SMTP 25，拉靠 POP3 110 / IMAP 143，Webmail 两头换 HTTP。',
+          children: [
+            {
+              id: 'm4_1', depth: 2, must: true, title: '邮件收发、Webmail 与 MIME 编码',
+              tags: ['★ 必考', '⚠ 易错'], linkTo: 'm5_1', linkTxt: '🔗 联动 Webmail HTTP',
+              jump: 'page-mail', jumpLabel: '▶ 查看过程动画 →',
+              summary: 'SMTP直连三阶段(MAIL/RCPT/DATA) · POP3 vs IMAP · Webmail协议',
+              principle: '发送方邮件服务器直接与接收方邮件服务器建立 TCP 25 连接（不经中间邮件服务器），先 <code>RCPT TO</code> 确认就绪再 <code>DATA</code> 发正文。',
+              key: '★ <b>POP3 vs IMAP：</b>POP3 简单（下载并删除/保留）；IMAP 维护会话状态，支持远程文件夹管理与<b>部分读取</b>。',
+              pitfall: '⚠ 邮件格式中 <code>To</code> 和 <code>From</code> 必填，<code>Subject</code> 可选；SMTP 绝不能用于收件人从邮箱拉取邮件！',
+              mnem: '💡 发信推、收信拉，MIME 穿衣不换马（不换 SMTP）。'
+            }
+          ]
+        },
+        {
+          id: 'm5', depth: 1, cls: 'c5', title: '6.5 万维网 (WWW) & HTTP',
+          summary: 'URL + HTTP + HTML · TCP 80 · 无状态',
+          principle: 'WWW 三大内核：<b>URL</b>（唯一标识资源）、<b>HTTP</b>（面向事务的应用层协议，TCP 80）、<b>HTML</b>（超文本标记语言）。',
+          key: '★ <b>无状态 + Cookie：</b>HTTP 本身无状态（简化服务器支持高并发），靠 <b>Cookie + 后端数据库</b>跟踪用户状态。',
+          pitfall: '⚠ 常用状态码：<code>1xx</code> 通知、<code>2xx</code> 成功(200)、<code>3xx</code> 重定向(301)、<code>4xx</code> 客户错(404)、<code>5xx</code> 服务器错(500)。',
+          mnem: '💡 HTTP 80 面向文本无状态，Cookie 记人，GET 读 POST 添 HEAD 只看头。',
+          children: [
+            {
+              id: 'm5_1', depth: 2, must: true, title: 'HTTP 特点、报文方法与 Cookie',
+              tags: ['★ 必考'], linkTo: 'm4_1', linkTxt: '🔗 联动 Webmail',
+              summary: '无状态+Cookie · GET/HEAD/POST/CONNECT · 1xx~5xx状态码',
+              principle: 'HTTP 是面向文本的协议，请求报文含方法（<code>GET</code> 读资源、<code>HEAD</code> 只读首部、<code>POST</code> 提交数据、<code>CONNECT</code> 代理）。',
+              key: '★ Cookie 流程：首次无 Cookie → 服务器回 <code>Set-Cookie</code> → 后续请求自动带 <code>Cookie</code> 首部。',
+              pitfall: '⚠ 无状态不等于不能用持久连接！HTTP/1.1 默认使用持久连接，但协议语义依然无状态。',
+              mnem: '💡 2成功、3重定、4客错、5服错。'
+            },
+            {
+              id: 'm5_2', depth: 2, must: true, title: 'HTTP 持久/非持久 RTT 与点击 URL 全流程',
+              tags: ['★ 必考', '⚠ 易错'], linkTo: 'm2_1', linkTxt: '🔗 联动 DNS 第1步',
+              jump: 'page-http', jumpLabel: '▶ 查看过程动画 →',
+              summary: '非持久(2N) vs 持久非流水(1+N) vs 持久流水(3RTT) · 捎带GET',
+              principle: '点击链接全流程：解析 URL → DNS 查 IP → TCP 三次握手(80) → HTTP GET → 返回渲染 → TCP 四次挥手。',
+              key: '★ <b>RTT 计算核心：</b>1基础页 + 3内嵌图（共4对象）：非持久 <b>8 RTT</b>、持久非流水 <b>5 RTT</b>、持久流水 <b>3 RTT</b>！',
+              pitfall: '⚠ 408 真题高频细节：TCP 第三次握手 ACK 可以<b>捎带第一个 HTTP GET 请求</b>！',
+              mnem: '💡 非持久双倍算，持久非流水加 1 算，流水线一把全端完！'
+            }
+          ]
+        }
+      ]
+    };
+
+    const NODE_MAP = {};
+    (function idx(n) { NODE_MAP[n.id] = n; (n.children || []).forEach(idx); })(MAP_TREE);
+
+    function renderMapNode(n) {
+      const cls = ['t-node', `d${n.depth}`, n.cls || '', n.must ? 'is-must' : ''].filter(Boolean).join(' ');
+      const tags = (n.tags || []).map(t => `<span class="tag ${t.includes('必考') ? 'tag-must' : 'tag-warn'}">${t}</span>`).join('');
+      const link = n.linkTo ? `<span class="tag tag-link" data-link="${n.linkTo}">${n.linkTxt}</span>` : '';
+      const jump = n.jump ? `<div><button class="btn-jump" data-jump="${n.jump}">${n.jumpLabel}</button></div>` : '';
+      const kids = n.children && n.children.length ? `<div class="t-children">${n.children.map(renderMapNode).join('')}</div>` : '';
+      return `
+        <div class="t-branch" data-depth="${n.depth}">
+          <div class="${cls}" id="mn-${n.id}" data-nid="${n.id}">
+            <div class="nt"><span>${n.title.replace(/\n/g, '<br>')}</span>${tags}${link}</div>
+            <div class="ns">${n.summary}</div>
+            ${jump}
+          </div>
+          ${kids}
+        </div>`;
+    }
+
+    function drawMapLines() {
+      const stage = $('mapStage'), svg = $('mapSvg');
+      if (!stage || !svg || !$('page-map').classList.contains('active')) return;
+      const sr = stage.getBoundingClientRect();
+      if (!sr.width) return;
+      let html = '';
+      stage.querySelectorAll('.t-branch').forEach(br => {
+        const p = br.firstElementChild;
+        const cw = br.querySelector(':scope > .t-children');
+        if (!p || !cw) return;
+        const pr = p.getBoundingClientRect();
+        const x1 = pr.right - sr.left, y1 = pr.top + pr.height / 2 - sr.top;
+        const d = Number(br.dataset.depth);
+        cw.querySelectorAll(':scope > .t-branch').forEach(cb => {
+          const c = cb.firstElementChild;
+          if (!c) return;
+          const cr = c.getBoundingClientRect();
+          const x2 = cr.left - sr.left, y2 = cr.top + cr.height / 2 - sr.top;
+          const mx = x1 + (x2 - x1) * 0.52;
+          const color = d === 0 ? '#2563eb' : '#94a3b8';
+          html += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${mx.toFixed(1)} ${y1.toFixed(1)}, ${mx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${d === 0 ? 2.2 : 1.6}" opacity="0.82"/>`;
+          html += `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3" fill="${color}"/>`;
+        });
+      });
+      svg.innerHTML = html;
+    }
+
+    function selectMapNode(nid, hlTarget = null) {
+      const n = NODE_MAP[nid] || MAP_TREE;
+      document.querySelectorAll('.t-node').forEach(el => {
+        el.classList.toggle('selected', el.dataset.nid === n.id);
+        el.classList.toggle('link-hl', hlTarget && el.dataset.nid === hlTarget);
+      });
+      $('detailTitle').textContent = n.title.replace(/\n/g, ' ');
+      $('detailTags').innerHTML = (n.tags || []).map(t => `<span class="tag ${t.includes('必考') ? 'tag-must' : 'tag-warn'}">${t}</span>`).join(' ');
+      $('detailPrinciple').innerHTML = `<b>【核心原理】</b>${n.principle}`;
+      $('detailKey').innerHTML = `<b>【408 必考要点】</b>${n.key}`;
+      $('detailPitfall').innerHTML = `<b>【高频易错陷阱】</b>${n.pitfall}`;
+      $('detailMnem').innerHTML = `<b>【真题速记口诀】</b>${n.mnem}`;
+      $('detailJump').innerHTML = n.jump
+        ? `<button class="btn-jump lg" data-jump="${n.jump}">${n.jumpLabel}（进入专属过程动画）</button>` : '';
+      $('detailJump').querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.jump)));
+    }
+
+    // =========================================================================
+    // 2. 四大专属动画页面确定性场景数据
+    // =========================================================================
+    const ANIM_DATA = {
+      // -------------------- 动画页 1：DNS --------------------
+      dns: [
+        {
+          id: 'comb', type: 'norm', label: '递归 + 迭代结合查询 www.abc.xyz.com',
+          nodes: [
+            { id: 'H', x: 75,  y: 220, l: '💻 主机', sub: '发递归请求', bg: '#eff6ff', bd: '#2563eb' },
+            { id: 'L', x: 255, y: 220, l: '🏢 本地DNS', sub: '含高速缓存', bg: '#fffbeb', bd: '#d97706' },
+            { id: 'R', x: 545, y: 65,  l: '🌐 根服务器', sub: 'Root (.)', bg: '#f1f5f9', bd: '#475569' },
+            { id: 'T', x: 545, y: 168, l: '🏷️ 顶级 .com', sub: 'TLD', bg: '#f1f5f9', bd: '#475569' },
+            { id: 'X', x: 545, y: 272, l: '🔑 xyz.com', sub: '权限DNS 1', bg: '#f1f5f9', bd: '#475569' },
+            { id: 'A', x: 545, y: 375, l: '🎯 abc.xyz.com', sub: '权限DNS 2', bg: '#ecfdf5', bd: '#059669' }
+          ],
+          steps: [
+            {
+              phase: '1. 递归请求', pType: '', proto: 'DNS · UDP 53',
+              title: '主机向本地域名服务器发出递归查询请求',
+              desc: '主机想知道 <code>www.abc.xyz.com</code> 的 IP，向默认本地域名服务器发送 <b>递归查询</b>（UDP 53）：意思是“你帮我查到底，直接给我最终 IP”。',
+              cmd: 'Host ──[DNS Query: www.abc.xyz.com (RD=1 递归)]──▶ Local DNS',
+              pitfall: '⚠ 必考：主机 → 本地域名服务器通常采用「递归查询」。',
+              stats: [['本地对外查询', '0 次'], ['本地缓存状态', '待查'], ['总UDP交互', '1 报文'], ['查询模式', '递归']],
+              pkts: [{ u: 'H', v: 'L', txt: '递归查 www...', c: '#2563eb' }]
+            },
+            {
+              phase: '2. 缓存未命中', pType: 'amber', proto: 'Local Cache',
+              title: '本地域名服务器查高速缓存 → 未命中！',
+              desc: '本地 DNS 先检索自身高速缓存表，没有 <code>www.abc.xyz.com</code> 的记录，于是以 DNS 客户身份向上发起<b>迭代查询</b>。',
+              cmd: 'Local Cache Lookup("www.abc.xyz.com") ⇒ <span class="cr">MISS (未命中)</span>',
+              pitfall: '⚠ 若此处命中，对外查询次数就是 0 次！',
+              stats: [['本地对外查询', '0 次'], ['本地缓存状态', 'MISS'], ['总UDP交互', '1 报文'], ['查询模式', '准备迭代']],
+              hl: ['L']
+            },
+            {
+              phase: '3. 迭代问根', pType: '', proto: 'DNS · UDP 53',
+              title: '第 1 次对外迭代：问根服务器 → 根返回 .com 顶级服务器 IP',
+              desc: '本地 DNS 问<b>根域名服务器</b>。根服务器不替它查，直接回复：“我不知道最终 IP，但你可以去问 <code>.com</code> 顶级服务器（IP = x.x.x.x）”。',
+              cmd: 'Local ──▶ Root: 查 www.abc.xyz.com<br>Root ──▶ Local: <span class="cb">Referral → .com TLD IP</span>',
+              pitfall: '⚠ 根服务器知道所有顶级域名服务器的 IP 地址！',
+              stats: [['本地对外查询', '1 次'], ['本地缓存状态', 'MISS'], ['总UDP交互', '3 报文'], ['当前询问', '根 (.)']],
+              pkts: [{ u: 'L', v: 'R', txt: '① 问根', c: '#2563eb' }, { u: 'R', v: 'L', txt: '去问.com', c: '#059669', delay: 420 }]
+            },
+            {
+              phase: '4. 迭代问顶级', pType: '', proto: 'DNS · UDP 53',
+              title: '第 2 次对外迭代：问 .com 顶级服务器 → 返回 xyz.com 权限 IP',
+              desc: '本地 DNS 向 <code>.com</code> 顶级服务器发起迭代查询，获知下一步应询问权限域名服务器 <code>xyz.com</code>。',
+              cmd: 'Local ──▶ .com: 查 www.abc.xyz.com<br>.com ──▶ Local: <span class="cb">Referral → xyz.com NS IP</span>',
+              pitfall: '⚠ 每一次迭代，本地 DNS 都是自己发问、自己收指向下一级的地址。',
+              stats: [['本地对外查询', '2 次'], ['本地缓存状态', 'MISS'], ['总UDP交互', '5 报文'], ['当前询问', '顶级 .com']],
+              pkts: [{ u: 'L', v: 'T', txt: '② 问.com', c: '#2563eb' }, { u: 'T', v: 'L', txt: '去问xyz', c: '#059669', delay: 420 }]
+            },
+            {
+              phase: '5. 迭代问权限1', pType: '', proto: 'DNS · UDP 53',
+              title: '第 3 次对外迭代：问 xyz.com → 返回 abc.xyz.com 权限 IP',
+              desc: '本地 DNS 继续向 <code>xyz.com</code> 权限服务器发问，得知子域 <code>abc.xyz.com</code> 由下一级权限服务器管辖。',
+              cmd: 'Local ──▶ xyz.com: 查 www.abc.xyz.com<br>xyz.com ──▶ Local: <span class="cb">Referral → abc.xyz.com IP</span>',
+              pitfall: '⚠ 注意域名层级：www.abc.xyz.com 有 4 级（根 → com → xyz → abc），最多要发 4 次对外查询！',
+              stats: [['本地对外查询', '3 次'], ['本地缓存状态', 'MISS'], ['总UDP交互', '7 报文'], ['当前询问', 'xyz.com']],
+              pkts: [{ u: 'L', v: 'X', txt: '③ 问xyz', c: '#2563eb' }, { u: 'X', v: 'L', txt: '去问abc', c: '#059669', delay: 420 }]
+            },
+            {
+              phase: '6. 迭代问权限2', pType: 'green', proto: 'DNS · UDP 53',
+              title: '第 4 次对外迭代：问 abc.xyz.com → 终于拿到最终 IP！',
+              desc: '本地 DNS 询问最终权限服务器 <code>abc.xyz.com</code>，权限服务器查库返回权威答案：<b><code>A 记录: 130.18.10.1</code></b>！',
+              cmd: 'abc.xyz.com ──▶ Local: <span class="cg">Answer: www.abc.xyz.com = 130.18.10.1 (TTL=3600s)</span>',
+              pitfall: '⚠ 每台主机都必须在某个权限域名服务器处登记！',
+              stats: [['本地对外查询', '4 次 (最多)'], ['本地缓存状态', '准备写入'], ['总UDP交互', '9 报文'], ['结果', '130.18.10.1']],
+              pkts: [{ u: 'L', v: 'A', txt: '④ 问abc', c: '#2563eb' }, { u: 'A', v: 'L', txt: 'IP=130.18.10.1', c: '#059669', delay: 420 }]
+            },
+            {
+              phase: '7. 缓存并回复', pType: 'green', proto: 'Cache + UDP 53',
+              title: '写入本地高速缓存 (带 TTL) 并回复主机，解析完成！',
+              desc: '本地 DNS 将 <code>www.abc.xyz.com → 130.18.10.1</code> 存入高速缓存（设置生存时间 TTL），再将最终 IP 返回给主机。总计对外发出 <b>4 次</b>迭代查询！',
+              cmd: 'Local Cache <span class="cg">WRITE(www.abc.xyz.com → 130.18.10.1, TTL=3600s)</span><br>Local ──▶ Host: 130.18.10.1 ✔',
+              pitfall: '🔥 408 真题经典结论：解析 www.abc.xyz.com 时，本地 DNS 对外查询最少 0 次、最多 4 次！',
+              stats: [['本地对外查询', '4 次'], ['本地缓存状态', '✔ 已缓存(TTL)'], ['总UDP交互', '10 报文'], ['状态', '解析成功']],
+              pkts: [{ u: 'L', v: 'H', txt: '返回 130.18.10.1 ✔', c: '#059669' }]
+            }
+          ]
+        },
+        {
+          id: 'cache', type: 'spec', label: '高速缓存命中（0次查询）与部分缓存命中',
+          nodes: [
+            { id: 'H', x: 75,  y: 220, l: '💻 主机', sub: '发递归请求', bg: '#eff6ff', bd: '#2563eb' },
+            { id: 'L', x: 265, y: 220, l: '🏢 本地DNS', sub: '⚡ 高速缓存', bg: '#ecfdf5', bd: '#059669' },
+            { id: 'R', x: 545, y: 95,  l: '🌐 根服务器', sub: '跳过不问!', bg: '#f1f5f9', bd: '#cbd5e1' },
+            { id: 'T', x: 545, y: 220, l: '🏷️ 顶级 .com', sub: '已缓存其IP', bg: '#eff6ff', bd: '#2563eb' },
+            { id: 'A', x: 545, y: 345, l: '🎯 权限服务器', sub: '返回最终IP', bg: '#ecfdf5', bd: '#059669' }
+          ],
+          steps: [
+            {
+              phase: '完全缓存命中', pType: 'green', proto: '0 次对外查询',
+              title: '情形 1：本地高速缓存直接命中 → 对外发出 0 次查询！',
+              desc: '同校另一台主机刚查过 <code>www.abc.xyz.com</code> 且 TTL 未过期。本次主机发来请求，本地 DNS 直接从内存缓存返回 <code>130.18.10.1</code>，<b>对外查询次数 = 0</b>！',
+              cmd: 'Local Cache <span class="cg">HIT!</span> → 直接回复 Host (对外查询 = 0 次)',
+              pitfall: '⚠ 高速缓存并非永久有效！超过 TTL 后必须丢弃，以防目标网站更换 IP 后查到过期地址。',
+              stats: [['本地对外查询', '0 次 (最少)'], ['缓存状态', '⚡ 完全命中'], ['耗时', '极低'], ['TTL', '有效期内']],
+              pkts: [{ u: 'H', v: 'L', txt: '查 www...', c: '#2563eb' }, { u: 'L', v: 'H', txt: '缓存秒回 ✔', c: '#059669', delay: 400 }]
+            },
+            {
+              phase: '部分缓存命中', pType: 'amber', proto: '跳过根服务器',
+              title: '情形 2：缓存了 .com 顶级服务器 IP → 跳过根服务器直问 .com！',
+              desc: '实际互联网中，本地 DNS 几乎都缓存了顶级域（如 <code>.com</code>、<code>.cn</code>）的服务器地址，因此可直接跳过根服务器，大幅减少全网根服务器压力！',
+              cmd: '跳过 Root ──▶ Local 直接向 .com 发起查询 → 再问权限服务器',
+              pitfall: '🔥 高速缓存两大优点：① 极大提高 DNS 查询效率；② 显著减少因特网上的 DNS 查询报文数量。',
+              stats: [['本地对外查询', '跳过根 (-1次)'], ['缓存状态', '部分命中(.com)'], ['根服务器负载', '大幅减轻'], ['模式', '迭代']],
+              pkts: [{ u: 'L', v: 'T', txt: '跳过根直问.com', c: '#d97706' }, { u: 'L', v: 'A', txt: '再问权限', c: '#059669', delay: 420 }]
+            }
+          ]
+        },
+        {
+          id: 'rec', type: 'spec', label: '全递归 vs 迭代对比（为何根拒绝递归）& 反向解析/TCP',
+          nodes: [
+            { id: 'H', x: 75,  y: 220, l: '💻 主机', sub: '等待结果', bg: '#eff6ff', bd: '#2563eb' },
+            { id: 'L', x: 235, y: 220, l: '🏢 本地DNS', sub: '挂起等待', bg: '#fffbeb', bd: '#d97706' },
+            { id: 'R', x: 405, y: 120, l: '🌐 根服务器', sub: '🔥 过载崩溃!', bg: '#fef2f2', bd: '#dc2626' },
+            { id: 'T', x: 575, y: 220, l: '🏷️ 顶级 .com', sub: '挂起等待', bg: '#fef2f2', bd: '#dc2626' },
+            { id: 'A', x: 405, y: 330, l: '🎯 权限DNS', sub: '层层回传', bg: '#ecfdf5', bd: '#059669' }
+          ],
+          steps: [
+            {
+              phase: '全递归过载危机', pType: 'danger', proto: '全递归 (实际不用)',
+              title: '全递归像接力棒层层下传 → 根与顶级服务器挂起海量连接导致过载！',
+              desc: '若采用全递归：主机→本地→根→顶级→权限，结果再原路层层传回。全球数十亿请求都要<b>根域名服务器</b>替它们跑腿并维持等待状态，根服务器瞬间过载崩溃！',
+              cmd: 'Host → Local → <span class="cr">Root (挂起海量状态!)</span> → TLD → Auth (再原路返回)',
+              pitfall: '⚠ 408 必考：全递归查询给根域名服务器造成的负载过大，因此实际中几乎不使用！',
+              stats: [['根服务器负载', '🔥 极高(过载)'], ['实际采用', '❌ 几乎不用'], ['反向解析域', '.arpa'], ['大报文协议', 'TCP 53']],
+              pkts: [
+                { u: 'H', v: 'L', txt: '递归1', c: '#dc2626' },
+                { u: 'L', v: 'R', txt: '递归2(压垮根!)', c: '#dc2626', delay: 220 },
+                { u: 'R', v: 'T', txt: '递归3', c: '#dc2626', delay: 440 }
+              ]
+            },
+            {
+              phase: '补充高频考点', pType: 'green', proto: '.arpa & TCP 53',
+              title: '408 补充：反向解析 (.arpa) 与何时改用 TCP 53？',
+              desc: '① <b>反向解析（IP → 域名）</b>：使用唯一的基础结构顶级域名 <code>.arpa</code>；<br>② <b>何时用 TCP 53？</b>常规 DNS 报文短小用 <b>UDP 53</b>；但当响应超过 <b>512 字节</b>或主辅域名服务器间进行<b>区域传送（Zone Transfer）</b>时，改用 <b>TCP 53</b>！',
+              cmd: '正向: 域名→IP | 反向: IP→域名 (<span class="cg">.arpa</span>)<br>普通查询: UDP 53 | 超512B/区传送: <span class="cb">TCP 53</span>',
+              pitfall: '🎯 记住这两条补充细节，408 DNS 选择题再无死角！',
+              stats: [['常规查询', 'UDP 53'], ['超512B/区传送', 'TCP 53'], ['反向顶级域', '.arpa'], ['推荐模式', '递归+迭代']],
+              hl: ['L', 'A']
+            }
+          ]
+        }
+      ],
+
+      // -------------------- 动画页 2：FTP --------------------
+      ftp: [
+        {
+          id: 'port', type: 'norm', label: '主动模式 (PORT) 完整双连接会话（21 控制 + 20 数据）',
+          nodes: [
+            { id: 'C', x: 115, y: 210, l: '💻 FTP 客户端', sub: '控制口50001 / 数据口50002', bg: '#eff6ff', bd: '#2563eb' },
+            { id: 'S21', x: 545, y: 120, l: '🖥️ 服务器主进程', sub: '监听端口 21 (控制)', bg: '#fffbeb', bd: '#d97706' },
+            { id: 'S20', x: 545, y: 310, l: '⚙️ 数据传送进程', sub: '端口 20 (主动连客户)', bg: '#ecfdf5', bd: '#059669' }
+          ],
+          steps: [
+            {
+              phase: '1. 建控制连接', pType: '', proto: 'TCP 21 (控制)',
+              title: '客户端连接服务器 21 端口建立控制连接（全程保持打开）',
+              desc: 'FTP 服务器主进程持续监听 <b>21 号端口</b>。客户端发起 TCP 三次握手建立控制连接，服务器并发启动从属进程处理该用户。',
+              cmd: 'Client:50001 ═══[TCP 21 控制连接建立]═══▶ Server:21',
+              pitfall: '⚠ 控制连接用于传输 7 位 ASCII 控制命令（带外传送），整个会话期间一直保持打开！',
+              stats: [['21号控制连接', '🟢 已建立(常开)'], ['20号数据连接', '⚪ 未建立'], ['服务器状态', '有状态会话'], ['当前目录', '/']],
+              pkts: [{ u: 'C', v: 'S21', txt: 'TCP 21 建连', c: '#2563eb' }]
+            },
+            {
+              phase: '2. 登录与切目录', pType: 'amber', proto: '7位 ASCII · 有状态',
+              title: '经 21 端口发 USER/PASS 登录与 CWD /docs（凸显“有状态”）',
+              desc: '客户端在 21 端口发送 <code>USER alice</code>、<code>PASS ***</code> 与 <code>CWD /docs</code>。服务器必须在内存中为该用户记录<b>登录身份与当前工作目录 <code>/docs</code></b>！',
+              cmd: 'C→S(21): USER alice / PASS *** / <span class="ca">CWD /docs</span><br>S→C(21): 250 Directory changed to /docs',
+              pitfall: '🔥 408 必考对比：FTP 是<b>有状态</b>协议（记目录/权限）；HTTP 是<b>无状态</b>协议！',
+              stats: [['21号控制连接', '🟢 活跃'], ['20号数据连接', '⚪ 未建立'], ['用户状态', 'alice 已登录'], ['当前目录', '/docs']],
+              pkts: [{ u: 'C', v: 'S21', txt: 'USER + CWD /docs', c: '#d97706' }]
+            },
+            {
+              phase: '3. 请求文件+PORT', pType: '', proto: 'TCP 21',
+              title: '客户发 PORT 与 RETR a.pdf，告知自己开启的数据端口',
+              desc: '客户经 21 端口发送 <code>PORT</code>（告知客户数据端口 50002）和 <code>RETR a.pdf</code> 请求下载文件。',
+              cmd: 'C→S(21): PORT (50002) &amp; <span class="cb">RETR a.pdf</span>',
+              pitfall: '💡 控制命令与文件数据分两条连接走，称为“带外（Out-of-band）控制”。',
+              stats: [['21号控制连接', '🟢 活跃'], ['20号数据连接', '🟡 准备建立'], ['请求文件', 'a.pdf'], ['模式', '主动 PORT']],
+              pkts: [{ u: 'C', v: 'S21', txt: 'PORT + RETR a.pdf', c: '#2563eb' }]
+            },
+            {
+              phase: '4. 20口主动建连传文件', pType: 'green', proto: 'TCP 20 (数据)',
+              title: '服务器用 20 号端口主动连接客户，并行传输 a.pdf！',
+              desc: '服务器启动数据传送进程，使用熟知端口 <b>20</b> 主动向客户端 50002 发起 TCP 连接，将 <code>a.pdf</code> 传给客户端。此时<b>控制连接与数据连接并行存在</b>！',
+              cmd: 'Server:<span class="cg">20</span> ═══[主动建连 + 传输 a.pdf]═══▶ Client:50002',
+              pitfall: '⚠ 主动模式 (PORT) 下，是“服务器用 20 端口主动连客户端”！',
+              stats: [['21号控制连接', '🟢 保持打开'], ['20号数据连接', '🟢 传输 a.pdf'], ['并行TCP数', '2 条'], ['模式', '主动 PORT']],
+              pkts: [{ u: 'S20', v: 'C', txt: 'TCP 20 传 a.pdf', c: '#059669' }]
+            },
+            {
+              phase: '5. 传完即关数据连接', pType: 'amber', proto: '断开20 / 保持21',
+              title: 'a.pdf 传完后立刻关闭 20 数据连接，21 控制连接纹丝不动！',
+              desc: '文件传输完毕，服务器立刻释放数据连接并结束数据进程；而 <b>21 号控制连接继续保持打开</b>，接着客户发 <code>RETR b.jpg</code> 时会再新建并关闭第 2 条数据连接，直到发 <code>QUIT</code> 才关控制连接！',
+              cmd: 'TCP 20 <span class="ca">CLOSED</span> (传完即关) | TCP 21 <span class="cg">KEEP OPEN</span><br>下个文件 b.jpg → 再新建数据连接 → QUIT 关 21',
+              pitfall: '🔥 408 经典题：一次 FTP 会话下载 3 个文件，共需建立几条 TCP 连接？答：1(控制) + 3(数据) = 4 条！',
+              stats: [['21号控制连接', '🟢 保持打开'], ['20号数据连接', '🔴 已关闭'], ['下3个文件总连接', '1+3 = 4 条'], ['结束命令', 'QUIT']],
+              hl: ['S21']
+            }
+          ]
+        },
+        {
+          id: 'pasv', type: 'spec', label: '被动模式 (PASV) 破除“数据端口一定是 20”陷阱 & 防火墙对比',
+          nodes: [
+            { id: 'C',   x: 95,  y: 210, l: '💻 内网客户端', sub: '位于防火墙/NAT后', bg: '#eff6ff', bd: '#2563eb' },
+            { id: 'FW',  x: 320, y: 210, l: '🛡️ 防火墙/NAT', sub: '拦截外部主动连入', bg: '#fef2f2', bd: '#dc2626' },
+            { id: 'S21', x: 555, y: 120, l: '🖥️ 服务器 21口', sub: '控制连接', bg: '#fffbeb', bd: '#d97706' },
+            { id: 'SP',  x: 555, y: 310, l: '⚙️ 随机高端口', sub: '50028 (>1023)', bg: '#ecfdf5', bd: '#059669' }
+          ],
+          steps: [
+            {
+              phase: '主动模式被拦截', pType: 'danger', proto: 'PORT 被防火墙阻断',
+              title: '痛点：主动模式下服务器 20 端口主动反连客户端 → 被防火墙拦截！',
+              desc: '当客户端位于家庭路由器 NAT 或企业防火墙后面时，服务器从 20 端口主动向内网发起 TCP 连接，会被防火墙直接拦截丢弃 ❌！',
+              cmd: 'Server:20 ──▶ Firewall <span class="cr">✕ BLOCKED (禁止外网主动连入)</span>',
+              pitfall: '⚠ 这就是为什么现代浏览器和 FTP 工具默认采用“被动模式 (PASV)”！',
+              stats: [['当前模式', '主动 PORT'], ['数据连接方向', '服务器 → 客户'], ['防火墙结果', '❌ 被拦截'], ['服务器端口', '20']],
+              pkts: [{ u: 'SP', v: 'FW', txt: '20口反连 ✕拦截', c: '#dc2626' }]
+            },
+            {
+              phase: '被动模式 PASV', pType: 'green', proto: 'PASV · 高端口 >1023',
+              title: '🔥 破坑：PASV 模式下服务器开随机端口 50028 (>1023)，由客户主动连入！',
+              desc: '客户端经 21 端口发送 <code>PASV</code>；服务器开启一个<b>非熟知随机高端口（如 <code>50028 &gt; 1023</code>）</b>并回复给客户；随后<b>由客户端主动向外连接 <code>50028</code></b>，顺利穿透防火墙完成传输！',
+              cmd: 'C→S(21): PASV → S→C(21): 227 Entering Passive (<span class="cg">Port 50028</span>)<br>Client ═══[主动连入 50028]═══▶ Server:50028 ✔',
+              pitfall: '🔥 408 必考判断坑：“FTP 数据连接的服务器端端口号一定是 20”——❌ 错！被动模式 (PASV) 下服务器用大于 1023 的随机端口！',
+              stats: [['当前模式', '被动 PASV'], ['数据连接方向', '客户 → 服务器'], ['防火墙结果', '✔ 顺利穿透'], ['服务器端口', '50028 (非20!)']],
+              pkts: [
+                { u: 'C', v: 'S21', txt: '发 PASV', c: '#2563eb' },
+                { u: 'C', v: 'SP', txt: '主动连 50028 ✔', c: '#059669', delay: 380 }
+              ]
+            }
+          ]
+        }
+      ],
+
+      // -------------------- 动画页 3：电子邮件 --------------------
+      mail: [
+        {
+          id: 'trad', type: 'norm', label: '传统邮件客户端完整收发（SMTP 推 + POP3 拉）',
+          nodes: [
+            { id: 'UA1', x: 75,  y: 210, l: '💻 发件人 UA', sub: 'Outlook/Foxmail', bg: '#eff6ff', bd: '#2563eb' },
+            { id: 'MS1', x: 255, y: 210, l: '📮 发送方服务器', sub: '含发送缓存队列', bg: '#fffbeb', bd: '#d97706' },
+            { id: 'MS2', x: 445, y: 210, l: '📬 接收方服务器', sub: '含收件人邮箱', bg: '#ecfdf5', bd: '#059669' },
+            { id: 'UA2', x: 615, y: 210, l: '💻 收件人 UA', sub: '拉取邮件', bg: '#f5f3ff', bd: '#7c3aed' }
+          ],
+          steps: [
+            {
+              phase: '1. UA 推送至发件服', pType: 'amber', proto: 'SMTP · TCP 25 (推)',
+              title: '发件人 UA 用 SMTP(TCP 25) 将邮件推给发送方服务器入缓存',
+              desc: '发件人写好邮件（<code>From</code>/<code>To</code> 必填，<code>Subject</code> 可选），UA 使用 <b>SMTP</b> 将邮件推送到发送方邮件服务器的发送缓存队列中等待发送。',
+              cmd: '发件人 UA ──[SMTP (TCP 25) 推]──▶ 发送方邮件服务器缓存队列',
+              pitfall: '⚠ 发件人 UA 绝不直接把邮件发给收件人电脑，而是先交给自己的发送方邮件服务器！',
+              stats: [['当前协议', 'SMTP (推)'], ['传输层端口', 'TCP 25'], ['发送方队列', '1 封待发'], ['接收方邮箱', '空']],
+              pkts: [{ u: 'UA1', v: 'MS1', txt: 'SMTP 推(25)', c: '#d97706' }]
+            },
+            {
+              phase: '2. 服务器间 SMTP 直连', pType: 'amber', proto: 'SMTP 三阶段命令',
+              title: '发送方直接与接收方建 TCP 25 连接，执行 MAIL → RCPT → DATA → QUIT',
+              desc: '发送方 SMTP 客户扫描缓存，<b>直接</b>与接收方邮件服务器建立 TCP 25 连接（不经中间邮件服务器），依次交互：<br>① <code>MAIL FROM</code> → <code>250 OK</code><br>② <code>RCPT TO</code>（先确认接收方准备好，避免白发大邮件浪费资源！）→ <code>250 OK</code><br>③ <code>DATA</code> 传正文 → <code>QUIT</code> / <code>221</code> 释放连接。',
+              cmd: 'MAIL FROM:&lt;a@x.com&gt; → 250 OK<br><span class="ca">RCPT TO:&lt;b@y.com&gt;</span> → 250 OK → DATA → QUIT / 221',
+              pitfall: '🔥 408 必考：RCPT 命令的作用是先确认接收方系统是否准备好接收，避免浪费通信资源！',
+              stats: [['当前协议', 'SMTP (推)'], ['传输层端口', 'TCP 25'], ['发送方队列', '已清空'], ['接收方邮箱', '✔ 收到1封']],
+              pkts: [{ u: 'MS1', v: 'MS2', txt: 'MAIL/RCPT/DATA', c: '#d97706' }]
+            },
+            {
+              phase: '3. POP3 拉取邮件', pType: 'purple', proto: 'POP3 · TCP 110 (拉)',
+              title: '收件人 UA 用 POP3(TCP 110) 从接收方邮箱“拉取”邮件',
+              desc: '收件人上线后，UA 使用 <b>POP3 (TCP 110)</b> 从接收方邮件服务器的用户邮箱中<b>拉取（Pull）</b>邮件。POP3 有两种工作方式：<b>下载并删除</b>（服务器不再留存）或<b>下载并保留</b>。',
+              cmd: '接收方邮箱 ──[POP3 (TCP 110) 拉]──▶ 收件人 UA ✔',
+              pitfall: '⚠ 铁律：SMTP 是“推”协议，绝不能用来从邮箱拉取邮件！收件人读信必须用 POP3 或 IMAP！',
+              stats: [['当前协议', 'POP3 (拉)'], ['传输层端口', 'TCP 110'], ['工作方式', '下载并删除/保留'], ['状态', '收信完成 ✔']],
+              pkts: [{ u: 'MS2', v: 'UA2', txt: 'POP3 拉(110)', c: '#7c3aed' }]
+            }
+          ]
+        },
+        {
+          id: 'webmail', type: 'spec', label: '基于万维网的电子邮件 (Webmail) 三段协议陷阱',
+          nodes: [
+            { id: 'B1',  x: 75,  y: 210, l: '🌐 发件浏览器', sub: 'Chrome / Edge', bg: '#ecfdf5', bd: '#059669' },
+            { id: 'MS1', x: 255, y: 210, l: '📮 网易/QQ服', sub: '发送方服务器', bg: '#fffbeb', bd: '#d97706' },
+            { id: 'MS2', x: 445, y: 210, l: '📬 Gmail 服务器', sub: '接收方服务器', bg: '#fffbeb', bd: '#d97706' },
+            { id: 'B2',  x: 615, y: 210, l: '🌐 收件浏览器', sub: 'Chrome / Edge', bg: '#ecfdf5', bd: '#059669' }
+          ],
+          steps: [
+            {
+              phase: 'Webmail 三段协议', pType: 'green', proto: 'HTTP + SMTP + HTTP',
+              title: '🔥 408 超高频陷阱：Webmail 三段链路协议依次是 HTTP → SMTP → HTTP！',
+              desc: '当用户通过网页浏览器（如 Gmail、QQ 邮箱网页版）收发邮件时：<br>① 发件人浏览器 → 发送服务器：用 <b>HTTP (TCP 80/443)</b>！<br>② 发送服务器 → 接收服务器：仍用 <b>SMTP (TCP 25)</b>！<br>③ 接收服务器 → 收件人浏览器：用 <b>HTTP (TCP 80/443)</b>！',
+              cmd: '浏览器1 ──<span class="cg">[HTTP]</span>──▶ 邮件服1 ──<span class="ca">[SMTP]</span>──▶ 邮件服2 ──<span class="cg">[HTTP]</span>──▶ 浏览器2',
+              pitfall: '⚠ 击碎误区：Webmail 场景下，两头（用户浏览器与邮件服务器之间）根本不用 SMTP 也不用 POP3，全用 HTTP！只有中间两台邮件服务器之间才用 SMTP！',
+              stats: [['段1 (浏览器→服)', 'HTTP (绿)'], ['段2 (服→服)', 'SMTP (橙)'], ['段3 (服→浏览器)', 'HTTP (绿)'], ['考频', '★★★★★']],
+              pkts: [
+                { u: 'B1', v: 'MS1', txt: '① HTTP', c: '#059669' },
+                { u: 'MS1', v: 'MS2', txt: '② SMTP', c: '#d97706', delay: 280 },
+                { u: 'MS2', v: 'B2', txt: '③ HTTP', c: '#059669', delay: 560 }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'mime', type: 'spec', label: 'MIME 编码传中文/附件 + IMAP 有状态部分读取',
+          nodes: [
+            { id: 'S',  x: 95,  y: 210, l: '📝 含中文+图片', sub: '非ASCII二进制', bg: '#fef2f2', bd: '#dc2626' },
+            { id: 'M1', x: 265, y: 210, l: '🔄 MIME 编码器', sub: 'Base64→7位ASCII', bg: '#f5f3ff', bd: '#7c3aed' },
+            { id: 'SM', x: 435, y: 210, l: '📮 SMTP 传输', sub: '仍走 TCP 25', bg: '#fffbeb', bd: '#d97706' },
+            { id: 'IM', x: 605, y: 210, l: '📂 IMAP(143)', sub: '先看头再下附件', bg: '#ecfdf5', bd: '#059669' }
+          ],
+          steps: [
+            {
+              phase: '1. MIME 编码不换SMTP', pType: 'purple', proto: 'MIME + SMTP',
+              title: 'SMTP 仅限 7 位 ASCII → MIME 用 Base64 转为纯文本继续走 SMTP！',
+              desc: '原始邮件含中文和图片二进制，直接走 SMTP 会报错。经 <b>MIME</b> 增加 5 个首部字段（MIME-Version、Content-Type 等）并用 <b>Base64</b> 编码为纯 7 位 ASCII 字符后，照常经 <b>SMTP</b> 传输！',
+              cmd: '中文/图片(二进制) ──[MIME Base64编码]──▶ 纯7位ASCII ──▶ <span class="ca">SMTP 照常发送 ✔</span>',
+              pitfall: '🔥 408 必考：MIME 并没有改变或取代 SMTP，只是对邮件内容做了编码包装！',
+              stats: [['SMTP 限制', '仅7位ASCII'], ['MIME 作用', '支持非ASCII/多媒体'], ['是否取代SMTP', '❌ 不取代'], ['编码示例', 'Base64']],
+              pkts: [
+                { u: 'S', v: 'M1', txt: '中文+JPG', c: '#dc2626' },
+                { u: 'M1', v: 'SM', txt: '7位ASCII', c: '#7c3aed', delay: 320 }
+              ]
+            },
+            {
+              phase: '2. IMAP 有状态部分读取', pType: 'green', proto: 'IMAP · TCP 143',
+              title: '收件人用 IMAP(TCP 143) 维持状态：先只拉标题，按需再下大附件！',
+              desc: '相比 POP3 只能整封下载，<b>IMAP (TCP 143)</b> 在服务器端维护用户会话状态，支持远程创建/移动文件夹，且允许用户代理<b>只获取报文的某些部分</b>（如先拉正文，点击时再下载大图片附件）。',
+              cmd: 'IMAP Client ──▶ Server(143): <span class="cg">FETCH 1 BODY[HEADER]</span> (先只拉邮件头!)',
+              pitfall: '⚠ 对比：POP3(110) 简单且多为整封下载；IMAP(143) 复杂、有状态、支持部分读取！',
+              stats: [['协议与端口', 'IMAP (TCP 143)'], ['会话状态', '✔ 有状态'], ['核心优势', '支持部分读取'], ['远程文件夹', '✔ 支持']],
+              pkts: [{ u: 'SM', v: 'IM', txt: '按需拉取部分 ✔', c: '#059669' }]
+            }
+          ]
+        }
+      ],
+
+      // -------------------- 动画页 4：HTTP --------------------
+      http: [
+        {
+          id: 'rtt', type: 'norm', label: 'HTTP 三种连接方式同屏 RTT 时序对决（1基础HTML + 3内嵌图）',
+          isSwimlane: true,
+          steps: [
+            {
+              phase: 'RTT 1 (建首连)', pType: '', proto: 'TCP 三次握手',
+              title: '第 1 个 RTT：三种连接方式均建立首条 TCP 连接',
+              desc: '假设网页包含 <b>1 个基础 HTML + 3 张内嵌图片（共 4 个对象）</b>，忽略传输时延。第 1 个 RTT 三种方式完全相同：建立到服务器 80 端口的首条 TCP 连接。',
+              cmd: 'RTT 1: 非持久=1 | 持久非流水=1 | 持久流水=1 (均在建首条 TCP)',
+              pitfall: '⚠ 审题注意：408 计算题通常把一次 TCP 握手 + 请求响应合算或按 1 RTT 建连 + 1 RTT 取对象计算（此处演示最经典的“1 RTT 建连 + 1 RTT 取对象”模型）。',
+              rtt: 1, stats: [['非持久 HTTP/1.0', '1 / 8 RTT'], ['持久非流水 1.1', '1 / 5 RTT'], ['持久流水 1.1', '1 / 3 RTT'], ['已获对象', '0 / 4']]
+            },
+            {
+              phase: 'RTT 2 (取基础页)', pType: '', proto: 'GET /index.html',
+              title: '第 2 个 RTT：三者均拿回基础 HTML，发现内嵌 3 张图片引用！',
+              desc: '第 2 个 RTT，三者均发出 <code>GET /index.html</code> 并收到响应。浏览器解析 HTML 后才得知还需要去拿 <code>img1, img2, img3</code> 3 张图片！',
+              cmd: 'RTT 2: 三者均拿到 index.html (发现 3 张图片引用)',
+              pitfall: '💡 为什么不能在 RTT 2 就把图片一起拿回来？因为没解析基础 HTML 之前，浏览器根本不知道图片 URL！',
+              rtt: 2, stats: [['非持久 HTTP/1.0', '2 / 8 RTT'], ['持久非流水 1.1', '2 / 5 RTT'], ['持久流水 1.1', '2 / 3 RTT'], ['已获对象', '1 / 4']]
+            },
+            {
+              phase: 'RTT 3 (流水线完工!)', pType: 'green', proto: '流水线 3 RTT 完胜!',
+              title: '第 3 个 RTT：持久流水线一口气发 3 个 GET 全部拿回，提前完工！',
+              desc: '分水岭来了！<br>• <b>非持久 (左)</b>：关旧连接，花 1 RTT 为 img1 <b>新建 TCP</b>；<br>• <b>持久非流水 (中)</b>：复用旧连接，发 <code>GET img1</code> 并拿回；<br>• <b>持久流水线 (右)</b>：复用旧连接，<b>不等响应连续发 3 个 GET</b>，1 个 RTT 内把 3 张图全端回——<b>仅用 3 RTT 完工！</b>',
+              cmd: '持久流水线 = 1(TCP) + 1(HTML) + 1(3图并发) = <span class="cg">3 RTT 完工!</span>',
+              pitfall: '🔥 408 审题防坑：若题目说“直接取 N 个已知对象（无引用依赖）”，则流水线仅需 2 RTT；本题因有基础页引用依赖，故为 3 RTT！',
+              rtt: 3, stats: [['非持久 HTTP/1.0', '3 / 8 RTT'], ['持久非流水 1.1', '3 / 5 RTT'], ['持久流水 1.1', '✔ 3 RTT 完工!'], ['流水线领先', '极快']]
+            },
+            {
+              phase: 'RTT 4~5 (非流水完工)', pType: 'amber', proto: '持久非流水 5 RTT',
+              title: '第 4~5 个 RTT：持久非流水线串行拿回 img2、img3，共 5 RTT 完工！',
+              desc: '持久非流水线复用同一条 TCP 连接，但必须“收到前一个响应才能发下一个请求”，因此再花 2 个 RTT 依次拿回 img2 和 img3，总计 <b><code>1 + 4 = 5 RTT</code></b>！',
+              cmd: '持久非流水线 = 1(TCP) + 4(串行取4对象) = <span class="ca">5 RTT 完工!</span>',
+              pitfall: '💡 公式速记：持久非流水线取 N 个对象 = 1 + N 个 RTT！',
+              rtt: 5, stats: [['非持久 HTTP/1.0', '5 / 8 RTT'], ['持久非流水 1.1', '✔ 5 RTT 完工!'], ['持久流水 1.1', '✔ 3 RTT 已完'], ['公式', '1 + N']]
+            },
+            {
+              phase: 'RTT 6~8 (非持久完工)', pType: 'danger', proto: '非持久 8 RTT',
+              title: '第 6~8 个 RTT：非持久连接每图都要重建 TCP，共耗 8 RTT！',
+              desc: '非持久 HTTP/1.0 每传输 1 个对象都要“新建 TCP (1 RTT) + 取对象 (1 RTT)”，4 个对象串行总计耗时 <b><code>2 × 4 = 8 RTT</code></b>，开销巨大！',
+              cmd: '非持久串行 = 2 × 4 = <span class="cr">8 RTT</span>（vs 持久非流水 5 RTT vs 流水 3 RTT）',
+              pitfall: '🔥 408 必考对比：HTTP/1.1 默认使用持久连接，大幅减少了 TCP 握手时延和服务器连接资源消耗！',
+              rtt: 8, stats: [['非持久 HTTP/1.0', '✔ 8 RTT (2N)'], ['持久非流水 1.1', '✔ 5 RTT (1+N)'], ['持久流水 1.1', '✔ 3 RTT'], ['最优', '持久流水线']]
+            }
+          ]
+        },
+        {
+          id: 'url', type: 'spec', label: '点击链接访问网页的完整跨协议全流程（DNS + TCP + HTTP）',
+          nodes: [
+            { id: 'BR',  x: 80,  y: 210, l: '🌐 浏览器', sub: '点击 URL', bg: '#eff6ff', bd: '#2563eb' },
+            { id: 'DNS', x: 340, y: 95,  l: '🔍 本地DNS', sub: 'UDP 53', bg: '#fffbeb', bd: '#d97706' },
+            { id: 'WEB', x: 580, y: 210, l: '🖥️ Web服务器', sub: 'TCP 80', bg: '#f5f3ff', bd: '#7c3aed' }
+          ],
+          steps: [
+            {
+              phase: '1. 解析URL+DNS', pType: 'amber', proto: 'DNS · UDP 53',
+              title: '浏览器解析 URL → 向 DNS 请求解析域名得到 Web 服务器 IP',
+              desc: '用户点击链接后，浏览器先从 URL 提取主机名与路径，随后向 DNS 发起查询（UDP 53）获得 Web 服务器的 IP 地址。',
+              cmd: 'URL解析 → DNS Query(UDP 53) → 获得 IP: 130.18.10.1',
+              pitfall: '⚠ 跨层顺序：应用层 DNS (基于 UDP) 必须最先完成，否则根本不知道 TCP 要连哪个 IP！',
+              stats: [['当前阶段', 'DNS 解析'], ['传输层', 'UDP 53'], ['下一步', 'TCP 三次握手'], ['URL端口', '默认 80']],
+              pkts: [{ u: 'BR', v: 'DNS', txt: 'DNS查IP', c: '#d97706' }, { u: 'DNS', v: 'BR', txt: '返回IP', c: '#059669', delay: 380 }]
+            },
+            {
+              phase: '2. TCP握手+捎带GET!', pType: 'purple', proto: 'TCP 80 + HTTP GET',
+              title: '🔥 408 高频真题细节：TCP 三次握手（第3次 ACK 可捎带 HTTP GET！）',
+              desc: '浏览器与 Web 服务器 80 端口建立 TCP 连接：<code>SYN</code> → <code>SYN+ACK</code> → <b>第 3 次握手 <code>ACK</code> 报文段中可以直接捎带 <code>GET /chn/index.html HTTP/1.1</code></b>！',
+              cmd: '① SYN → ② SYN+ACK → ③ <span class="cb">ACK + 捎带 HTTP GET /chn/index.html</span>',
+              pitfall: '🔥 408 大题必考：TCP 第 3 次握手可以携带应用层数据（如 HTTP GET），节省了半个 RTT！',
+              stats: [['当前阶段', 'TCP握手+GET'], ['传输层', 'TCP 80'], ['捎带特性', '✔ 第3次ACK可带'], ['方法', 'GET']],
+              pkts: [{ u: 'BR', v: 'WEB', txt: '握手③+捎带GET', c: '#7c3aed' }]
+            },
+            {
+              phase: '3. 响应渲染与释放', pType: 'green', proto: 'HTTP 200 OK + 挥手',
+              title: '服务器返回 HTTP/1.1 200 OK 与 HTML → 浏览器渲染 → TCP 四次挥手',
+              desc: 'Web 服务器将 <code>index.html</code> 封装在 <code>HTTP/1.1 200 OK</code> 响应报文中发回，浏览器解析 HTML 并渲染页面，通信结束后经 TCP 四次挥手释放连接。',
+              cmd: 'Web ──[<span class="cg">HTTP/1.1 200 OK + index.html</span>]──▶ 浏览器渲染 → TCP 四次挥手',
+              pitfall: '🎯 完整 8 步事件顺序（URL→DNS→IP→TCP建连→GET→响应→释放→渲染）是 408 选择题常客！',
+              stats: [['状态码', '200 OK'], ['页面渲染', '✔ 完成'], ['连接释放', 'TCP四次挥手'], ['全流程', '闭环']],
+              pkts: [{ u: 'WEB', v: 'BR', txt: '200 OK + HTML ✔', c: '#059669' }]
+            }
+          ]
+        },
+        {
+          id: 'cookie', type: 'spec', label: 'HTTP 无状态 + Cookie 跟踪原理 & 301/404 状态码',
+          nodes: [
+            { id: 'BR',  x: 95,  y: 210, l: '🌐 浏览器', sub: '本地 Cookie 文件', bg: '#eff6ff', bd: '#2563eb' },
+            { id: 'WEB', x: 375, y: 210, l: '🖥️ Web服务器', sub: 'HTTP 无状态', bg: '#f5f3ff', bd: '#7c3aed' },
+            { id: 'DB',  x: 595, y: 210, l: '🗄️ 后端数据库', sub: '存 id=9527 购物车', bg: '#ecfdf5', bd: '#059669' }
+          ],
+          steps: [
+            {
+              phase: '1. 首次访问发 Cookie', pType: 'purple', proto: 'Set-Cookie',
+              title: '首次访问无 Cookie → 服务器建档存库并返回 Set-Cookie: id=9527',
+              desc: 'HTTP 本身<b>无状态</b>（记不住老顾客）。首次访问时，服务器生成一个唯一识别码 <code>9527</code> 存入后端数据库，并在响应首部加上 <b><code>Set-Cookie: id=9527</code></b>，浏览器将其保存到本地 Cookie 文件！',
+              cmd: 'Browser ──▶ Server: GET /shop (无Cookie)<br>Server ──▶ Browser: 200 OK + <span class="cb">Set-Cookie: id=9527</span>',
+              pitfall: '⚠ Cookie 存在客户端本地，对应的用户购物车/登录记录存在服务器后端数据库中！',
+              stats: [['本地Cookie', '写入 id=9527'], ['后端DB', '新建 9527 档案'], ['HTTP特性', '无状态'], ['机制', 'Cookie 跟踪']],
+              pkts: [{ u: 'BR', v: 'WEB', txt: '首次GET', c: '#2563eb' }, { u: 'WEB', v: 'BR', txt: 'Set-Cookie:9527', c: '#7c3aed', delay: 380 }]
+            },
+            {
+              phase: '2. 再次访问自动携带', pType: 'green', proto: 'Cookie: id=9527',
+              title: '再次访问：浏览器自动附带 Cookie: id=9527 → 服务器秒认老顾客！',
+              desc: '下次访问同一网站时，浏览器自动在请求首部塞入 <b><code>Cookie: id=9527</code></b>。服务器查后端数据库立刻知道这是哪位用户，实现“免重复登录与购物车记忆”！',
+              cmd: 'Browser ──▶ Server: GET /cart + <span class="cg">Cookie: id=9527</span> → 查DB返回专属购物车 ✔',
+              pitfall: '💡 考场易问：HTTP 无状态的优点是什么？答：简化服务器设计，更容易支持大量并发请求！',
+              stats: [['请求首部', 'Cookie: id=9527'], ['后端DB', '命中 9527'], ['用户体验', '✔ 有记忆购物'], ['状态码', '200 OK']],
+              pkts: [{ u: 'BR', v: 'WEB', txt: '带Cookie:9527', c: '#059669' }, { u: 'WEB', v: 'DB', txt: '查9527', c: '#059669', delay: 300 }]
+            },
+            {
+              phase: '3. 301与404状态码', pType: 'danger', proto: '3xx 重定向 / 4xx 客错',
+              title: '高频状态码对比：301 永久重定向（二次跳转） vs 404 未找到',
+              desc: '• <b><code>301 Moved Permanently</code></b>：资源已搬家，响应首部带 <code>Location: 新URL</code>，浏览器自动向新地址发起二次请求；<br>• <b><code>404 Not Found</code></b>：客户端请求的资源不存在（4xx 均表示<b>客户端差错</b>，5xx 表示服务器差错）。',
+              cmd: '<span class="ca">301</span>: 资源搬家 → Location 跳转 | <span class="cr">404</span>: 客户请求的页面不存在',
+              pitfall: '🔥 必背大类：1xx 通知、2xx 成功、3xx 重定向、4xx 客户错、5xx 服务器错！',
+              stats: [['301', '永久重定向'], ['404', '未找到(客错)'], ['200', '请求成功'], ['500/503', '服务器错']],
+              pkts: [{ u: 'WEB', v: 'BR', txt: '301 / 404 响应', c: '#dc2626' }]
+            }
+          ]
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 3. 通用动画渲染引擎（SVG 节点 + 发光包飞行 + HTTP 三泳道时序图）
+    // =========================================================================
+    const SPEEDS = [{ l: '0.75x', ms: 3400 }, { l: '1x', ms: 2400 }, { l: '1.5x', ms: 1550 }, { l: '2x', ms: 1050 }];
+    const app = {
+      page: 'page-map',
+      cIdx: { dns: 0, ftp: 0, mail: 0, http: 0 },
+      sIdx: { dns: 0, ftp: 0, mail: 0, http: 0 },
+      playing: false,
+      timer: null,
+      speedIdx: 1,
+      rafIds: []
+    };
+
+    function stopPlay() {
+      app.playing = false;
+      if (app.timer) { clearInterval(app.timer); app.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+    function clearRafs() {
+      app.rafIds.forEach(id => cancelAnimationFrame(id));
+      app.rafIds = [];
+    }
+    function getPageKey() {
+      return app.page.replace('page-', '');
+    }
+    function getCurScene() {
+      const k = getPageKey();
+      return ANIM_DATA[k] ? ANIM_DATA[k][app.cIdx[k]] : null;
+    }
+
+    function switchPage(pageId) {
+      stopPlay();
+      clearRafs();
+      app.page = pageId;
+      document.querySelectorAll('.page-view').forEach(v => v.classList.toggle('active', v.id === pageId));
+      document.querySelectorAll('#navPages .page-btn').forEach(b => b.classList.toggle('active', b.dataset.page === pageId));
+      const isMap = pageId === 'page-map';
+      $('btnBackMap').classList.toggle('show', !isMap);
+      $('floatingDock').classList.toggle('visible', !isMap);
+      if (isMap) requestAnimationFrame(drawMapLines);
+      else renderAnimPage();
+    }
+
+    function renderAnimPage() {
+      clearRafs();
+      const k = getPageKey();
+      const list = ANIM_DATA[k];
+      if (!list) return;
+
+      // 1. 场景胶囊条
+      $(`cases-${k}`).innerHTML = list.map((c, i) => `
+        <button class="case-btn ${app.cIdx[k] === i ? 'active' : ''}" data-i="${i}">
+          <span class="cb-pill ${c.type}">${c.type === 'norm' ? '📘 普通例子' : '🔥 高频特例'}</span>
+          <span>${c.label}</span>
+        </button>`).join('');
+      $(`cases-${k}`).querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          stopPlay();
+          app.cIdx[k] = Number(b.dataset.i);
+          app.sIdx[k] = 0;
+          renderAnimPage();
+        });
+      });
+
+      const sc = list[app.cIdx[k]];
+      const idx = app.sIdx[k];
+      const st = sc.steps[idx];
+
+      // 2. 同步悬浮栏
+      $('dockStep').textContent = `${idx + 1} / ${sc.steps.length}`;
+      $('dockSlider').max = Math.max(0, sc.steps.length - 1);
+      $('dockSlider').value = idx;
+      $('btnPrev').disabled = idx === 0;
+      $('btnNext').disabled = idx === sc.steps.length - 1;
+
+      // 3. 渲染主体左右双栏
+      $(`body-${k}`).innerHTML = `
+        <div class="anim-grid">
+          <div class="card">
+            <div class="stage-head">
+              <span class="kicker">🎬 动态原理画布 · ${sc.label}</span>
+              <button class="btn-replay" id="btnReplayCur">↻ 重播本步动画</button>
+            </div>
+            <div class="svg-box">
+              <svg id="svg-${k}" viewBox="0 0 680 425" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+          <div class="card step-card ${st.pType || ''}">
+            <div class="stage-head" style="margin-bottom:6px;">
+              <span class="kicker mono">步骤 ${idx + 1} / ${sc.steps.length}</span>
+              <span class="tag tag-must">${st.proto}</span>
+            </div>
+            <h2 class="step-title">${st.title}</h2>
+            <div class="step-desc">${st.desc}</div>
+            <div class="cmd-box mono">${st.cmd}</div>
+            <div class="box-red">${st.pitfall}</div>
+            <div class="stat-grid mono">
+              ${(st.stats || []).map(s => `<div class="stat-box"><small>${s[0]}</small><strong>${s[1]}</strong></div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+
+      $('btnReplayCur').addEventListener('click', () => drawAnimSvg(k, sc, st));
+      drawAnimSvg(k, sc, st);
+    }
+
+    function drawAnimSvg(k, sc, st) {
+      clearRafs();
+      const svg = $(`svg-${k}`);
+      if (!svg) return;
+
+      // 特例：HTTP 三泳道 RTT 时序对决图
+      if (sc.isSwimlane) {
+        const r = st.rtt;
+        const lanes = [
+          { x: 112, t: '非持久 HTTP/1.0', sub: '每对象重建TCP (8 RTT)', c: '#dc2626',
+            bars: [[1,'TCP1'],[2,'HTML'],[3,'TCP2'],[4,'img1'],[5,'TCP3'],[6,'img2'],[7,'TCP4'],[8,'img3']] },
+          { x: 340, t: '持久非流水 1.1', sub: '复用TCP串行 (5 RTT)', c: '#d97706',
+            bars: [[1,'TCP'],[2,'HTML'],[3,'img1'],[4,'img2'],[5,'img3']] },
+          { x: 568, t: '持久流水线 1.1', sub: '并发批量GET (3 RTT)', c: '#059669',
+            bars: [[1,'TCP'],[2,'HTML'],[3,'img1+2+3并发✔']] }
+        ];
+        let html = '';
+        for (let i = 1; i <= 8; i++) {
+          const y = 62 + i * 42;
+          html += `<line x1="20" y1="${y}" x2="665" y2="${y}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4,4"/>
+                   <text x="14" y="${y + 4}" font-size="10" font-weight="800" fill="${i <= r ? '#0f172a' : '#94a3b8'}" class="mono">R${i}</text>`;
+        }
+        lanes.forEach(ln => {
+          html += `<rect x="${ln.x-96}" y="12" width="192" height="44" rx="10" fill="#f8fafc" stroke="${ln.c}" stroke-width="2"/>
+                   <text x="${ln.x}" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="${ln.c}">${ln.t}</text>
+                   <text x="${ln.x}" y="47" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b">${ln.sub}</text>
+                   <line x1="${ln.x}" y1="56" x2="${ln.x}" y2="412" stroke="#cbd5e1" stroke-width="2"/>`;
+          ln.bars.forEach(([rttNum, lbl]) => {
+            if (rttNum > r) return;
+            const y = 62 + rttNum * 42;
+            const isCur = rttNum === r;
+            html += `<rect x="${ln.x-72}" y="${y-15}" width="144" height="28" rx="8" fill="${isCur ? ln.c : '#ffffff'}" stroke="${ln.c}" stroke-width="2"/>
+                     <text x="${ln.x}" y="${y+3}" text-anchor="middle" font-size="11" font-weight="800" fill="${isCur ? '#ffffff' : ln.c}" class="mono">${lbl}</text>`;
+          });
+        });
+        svg.innerHTML = html;
+        return;
+      }
+
+      // 常规节点 + 连线 + 发光数据包飞行动画
+      const nMap = {};
+      sc.nodes.forEach(n => nMap[n.id] = n);
+      let html = '';
+
+      // 节点间基础参考连线
+      const pkts = st.pkts || [];
+      for (let i = 0; i < sc.nodes.length - 1; i++) {
+        const a = sc.nodes[i], b = sc.nodes[i + 1];
+        if (sc.id === 'comb' || sc.id === 'cache') {
+          if (i === 0) html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#cbd5e1" stroke-width="2.4"/>`;
+          else html += `<line x1="${sc.nodes[1].x}" y1="${sc.nodes[1].y}" x2="${b.x}" y2="${b.y}" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="5,4"/>`;
+        } else {
+          html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#cbd5e1" stroke-width="2.2" stroke-dasharray="5,4"/>`;
+        }
+      }
+
+      // 绘制节点卡片
+      sc.nodes.forEach(n => {
+        const isHl = st.hl && st.hl.includes(n.id);
+        html += `
+          <g transform="translate(${n.x}, ${n.y})">
+            <rect x="-64" y="-30" width="128" height="60" rx="12" fill="${n.bg}" stroke="${n.bd}" stroke-width="${isHl ? 3.6 : 2.2}"/>
+            <text text-anchor="middle" y="-4" font-size="12.5" font-weight="800" fill="#0f172a">${n.l}</text>
+            <text text-anchor="middle" y="15" font-size="10" font-weight="700" fill="#475569">${n.sub}</text>
+          </g>`;
+      });
+      html += `<g id="pktLayer-${k}"></g>`;
+      svg.innerHTML = html;
+
+      // 发射发光飞行胶囊
+      const layer = $(`pktLayer-${k}`);
+      pkts.forEach(p => {
+        const u = nMap[p.u], v = nMap[p.v];
+        if (!u || !v) return;
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const w = Math.max(76, p.txt.length * 8.4 + 18);
+        g.innerHTML = `
+          <rect x="${-w/2}" y="-13" width="${w}" height="26" rx="13" fill="${p.c}" stroke="#fff" stroke-width="2"
+            style="filter:drop-shadow(0 3px 8px rgba(15,23,42,0.3))"/>
+          <text text-anchor="middle" y="4" font-size="10.5" font-weight="800" fill="#fff" class="mono">${p.txt}</text>`;
+        g.setAttribute('opacity', '0');
+        layer.appendChild(g);
+
+        const dur = 760, delay = p.delay || 0, t0 = performance.now() + delay;
+        function tick(now) {
+          if (now < t0) { app.rafIds.push(requestAnimationFrame(tick)); return; }
+          const t = Math.min(1, (now - t0) / dur);
+          const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+          const x = u.x + (v.x - u.x) * ease;
+          const y = u.y + (v.y - u.y) * ease - Math.sin(t * Math.PI) * 18;
+          g.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+          g.setAttribute('opacity', t < 0.12 ? (t / 0.12).toFixed(2) : '1');
+          if (t < 1) app.rafIds.push(requestAnimationFrame(tick));
+        }
+        app.rafIds.push(requestAnimationFrame(tick));
+      });
+    }
+
+    // =========================================================================
+    // 4. 事件绑定：导航、工具栏、悬浮控制栏拖拽、速查弹窗与快捷键
+    // =========================================================================
+    document.querySelectorAll('#navPages .page-btn').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.page)));
+    $('btnBackMap').addEventListener('click', () => switchPage('page-map'));
+
+    $('btnFocusMust').addEventListener('click', () => {
+      const on = document.body.classList.toggle('focus-must');
+      $('btnFocusMust').classList.toggle('act-red', on);
+    });
+    $('btnToggleCompact').addEventListener('click', () => {
+      const on = document.body.classList.toggle('compact-map');
+      $('btnToggleCompact').classList.toggle('act-blue', on);
+      requestAnimationFrame(drawMapLines);
+    });
+
+    $('btnOpenRef').addEventListener('click', () => $('refModal').classList.add('open'));
+    $('btnCloseRef').addEventListener('click', () => $('refModal').classList.remove('open'));
+    $('refModal').addEventListener('click', (e) => { if (e.target === $('refModal')) $('refModal').classList.remove('open'); });
+
+    // 悬浮栏播放控制
+    $('btnReset').addEventListener('click', () => { stopPlay(); app.sIdx[getPageKey()] = 0; renderAnimPage(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); const k = getPageKey(); if (app.sIdx[k] > 0) { app.sIdx[k]--; renderAnimPage(); } });
+    $('btnNext').addEventListener('click', () => {
+      stopPlay();
+      const k = getPageKey(), sc = getCurScene();
+      if (sc && app.sIdx[k] < sc.steps.length - 1) { app.sIdx[k]++; renderAnimPage(); }
+    });
+    $('btnPlay').addEventListener('click', () => {
+      if (app.playing) {
+        stopPlay();
+      } else {
+        const k = getPageKey(), sc = getCurScene();
+        if (!sc) return;
+        if (app.sIdx[k] >= sc.steps.length - 1) app.sIdx[k] = 0;
+        app.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderAnimPage();
+        app.timer = setInterval(() => {
+          const curK = getPageKey(), curSc = getCurScene();
+          if (curSc && app.sIdx[curK] < curSc.steps.length - 1) { app.sIdx[curK]++; renderAnimPage(); }
+          else stopPlay();
+        }, SPEEDS[app.speedIdx].ms);
+      }
+    });
+    $('btnSpeed').addEventListener('click', () => {
+      app.speedIdx = (app.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[app.speedIdx].l;
+      if (app.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+    $('dockSlider').addEventListener('input', (e) => { stopPlay(); app.sIdx[getPageKey()] = Number(e.target.value); renderAnimPage(); });
+    $('btnCollapse').addEventListener('click', () => $('floatingDock').classList.add('collapsed'));
+    $('btnExpandDock').addEventListener('click', () => $('floatingDock').classList.remove('collapsed'));
+    $('btnCenter').addEventListener('click', () => {
+      const d = $('floatingDock');
+      d.style.left = '50%'; d.style.top = 'auto'; d.style.bottom = '18px'; d.style.transform = 'translateX(-50%)';
+    });
+
+    // 自由拖拽（鼠标+触屏+视口边界保护）
+    (function initDrag() {
+      const dock = $('floatingDock'), handle = $('dragHandle');
+      let dragging = false, ox = 0, oy = 0;
+      handle.addEventListener('pointerdown', (e) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true; ox = e.clientX - r.left; oy = e.clientY - r.top;
+        dock.style.transform = 'none'; dock.style.bottom = 'auto';
+        dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px';
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        dock.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, e.clientX - ox)) + 'px';
+        dock.style.top  = Math.max(8, Math.min(window.innerHeight - r.height - 8, e.clientY - oy)) + 'px';
+      });
+      handle.addEventListener('pointerup', () => dragging = false);
+      handle.addEventListener('pointercancel', () => dragging = false);
+    })();
+
+    // 全局键盘快捷键
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { $('refModal').classList.remove('open'); return; }
+      if (app.page === 'page-map' || $('refModal').classList.contains('open') || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    // 启动初始化
+    window.onload = () => {
+      $('mapTreeRoot').innerHTML = renderMapNode(MAP_TREE);
+      document.querySelectorAll('#mapTreeRoot .t-node').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('[data-jump]') || e.target.closest('[data-link]')) return;
+          selectMapNode(el.dataset.nid);
+        });
+      });
+      document.querySelectorAll('#mapTreeRoot [data-link]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const parentNid = el.closest('.t-node').dataset.nid;
+          selectMapNode(parentNid, el.dataset.link);
+        });
+      });
+      document.querySelectorAll('#mapTreeRoot [data-jump]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          switchPage(btn.dataset.jump);
+        });
+      });
+      selectMapNode('root');
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => requestAnimationFrame(drawMapLines)).observe($('mapStage'));
+      }
+      window.addEventListener('resize', () => requestAnimationFrame(drawMapLines));
+      requestAnimationFrame(drawMapLines);
+    };
+  </script>
+</body>
+</html>
