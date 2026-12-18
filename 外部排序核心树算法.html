@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>考研 408 外部排序核心树算法可视化动画（败者树 · 胜者树 · 小根堆 · 最佳归并树）</title>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+
+      --c-loser: #2563eb;  --c-loser-bg: #eff6ff;  --c-loser-bd: #bfdbfe;
+      --c-win:   #7c3aed;  --c-win-bg:   #f5f3ff;  --c-win-bd:   #ddd6fe;
+      --c-heap:  #059669;  --c-heap-bg:  #ecfdf5;  --c-heap-bd:  #a7f3d0;
+      --c-huff:  #d97706;  --c-huff-bg:  #fffbeb;  --c-huff-bd:  #fde68a;
+
+      --danger: #dc2626; --danger-bg: #fef2f2; --danger-bd: #fecaca;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 112px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* ==================== 顶部导航栏 ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 10px 18px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+    .brand h1 { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p  { font-size: 11px; color: var(--text-muted); }
+
+    .top-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .top-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .top-btn:hover { border-color: var(--c-loser); color: var(--c-loser); background: var(--c-loser-bg); }
+    .top-btn.accent { border-color: var(--c-win-bd); background: var(--c-win-bg); color: var(--c-win); }
+    .top-btn.accent:hover { background: var(--c-win); color: #fff; border-color: var(--c-win); }
+
+    .algo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-soft);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .algo-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 13px;
+      border-radius: 8px;
+      font-size: 12.2px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .algo-btn:hover { background: rgba(255,255,255,0.75); color: var(--text-main); }
+    .algo-btn.act-0 { background: var(--c-loser); color: #fff; box-shadow: 0 2px 7px rgba(37,99,235,0.28); }
+    .algo-btn.act-1 { background: var(--c-win);   color: #fff; box-shadow: 0 2px 7px rgba(124,58,237,0.28); }
+    .algo-btn.act-2 { background: var(--c-heap);  color: #fff; box-shadow: 0 2px 7px rgba(5,150,105,0.28); }
+    .algo-btn.act-3 { background: var(--c-huff);  color: #fff; box-shadow: 0 2px 7px rgba(217,119,6,0.28); }
+
+    /* ==================== 主体工作区双栏 (62% / 38%) ==================== */
+    main {
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 15px 18px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 62fr) minmax(350px, 38fr);
+      gap: 15px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) { main { grid-template-columns: 1fr; } }
+
+    .col-left, .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 13px 15px;
+      min-width: 0;
+    }
+
+    /* 案例切换与原理摘要条 */
+    .case-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; }
+    .case-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s;
+    }
+    .case-btn:hover { border-color: var(--c-loser); color: var(--c-loser); }
+    .case-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .c-pill { font-size: 10px; padding: 1.5px 6px; border-radius: 999px; font-weight: 800; }
+    .c-pill.norm { background: var(--c-loser-bg); color: var(--c-loser); }
+    .c-pill.spec { background: var(--danger-bg); color: var(--danger); }
+    .case-btn.active .c-pill.norm { background: #3b82f6; color: #fff; }
+    .case-btn.active .c-pill.spec { background: #ef4444; color: #fff; }
+
+    .prin-strip {
+      font-size: 12px;
+      color: var(--text-sub);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 11px;
+      line-height: 1.52;
+    }
+
+    /* 主画布卡 */
+    .canvas-card { padding: 0; overflow: hidden; }
+    .canvas-hd {
+      padding: 9px 14px;
+      background: #fafcff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .kicker { font-size: 11.5px; font-weight: 800; color: var(--text-muted); }
+    .btn-replay {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-replay:hover { border-color: var(--c-loser); color: var(--c-loser); background: var(--c-loser-bg); }
+
+    .svg-wrap {
+      width: 100%;
+      background-color: #ffffff;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+      user-select: none;
+    }
+    #mainSvg { width: 100%; height: auto; display: block; }
+
+    @keyframes pulseEdge {
+      0%, 100% { stroke-opacity: 1; }
+      50%      { stroke-opacity: 0.35; }
+    }
+    .edge-pulse { animation: pulseEdge 1s infinite ease-in-out; }
+
+    /* 底部阵列与归并段队列监控区 */
+    .mem-panel {
+      padding: 12px 15px 14px;
+      background: #fafcff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .arr-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .arr-lbl {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-sub);
+      min-width: 96px;
+    }
+    .arr-cell {
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 4px 9px;
+      text-align: center;
+      min-width: 66px;
+      transition: all 0.2s;
+    }
+    .arr-cell small { display: block; font-size: 9.5px; color: var(--text-muted); font-weight: 700; }
+    .arr-cell strong { font-size: 12px; font-weight: 900; color: var(--text-main); }
+    .arr-cell.champ { background: #fef3c7; border-color: #d97706; }
+    .arr-cell.champ strong { color: #92400e; }
+    .arr-cell.hl { background: #dbeafe; border-color: #2563eb; transform: translateY(-2px); box-shadow: 0 3px 8px rgba(37,99,235,0.2); }
+    .arr-cell.shrunk { opacity: 0.35; border-style: dashed; background: #f1f5f9; }
+
+    .runs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 7px;
+    }
+    .run-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+    .run-box.active { border-color: var(--c-loser); background: var(--c-loser-bg); }
+    .run-hd { font-weight: 800; color: var(--text-sub); margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .run-items { display: flex; flex-wrap: wrap; gap: 3px; }
+    .r-tok {
+      padding: 1.5px 5px;
+      border-radius: 5px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-strong);
+      font-weight: 800;
+      font-size: 10.5px;
+    }
+    .r-tok.head { background: #dbeafe; border-color: #3b82f6; color: #1e40af; }
+    .r-tok.frozen { background: #f5f3ff; border-color: #8b5cf6; color: #5b21b6; }
+    .r-tok.inf { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+
+    /* ==================== 右侧解说与实时计数栏 ==================== */
+    .step-card { border-left: 4px solid var(--c-loser); }
+    .step-card.win  { border-left-color: var(--c-win); }
+    .step-card.heap { border-left-color: var(--c-heap); }
+    .step-card.huff { border-left-color: var(--c-huff); }
+    .step-card.danger { border-left-color: var(--danger); }
+
+    .step-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .phase-tag {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--c-loser-bg);
+      color: var(--c-loser);
+      border: 1px solid var(--c-loser-bd);
+    }
+    .phase-tag.warn   { background: var(--c-huff-bg); color: var(--c-huff); border-color: var(--c-huff-bd); }
+    .phase-tag.danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-bd); }
+    .phase-tag.green  { background: var(--c-heap-bg); color: var(--c-heap); border-color: var(--c-heap-bd); }
+
+    .step-title { font-size: 15.2px; font-weight: 800; margin-bottom: 7px; line-height: 1.38; }
+    .step-desc { font-size: 12.6px; color: var(--text-sub); line-height: 1.65; }
+    .step-desc code {
+      background: var(--bg-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11.6px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* 实时计数与算式草稿卡 */
+    .hud-card {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: var(--radius-lg);
+      padding: 13px 15px;
+      box-shadow: var(--shadow-md);
+    }
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .hud-box {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 9px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .hud-box small { display: block; font-size: 10.5px; color: #94a3b8; font-weight: 700; }
+    .hud-box strong { font-size: 15.5px; font-weight: 900; color: #34d399; }
+    .hud-box strong.amber { color: #fbbf24; }
+    .hud-formula {
+      font-size: 11.8px;
+      line-height: 1.68;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .fg { color: #34d399; font-weight: 800; }
+    .fa { color: #fbbf24; font-weight: 800; }
+    .fr { color: #f87171; font-weight: 800; }
+    .fb { color: #60a5fa; font-weight: 800; }
+
+    .pitfall-card {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-bd);
+      color: #991b1b;
+    }
+    .pitfall-body { font-size: 12.2px; line-height: 1.62; }
+
+    /* ==================== 深色毛玻璃悬浮控制胶囊栏 ==================== */
+    .floating-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.36);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #f8fafc;
+      user-select: none;
+      max-width: calc(100vw - 20px);
+    }
+    .floating-dock.collapsed .dock-full { display: none; }
+    .floating-dock:not(.collapsed) .dock-mini { display: none; }
+    .drag-handle { cursor: grab; padding: 4px; color: #94a3b8; font-size: 15px; font-weight: 800; letter-spacing: -2px; touch-action: none; }
+    .drag-handle:active { cursor: grabbing; color: #fff; }
+    .dock-btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(30,41,59,0.88);
+      color: #f1f5f9;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .dock-btn:hover:not(:disabled) { background: rgba(51,65,85,0.96); transform: translateY(-1px); }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-main {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-color: rgba(147,197,253,0.55);
+      padding: 7px 15px;
+      min-width: 88px;
+      justify-content: center;
+    }
+    .dock-btn.next-hi { background: #f8fafc; color: #0f172a; border-color: #fff; }
+    .dock-prog { display: flex; align-items: center; gap: 7px; }
+    .dock-step { font-size: 11.5px; font-weight: 800; min-width: 44px; text-align: center; }
+    .dock-slider { width: 105px; accent-color: #60a5fa; cursor: pointer; }
+    @media (max-width: 820px) {
+      .dock-slider { width: 62px; }
+      .floating-dock:not(.collapsed) { border-radius: 18px; flex-wrap: wrap; justify-content: center; }
+    }
+
+    /* ==================== 模态框（四树全景对比 & 外部排序计算器） ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 1020px;
+      width: 100%;
+      max-height: 89vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    }
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 2;
+    }
+    .modal-body { padding: 16px 20px 22px; overflow-x: auto; font-size: 12.8px; color: var(--text-sub); }
+    .close-btn { border: none; background: var(--bg-soft); width: 30px; height: 30px; border-radius: 8px; font-size: 18px; cursor: pointer; }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+    .cmp-table th, .cmp-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    .cmp-table th { background: var(--bg-soft); font-weight: 800; white-space: nowrap; }
+    .cmp-table td:first-child { font-weight: 800; color: var(--c-loser); background: #fafcff; white-space: nowrap; }
+
+    .core-diff-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 680px) { .core-diff-grid { grid-template-columns: 1fr; } }
+    .cd-item {
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: var(--bg-soft);
+    }
+    .cd-item h4 { font-size: 13px; font-weight: 800; margin-bottom: 4px; }
+
+    .calc-form {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: var(--bg-soft);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    @media (max-width: 680px) { .calc-form { grid-template-columns: 1fr; } }
+    .cf-box label { display: block; font-size: 11px; font-weight: 800; color: var(--text-sub); margin-bottom: 4px; }
+    .cf-box input {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+    .calc-res-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 680px) { .calc-res-grid { grid-template-columns: 1fr; } }
+    .cr-card {
+      background: var(--c-win-bg);
+      border: 1px solid var(--c-win-bd);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .cr-card small { display: block; font-size: 11px; color: var(--c-win); font-weight: 700; }
+    .cr-card strong { font-size: 16px; font-weight: 900; color: var(--text-main); }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部导航栏 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-icon">408</div>
+          <div>
+            <h1>考研 408 外部排序核心树算法可视化动画</h1>
+            <p>败者树 · 胜者树 · 小根堆 · 最佳归并树（标准完全二叉树零重叠布局 + 真题特例 + 悬浮控制栏）</p>
+          </div>
+        </div>
+        <div class="top-btns">
+          <button id="btnOpenCompare" class="top-btn">📊 四树全景对比与 408 区分点</button>
+          <button id="btnOpenCalc" class="top-btn accent">🧮 外部排序 I/O 与虚段计算器</button>
+        </div>
+      </div>
+
+      <nav id="algoTabs" class="algo-tabs" aria-label="四大树算法切换"></nav>
+    </div>
+  </header>
+
+  <!-- ==================== 主体工作区双栏 (62% / 38%) ==================== -->
+  <main>
+    <!-- 左侧主画布与内存状态监控 -->
+    <div class="col-left">
+      <div class="card">
+        <div id="caseRow" class="case-row"></div>
+        <div id="prinStrip" class="prin-strip"></div>
+      </div>
+
+      <div class="card canvas-card">
+        <div class="canvas-hd">
+          <span id="canvasTitle" class="kicker">🌲 树形动态演化主画布（标准完全二叉树 · 节点零重叠）</span>
+          <button id="btnReplay" class="btn-replay">↻ 重播本步数值飞动</button>
+        </div>
+        <div class="svg-wrap">
+          <svg id="mainSvg" viewBox="0 0 920 470" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div id="memPanel" class="mem-panel"></div>
+      </div>
+    </div>
+
+    <!-- 右侧原理拆解与实时计数器 -->
+    <div class="col-right">
+      <div id="stepCard" class="card step-card">
+        <div class="step-top">
+          <span id="stepNumTxt" class="kicker mono">步骤 1 / 1</span>
+          <span id="phaseTag" class="phase-tag">阶段</span>
+        </div>
+        <h2 id="stepTitle" class="step-title"></h2>
+        <div id="stepDesc" class="step-desc"></div>
+      </div>
+
+      <div class="hud-card mono">
+        <div class="hud-grid">
+          <div class="hud-box"><small id="hudLbl1">本轮 / 累计 CPU 比较</small><strong id="hudVal1">0 次</strong></div>
+          <div class="hud-box"><small id="hudLbl2">当前总冠军 / 累计 I/O</small><strong id="hudVal2" class="amber">-</strong></div>
+        </div>
+        <div id="hudFormula" class="hud-formula"></div>
+      </div>
+
+      <div class="card pitfall-card">
+        <div style="font-size:11.5px;font-weight:800;margin-bottom:5px;">⚠️ 408 高频考点与易错避坑</div>
+        <div id="pitfallBody" class="pitfall-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 可自由拖拽的深色毛玻璃悬浮控制胶囊栏 ==================== -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住此处自由拖动悬浮栏">⋮⋮</div>
+    <button id="btnExpandDock" class="dock-btn play-main dock-mini">🎛 控制栏</button>
+
+    <button id="btnReset" class="dock-btn dock-full" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn dock-full" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-main dock-full" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi dock-full" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-prog dock-full">
+      <span id="dockStep" class="dock-step mono">1 / 1</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="0" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-full mono" title="切换倍速">1x</button>
+    <button id="btnCenter" class="dock-btn dock-full" title="归位居中">⌖ 归位</button>
+    <button id="btnCollapse" class="dock-btn dock-full" title="折叠控制栏">▾ 折叠</button>
+  </div>
+
+  <!-- ==================== 弹窗 1：四树全景对比与 408 核心区分点 ==================== -->
+  <div id="compareModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📊 408 外部排序四大核心树全景对比与区分点</h3>
+        <button class="close-btn" data-close="compareModal">×</button>
+      </div>
+      <div class="modal-body">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>树名称</th><th>关系定位</th><th>内部节点存什么</th><th>重构更新方式与单次比较次数</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color:var(--c-loser);">1. 败者树<br>(Loser Tree)</td>
+              <td>选择树主力</td>
+              <td><b>败者的段号</b><br>(另设 <code class="mono">ls[0]</code> 存总冠军段号)</td>
+              <td><b>自底向上，只与父节点比较</b>；最多 <code>⌈log₂ k⌉</code> 次</td>
+            </tr>
+            <tr>
+              <td style="color:var(--c-win);">2. 胜者树<br>(Winner Tree)</td>
+              <td>亲兄弟<br>(同属选择树)</td>
+              <td><b>胜者的段号</b></td>
+              <td><b>自底向上，必须先定位兄弟节点再比较</b>；最多 <code>⌈log₂ k⌉</code> 次</td>
+            </tr>
+            <tr>
+              <td style="color:var(--c-heap);">3. 小根堆<br>(Min-Heap)</td>
+              <td>功能平替<br>(优先队列)</td>
+              <td><b>关键字本身</b><br>(满足 <code>父 ≤ 子</code>)</td>
+              <td><b>自顶向下筛选 (Sift-Down)</b>；每层可能左右子先比再与父比，最多 <code>2⌊log₂ k⌋</code> 次</td>
+            </tr>
+            <tr>
+              <td style="color:var(--c-huff);">4. 最佳归并树<br>(k叉哈夫曼树)</td>
+              <td>同章搭档<br>(极易混考)</td>
+              <td><b>归并段长度</b><br>(WPL 为总读/写块数)</td>
+              <td><b>不负责挑元素</b>，只规划<b>先归并哪几个段</b>（注意补虚段）</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="font-size:13.5px;font-weight:800;color:var(--text-main);margin-bottom:8px;">🎯 408 四大核心区分点（一针见血）</div>
+        <div class="core-diff-grid">
+          <div class="cd-item" style="border-color:var(--c-loser-bd);background:var(--c-loser-bg);">
+            <h4 style="color:var(--c-loser);">① 败者树：重构最简单高效</h4>
+            <p>不需要找兄弟节点，一路沿父指针向上单挑即可，408 外部排序默认考它！</p>
+          </div>
+          <div class="cd-item" style="border-color:var(--c-win-bd);background:var(--c-win-bg);">
+            <h4 style="color:var(--c-win);">② 胜者树：访存与实现较麻烦</h4>
+            <p>更新时每次都要先定位兄弟节点读取关键字，再把新胜者写回父节点。</p>
+          </div>
+          <div class="cd-item" style="border-color:var(--c-heap-bd);background:var(--c-heap-bg);">
+            <h4 style="color:var(--c-heap);">③ 小根堆：比较次数约为败者树 2 倍</h4>
+            <p>工程里最常用（可直接 <code>heapSize--</code> 缩堆），但严格论关键字比较次数，堆大约是败者树的 2 倍！</p>
+          </div>
+          <div class="cd-item" style="border-color:var(--c-huff-bd);background:var(--c-huff-bg);">
+            <h4 style="color:var(--c-huff);">④ 最佳归并树：省的是磁盘 I/O</h4>
+            <p>功能完全不同：<b>败者树省的是 CPU 内部比较次数；最佳归并树省的是磁盘 I/O 次数</b>！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：外部排序 I/O 与虚段计算器 ==================== -->
+  <div id="calcModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🧮 408 外部排序 I/O 次数与最佳归并树虚段计算器</h3>
+        <button class="close-btn" data-close="calcModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="calc-form mono">
+          <div class="cf-box"><label>归并路数 k (≥2)</label><input id="inK" type="number" min="2" max="16" value="4" /></div>
+          <div class="cf-box"><label>初始归并段数 r (≥2)</label><input id="inR" type="number" min="2" max="100" value="8" /></div>
+          <div class="cf-box"><label>每归并段平均块数 B</label><input id="inB" type="number" min="1" max="1000" value="10" /></div>
+        </div>
+        <div id="calcStats" class="calc-res-grid mono"></div>
+        <div id="calcFormula" style="background:#0f172a;color:#f8fafc;border-radius:11px;padding:12px 14px;font-size:12.5px;line-height:1.75;" class="mono"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // 1. 严格修复后的高清 SVG 树形绘制引擎（viewBox="0 0 920 470"，零重叠零交叉）
+    // =========================================================================
+
+    /**
+     * k=5 标准 1-based 完全二叉树布局：
+     * 内部节点 1..4，外部叶节点 5..9（按完全二叉树顺序为 b1(5), b2(6), b3(7), b4(8), b5(9)）：
+     * - n1(x=515, y=105) -> 左 n2(x=319, y=195), 右 n3(x=712, y=195)
+     * - n2(x=319, y=195) -> 左 n4(x=188, y=295), 右 b1(x=450, y=405)
+     * - n4(x=188, y=295) -> 左 b4(x=100, y=405), 右 b5(x=275, y=405)
+     * - n3(x=712, y=195) -> 左 b2(x=625, y=405), 右 b3(x=800, y=405)
+     * 底层 5 叶从左到右：b4(100), b5(275), b1(450), b2(625), b3(800)，间距 175px，净空 49px！
+     */
+    function renderTree5Strict(mode, cfg) {
+      const isLoser = mode === 'loser';
+      const cMain = isLoser ? '#2563eb' : '#7c3aed';
+      const prefix = isLoser ? 'ls' : 'w';
+
+      const pos = {
+        n0: [515, 32],
+        n1: [515, 110],
+        n2: [319, 200],
+        n3: [712, 200],
+        n4: [188, 298],
+        b4: [100, 405],
+        b5: [275, 405],
+        b1: [450, 405],
+        b2: [625, 405],
+        b3: [800, 405]
+      };
+
+      const edges = [
+        ['e0_1', 'n0', 'n1'],
+        ['e1_2', 'n1', 'n2'],
+        ['e1_3', 'n1', 'n3'],
+        ['e2_4', 'n2', 'n4'],
+        ['e2_b1', 'n2', 'b1'],
+        ['e4_b4', 'n4', 'b4'],
+        ['e4_b5', 'n4', 'b5'],
+        ['e3_b2', 'n3', 'b2'],
+        ['e3_b3', 'n3', 'b3']
+      ];
+
+      let html = '';
+
+      // 1. 绘制连线（跳过非败者树的 e0_1）
+      edges.forEach(([id, u, v]) => {
+        if (!isLoser && id === 'e0_1') return;
+        const [x1, y1] = pos[u], [x2, y2] = pos[v];
+        const isHl = cfg.hlEdges && cfg.hlEdges.includes(id);
+        html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+          stroke="${isHl ? '#dc2626' : '#94a3b8'}"
+          stroke-width="${isHl ? 3.6 : 2.2}"
+          class="${isHl ? 'edge-pulse' : ''}"/>`;
+      });
+
+      // 2. 绘制内部节点（宽 126px, 高 52px）
+      const intList = isLoser
+        ? [['n0', 0], ['n1', 1], ['n2', 2], ['n3', 3], ['n4', 4]]
+        : [['n1', 1], ['n2', 2], ['n3', 3], ['n4', 4]];
+
+      intList.forEach(([nid, idx]) => {
+        const [x, y] = pos[nid];
+        const isChamp = (isLoser && idx === 0) || (!isLoser && idx === 1);
+        const isHl = cfg.hlNodes && cfg.hlNodes.includes(nid);
+        html += `
+          <g transform="translate(${x}, ${y})">
+            <rect x="-63" y="-26" width="126" height="52" rx="11"
+              fill="${isChamp ? '#fef3c7' : (isHl ? '#dbeafe' : '#ffffff')}"
+              stroke="${isChamp ? '#d97706' : (isHl ? '#dc2626' : cMain)}"
+              stroke-width="${isHl ? 3.2 : 2.2}"/>
+            <text x="-53" y="-7" font-size="10.5" font-weight="800" fill="#64748b" class="mono">${prefix}[${idx}]${isChamp ? ' ★冠军' : ''}</text>
+            <text text-anchor="middle" y="14" font-size="13" font-weight="900" fill="${isChamp ? '#92400e' : '#0f172a'}" class="mono">${cfg.vals[idx]}</text>
+          </g>`;
+      });
+
+      // 3. 绘制底部 5 个外部叶节点（按完全二叉树 5..9 顺序分布：b4, b5, b1, b2, b3）
+      const leafOrder = [
+        ['b4', 8, cfg.leaves.b4],
+        ['b5', 9, cfg.leaves.b5],
+        ['b1', 5, cfg.leaves.b1],
+        ['b2', 6, cfg.leaves.b2],
+        ['b3', 7, cfg.leaves.b3]
+      ];
+      leafOrder.forEach(([bid, treeIdx, txt]) => {
+        const [x, y] = pos[bid];
+        const isHl = cfg.hlLeaves && cfg.hlLeaves.includes(bid);
+        html += `
+          <g transform="translate(${x}, ${y})">
+            <rect x="-63" y="-26" width="126" height="52" rx="10"
+              fill="${isHl ? '#fef3c7' : '#f1f5f9'}"
+              stroke="${isHl ? '#d97706' : '#64748b'}"
+              stroke-width="${isHl ? 3 : 2}"/>
+            <text x="-53" y="-8" font-size="9.5" font-weight="800" fill="#64748b" class="mono">树位[${treeIdx}]</text>
+            <text text-anchor="middle" y="13" font-size="13" font-weight="900" fill="#0f172a" class="mono">${txt}</text>
+          </g>`;
+      });
+
+      // 4. 浮动高亮徽章
+      if (cfg.badge) {
+        const bw = Math.max(180, cfg.badge.txt.length * 10.5 + 24);
+        html += `<g transform="translate(${cfg.badge.x}, ${cfg.badge.y})">
+          <rect x="${-bw/2}" y="-14" width="${bw}" height="28" rx="14" fill="#dc2626"/>
+          <text text-anchor="middle" y="4.5" font-size="11.5" font-weight="800" fill="#fff">${cfg.badge.txt}</text>
+        </g>`;
+      }
+      return html;
+    }
+
+    /**
+     * k=4 严格完全二叉树布局（viewBox="0 0 920 470"）：
+     * 叶节点 (y=385, 宽 142px, 高 56px)：b1(140), b2(345), b3(575), b4(780)
+     * 内部节点：n2(242, 245), n3(678, 245), n1(460, 125), n0(460, 34)
+     */
+    function renderTree4Strict(mode, cfg) {
+      const isLoser = mode === 'loser';
+      const cMain = isLoser ? '#2563eb' : '#7c3aed';
+      const prefix = isLoser ? 'ls' : 'w';
+      const p = {
+        n0: [460, 34],
+        n1: [460, 125],
+        n2: [242, 245],
+        n3: [678, 245],
+        b1: [140, 385],
+        b2: [345, 385],
+        b3: [575, 385],
+        b4: [780, 385]
+      };
+      const edges = [
+        ['e0_1', 'n0', 'n1'], ['e1_2', 'n1', 'n2'], ['e1_3', 'n1', 'n3'],
+        ['e2_b1', 'n2', 'b1'], ['e2_b2', 'n2', 'b2'], ['e3_b3', 'n3', 'b3'], ['e3_b4', 'n3', 'b4']
+      ];
+      let html = '';
+      edges.forEach(([id, u, v]) => {
+        if (!isLoser && id === 'e0_1') return;
+        const [x1, y1] = p[u], [x2, y2] = p[v];
+        const isHl = cfg.hlEdges && cfg.hlEdges.includes(id);
+        html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isHl ? '#dc2626' : '#94a3b8'}" stroke-width="${isHl ? 3.5 : 2.2}" class="${isHl ? 'edge-pulse' : ''}"/>`;
+      });
+
+      const intList = isLoser ? [['n0',0],['n1',1],['n2',2],['n3',3]] : [['n1',1],['n2',2],['n3',3]];
+      intList.forEach(([nid, idx]) => {
+        const [x, y] = p[nid];
+        const isChamp = (isLoser && idx === 0) || (!isLoser && idx === 1);
+        const isHl = cfg.hlNodes && cfg.hlNodes.includes(nid);
+        html += `<g transform="translate(${x},${y})">
+          <rect x="-72" y="-26" width="144" height="52" rx="11"
+            fill="${isChamp ? '#fef3c7' : (isHl ? '#dbeafe' : '#ffffff')}"
+            stroke="${isChamp ? '#d97706' : (isHl ? '#dc2626' : cMain)}" stroke-width="${isHl ? 3.2 : 2.2}"/>
+          <text x="-62" y="-7" font-size="10.5" font-weight="800" fill="#64748b" class="mono">${prefix}[${idx}]${isChamp ? ' ★冠军' : ''}</text>
+          <text text-anchor="middle" y="14" font-size="12.5" font-weight="900" fill="${isChamp ? '#92400e' : '#0f172a'}" class="mono">${cfg.vals[idx]}</text>
+        </g>`;
+      });
+
+      [['b1',4],['b2',5],['b3',6],['b4',7]].forEach(([bid, tidx], i) => {
+        const [x, y] = p[bid];
+        const isFz = cfg.frozen && cfg.frozen.includes(bid);
+        const isHl = cfg.hlLeaves && cfg.hlLeaves.includes(bid);
+        html += `<g transform="translate(${x},${y})">
+          <rect x="-71" y="-28" width="142" height="56" rx="10"
+            fill="${isFz ? '#f5f3ff' : (isHl ? '#fef3c7' : '#f1f5f9')}"
+            stroke="${isFz ? '#7c3aed' : (isHl ? '#d97706' : '#64748b')}" stroke-width="${isHl || isFz ? 2.8 : 2}"/>
+          <text x="-60" y="-9" font-size="9.5" font-weight="800" fill="#64748b" class="mono">树位[${tidx}]</text>
+          <text text-anchor="middle" y="13" font-size="12.5" font-weight="900" fill="${isFz ? '#5b21b6' : '#0f172a'}" class="mono">${cfg.leaves[i]}</text>
+        </g>`;
+      });
+
+      if (cfg.broArc) {
+        const [x1, y1, x2, y2, txt] = cfg.broArc;
+        const mx = (x1 + x2) / 2, my = y1 + 54;
+        html += `<path d="M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}" fill="none" stroke="#7c3aed" stroke-width="2.8" stroke-dasharray="6,4" class="edge-pulse"/>
+                 <rect x="${mx-92}" y="${my-14}" width="184" height="24" rx="12" fill="#7c3aed"/>
+                 <text x="${mx}" y="${my+2}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${txt}</text>`;
+      }
+      return html;
+    }
+
+    /**
+     * 小根堆布局（k=6 与 k=4 均适配 viewBox="0 0 920 470"，宽裕防重叠）
+     */
+    function renderHeapStrict(cfg) {
+      const p = [
+        [460, 85],
+        [260, 225], [660, 225],
+        [150, 375], [370, 375], [560, 375]
+      ];
+      const count = cfg.h.length;
+      const edges = [[0,1], [0,2], [1,3], [1,4], [2,5]].filter(([, v]) => v < count);
+      let html = '';
+      edges.forEach(([u, v]) => {
+        const isShrunk = cfg.shrunk === v;
+        html += `<line x1="${p[u][0]}" y1="${p[u][1]}" x2="${p[v][0]}" y2="${p[v][1]}"
+          stroke="${isShrunk ? '#cbd5e1' : '#059669'}" stroke-width="2.4" ${isShrunk ? 'stroke-dasharray="5,4"' : ''}/>`;
+      });
+      p.slice(0, count).forEach(([x, y], i) => {
+        const isShrunk = cfg.shrunk === i;
+        const isHl = cfg.hl && cfg.hl.includes(i);
+        html += `<g transform="translate(${x},${y})" opacity="${isShrunk ? 0.35 : 1}">
+          <rect x="-70" y="-26" width="140" height="52" rx="11"
+            fill="${i === 0 ? '#fef3c7' : (isHl ? '#d1fae5' : '#ffffff')}"
+            stroke="${i === 0 ? '#d97706' : (isHl ? '#059669' : '#64748b')}"
+            stroke-width="${isHl ? 3.2 : 2.2}" ${isShrunk ? 'stroke-dasharray="5,4"' : ''}/>
+          <text x="-60" y="-7" font-size="10" font-weight="800" fill="#64748b" class="mono">heap[${i+1}]</text>
+          <text text-anchor="middle" y="14" font-size="13" font-weight="900" fill="#0f172a" class="mono">${cfg.h[i]}</text>
+        </g>`;
+      });
+      if (cfg.badge) {
+        const bw = Math.max(240, cfg.badge.length * 10.5 + 24);
+        html += `<rect x="${460 - bw/2}" y="14" width="${bw}" height="28" rx="14" fill="#059669"/>
+                 <text x="460" y="32.5" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">${cfg.badge}</text>`;
+      }
+      return html;
+    }
+
+    /**
+     * 最佳归并树 k=3, r=7 (viewBox="0 0 920 470")
+     */
+    function renderHuff3Strict(step) {
+      const leaf = (x, y, txt, hl = false) => `
+        <g transform="translate(${x},${y})">
+          <rect x="-32" y="-20" width="64" height="40" rx="9" fill="${hl ? '#fef3c7' : '#ffffff'}" stroke="${hl ? '#d97706' : '#64748b'}" stroke-width="2.2"/>
+          <text text-anchor="middle" y="5" font-size="13.5" font-weight="900" fill="#0f172a" class="mono">${txt}</text>
+        </g>`;
+      const inner = (x, y, txt, root = false) => `
+        <g transform="translate(${x},${y})">
+          <circle r="26" fill="${root ? '#d97706' : '#fffbeb'}" stroke="#d97706" stroke-width="2.8"/>
+          <text text-anchor="middle" y="5.5" font-size="14" font-weight="900" fill="${root ? '#ffffff' : '#92400e'}" class="mono">${txt}</text>
+        </g>`;
+      if (step === 1) {
+        return [2,3,5,7,9,11,13].map((v, i) => leaf(100 + i * 120, 310, v, i < 3)).join('') +
+               `<text x="460" y="160" text-anchor="middle" font-size="14.5" font-weight="800" fill="#d97706">7 个初始归并段就绪，即将合并最小的 3 个：{2, 3, 5}</text>`;
+      }
+      let html = '';
+      if (step >= 2) {
+        html += `<line x1="190" y1="265" x2="80" y2="395" stroke="#d97706" stroke-width="2.4"/>
+                 <line x1="190" y1="265" x2="190" y2="395" stroke="#d97706" stroke-width="2.4"/>
+                 <line x1="190" y1="265" x2="300" y2="395" stroke="#d97706" stroke-width="2.4"/>`;
+        html += inner(190, 265, '10') + leaf(80, 395, '2') + leaf(190, 395, '3') + leaf(300, 395, '5');
+      }
+      if (step === 2) {
+        html += [7,9,11,13].map((v, i) => leaf(450 + i * 125, 265, v, i < 2)).join('');
+      }
+      if (step >= 3) {
+        html += `<line x1="360" y1="155" x2="190" y2="265" stroke="#d97706" stroke-width="2.5"/>
+                 <line x1="360" y1="155" x2="415" y2="265" stroke="#d97706" stroke-width="2.5"/>
+                 <line x1="360" y1="155" x2="535" y2="265" stroke="#d97706" stroke-width="2.5"/>`;
+        html += inner(360, 155, '26') + leaf(415, 265, '7') + leaf(535, 265, '9');
+      }
+      if (step === 3) {
+        html += leaf(690, 155, '11', true) + leaf(820, 155, '13', true);
+      }
+      if (step === 4) {
+        html += `<line x1="560" y1="52" x2="360" y2="155" stroke="#d97706" stroke-width="3"/>
+                 <line x1="560" y1="52" x2="670" y2="155" stroke="#d97706" stroke-width="3"/>
+                 <line x1="560" y1="52" x2="800" y2="155" stroke="#d97706" stroke-width="3"/>`;
+        html += inner(560, 52, '50', true) + leaf(670, 155, '11') + leaf(800, 155, '13');
+      }
+      return html;
+    }
+
+    /**
+     * 最佳归并树 k=4, r=8 补 2 虚段 (viewBox="0 0 920 470")
+     */
+    function renderHuff4Strict(step) {
+      const vLeaf = (x, y) => `
+        <g transform="translate(${x},${y})">
+          <rect x="-30" y="-19" width="60" height="38" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="5,3"/>
+          <text text-anchor="middle" y="4.5" font-size="11.5" font-weight="900" fill="#6d28d9" class="mono">虚 0</text>
+        </g>`;
+      const leaf = (x, y, txt, hl = false) => `
+        <g transform="translate(${x},${y})">
+          <rect x="-29" y="-19" width="58" height="38" rx="9" fill="${hl ? '#fef3c7' : '#ffffff'}" stroke="${hl ? '#d97706' : '#64748b'}" stroke-width="2.2"/>
+          <text text-anchor="middle" y="4.5" font-size="13" font-weight="900" fill="#0f172a" class="mono">${txt}</text>
+        </g>`;
+      const inner = (x, y, txt, root = false) => `
+        <g transform="translate(${x},${y})">
+          <circle r="24" fill="${root ? '#059669' : '#fffbeb'}" stroke="${root ? '#047857' : '#d97706'}" stroke-width="2.8"/>
+          <text text-anchor="middle" y="5" font-size="13.5" font-weight="900" fill="${root ? '#fff' : '#92400e'}" class="mono">${txt}</text>
+        </g>`;
+      if (step === 1) {
+        const vals = [3, 4, 6, 8, 9, 12, 15, 20];
+        return vLeaf(65, 300) + vLeaf(150, 300) +
+               vals.map((v, i) => leaf(238 + i * 86, 300, v, i < 2)).join('') +
+               `<rect x="25" y="262" width="335" height="76" rx="14" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6,4"/>
+                <text x="192" y="248" text-anchor="middle" font-size="12" font-weight="800" fill="#7c3aed">第1轮先合并这 4 个: {0, 0, 3, 4}</text>`;
+      }
+      let html = `
+        <line x1="185" y1="275" x2="65" y2="395" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="4,3"/>
+        <line x1="185" y1="275" x2="145" y2="395" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="4,3"/>
+        <line x1="185" y1="275" x2="225" y2="395" stroke="#d97706" stroke-width="2.2"/>
+        <line x1="185" y1="275" x2="305" y2="395" stroke="#d97706" stroke-width="2.2"/>
+        ${inner(185, 275, '7') + vLeaf(65, 395) + vLeaf(145, 395) + leaf(225, 395, '3') + leaf(305, 395, '4')}`;
+      if (step === 2) {
+        html += [6, 8, 9, 12, 15, 20].map((v, i) => leaf(400 + i * 90, 275, v, i < 3)).join('');
+      }
+      if (step === 3) {
+        html += `
+          <line x1="335" y1="160" x2="185" y2="275" stroke="#d97706" stroke-width="2.4"/>
+          <line x1="335" y1="160" x2="385" y2="275" stroke="#d97706" stroke-width="2.4"/>
+          <line x1="335" y1="160" x2="465" y2="275" stroke="#d97706" stroke-width="2.4"/>
+          <line x1="335" y1="160" x2="545" y2="275" stroke="#d97706" stroke-width="2.4"/>
+          ${inner(335, 160, '30') + leaf(385, 275, '6') + leaf(465, 275, '8') + leaf(545, 275, '9')}
+          <line x1="585" y1="54" x2="335" y2="160" stroke="#059669" stroke-width="2.8"/>
+          <line x1="585" y1="54" x2="645" y2="160" stroke="#059669" stroke-width="2.8"/>
+          <line x1="585" y1="54" x2="745" y2="160" stroke="#059669" stroke-width="2.8"/>
+          <line x1="585" y1="54" x2="845" y2="160" stroke="#059669" stroke-width="2.8"/>
+          ${inner(585, 54, '77', true) + leaf(645, 160, '12') + leaf(745, 160, '15') + leaf(845, 160, '20')}`;
+      }
+      return html;
+    }
+
+    // =========================================================================
+    // 2. 四大算法 × 8 个真题级案例完整脚本（100% 匹配标准完全二叉树下标）
+    // =========================================================================
+    const ALGOS = [
+      // ==================== 1. 败者树 (Loser Tree) ====================
+      {
+        id: 'loser', name: '1. 败者树 (Loser Tree)', color: '#2563eb',
+        principle: '<b>核心原理：</b>内部节点 <code>ls[1..k-1]</code> 物理上只存<b>败者段号</b>（关键字大者为败），<code>ls[0]</code> 单独存<b>总冠军段号</b>；重构时自底向上<b>只与父节点比较</b>，最多 <code>⌈log₂ k⌉</code> 次，绝不找兄弟！',
+        cases: [
+          {
+            id: 'loser_norm', type: 'norm', label: '📘 普通标准例：k=5 路归并（标准完全二叉树）建树 + 连续两轮重构',
+            steps: [
+              {
+                phase: '1. 哨兵初始化', pType: '', cmpStep: 0, cmpTot: 0, champ: 'b0(-∞)',
+                title: '1. k=5 完全二叉树初始化：设哨兵 b0=-∞，内部节点 ls[1..4] 全指向 0',
+                desc: '看画布上的<b>标准 1-based 完全二叉树</b>：内部节点 <code>ls[1..4]</code> 位于上方，外部叶节点 <code>5..9</code> 对应 <code>b4(6), b5(12), b1(10), b2(9), b3(20)</code>，<b>每个内部节点严格拥有 2 个孩子，绝无重叠或交叉</b>！<br>初始引入虚拟哨兵 <code>b0 = -∞</code>（永远获胜），令 <code>ls[0..4] = 0</code>。',
+                formula: '树高比较上限 = ⌈log₂ 5⌉ = <span class="fb">3 次</span><br>完全二叉树父子映射：b4,b5→ls[4] · ls[4],b1→ls[2] · b2,b3→ls[3] · ls[2],ls[3]→ls[1]',
+                pitfall: '⚠ 408 必考：k=5 时共 5 个叶节点（树位 5~9）、4 个内部败者节点 ls[1..4]，外加 1 个冠军节点 ls[0]！',
+                ls: ['0(-∞)', '0(-∞)', '0(-∞)', '0(-∞)', '0(-∞)'],
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }, { v: 18 }] },
+                  { id: 'b2', items: [{ v: 9, h: 1 },  { v: 8 }, { v: 25 }] },
+                  { id: 'b3', items: [{ v: 20, h: 1 }, { v: 22 }] },
+                  { id: 'b4', items: [{ v: 6, h: 1 },  { v: 15 }, { v: 30 }] },
+                  { id: 'b5', items: [{ v: 12, h: 1 }, { v: 14 }] }
+                ],
+                svg: renderTree5Strict('loser', {
+                  vals: ['0 (-∞)', '0 (-∞)', '0 (-∞)', '0 (-∞)', '0 (-∞)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 9', b3: 'b3: 20', b4: 'b4: 6', b5: 'b5: 12' }
+                })
+              },
+              {
+                phase: '2. 建树完成', pType: 'green', cmpStep: 7, cmpTot: 7, champ: 'b4 (6)',
+                title: '2. 自底向上建树完成：内部节点留下败者，最小元素 b4(6) 登顶 ls[0]！',
+                desc: '从最后一个叶节点 <code>b5</code> 到 <code>b1</code> 依次向根调整后：<br>• <code>ls[4]</code> 留下 <code>b4(6)</code> 与 <code>b5(12)</code> 的败者 <b><code>b5(12)</code></b>；<br>• <code>ls[2]</code> 留下 <code>b4(6)</code> 与 <code>b1(10)</code> 的败者 <b><code>b1(10)</code></b>；<br>• <code>ls[3]</code> 留下 <code>b2(9)</code> 与 <code>b3(20)</code> 的败者 <b><code>b3(20)</code></b>；<br>• <code>ls[1]</code> 留下 <code>b4(6)</code> 与 <code>b2(9)</code> 的败者 <b><code>b2(9)</code></b>；<br>• <b><code>ls[0] = b4 (关键字 6)</code></b> 成为首轮总冠军！',
+                formula: '内部存败者：ls[1]=b2(9), ls[2]=b1(10), ls[3]=b3(20), ls[4]=b5(12)<br>总冠军：<span class="fg">ls[0] = b4 (关键字 6)</span>',
+                pitfall: '💡 验证特征：所有内部节点（9, 10, 20, 12）全都是各轮淘汰下来的手下败将，唯独冠军 6 站在 ls[0]！',
+                ls: ['b4(6)', 'b2(9)', 'b1(10)', 'b3(20)', 'b5(12)'], champIdx: 0,
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }, { v: 18 }] },
+                  { id: 'b2', items: [{ v: 9, h: 1 },  { v: 8 }, { v: 25 }] },
+                  { id: 'b3', items: [{ v: 20, h: 1 }, { v: 22 }] },
+                  { id: 'b4', items: [{ v: 6, h: 1 },  { v: 15 }, { v: 30 }], act: 1 },
+                  { id: 'b5', items: [{ v: 12, h: 1 }, { v: 14 }] }
+                ],
+                svg: renderTree5Strict('loser', {
+                  vals: ['b4 (6)', 'b2 (9)', 'b1 (10)', 'b3 (20)', 'b5 (12)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 9', b3: 'b3: 20', b4: 'b4: 6', b5: 'b5: 12' },
+                  hlNodes: ['n0']
+                })
+              },
+              {
+                phase: '3. 输出6 · b4读入15', pType: 'warn', cmpStep: 1, cmpTot: 8, champ: '重构中...',
+                title: '3. 输出 b4(6)，b4 读入新元素 15 → 沿路径与父 ls[4]=b5(12) 比较',
+                desc: '输出总冠军 <code>6</code>，<code>b4</code> 读入新元素 <b><code>15</code></b>。<br><b>第 1 战（b4 vs 父 ls[4]=b5(12)）：</b><code>15 &gt; 12</code>，<b><code>b4(15)</code> 战败留在 <code>ls[4]</code></b>，胜者 <code>b5(12)</code> 继续向上挑战！',
+                formula: '第 1 战：b4(15) vs 父 ls[4]=b5(12) ⇒ 15 &gt; 12 ⇒ <span class="fa">ls[4] ← b4(15)</span>，胜者 b5(12) 上行！',
+                pitfall: '🔥 看红色高亮路径：根本不用看兄弟 b5，直接和父节点 ls[4] 比较即可！',
+                ls: ['待定', 'b2(9)', 'b1(10)', 'b3(20)', 'b4(15)'], hlIdx: 4,
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }, { v: 18 }] },
+                  { id: 'b2', items: [{ v: 9, h: 1 },  { v: 8 }, { v: 25 }] },
+                  { id: 'b3', items: [{ v: 20, h: 1 }, { v: 22 }] },
+                  { id: 'b4', items: [{ v: 15, h: 1 }, { v: 30 }], act: 1 },
+                  { id: 'b5', items: [{ v: 12, h: 1 }, { v: 14 }] }
+                ],
+                svg: renderTree5Strict('loser', {
+                  vals: ['?', 'b2 (9)', 'b1 (10)', 'b3 (20)', 'b4 (15)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 9', b3: 'b3: 20', b4: 'b4: 15', b5: 'b5: 12' },
+                  hlNodes: ['n4'], hlLeaves: ['b4'], hlEdges: ['e4_b4'],
+                  badge: { x: 188, y: 245, txt: '15 > 12，b4留ls[4]，b5晋级!' }
+                })
+              },
+              {
+                phase: '4. 沿父上挑至根', pType: 'green', cmpStep: 2, cmpTot: 10, champ: 'b2 (9)',
+                title: '4. 胜者 b5(12) 依次败给 ls[2]=b1(10) 与 ls[1]=b2(9)，新冠军 b2(9) 登顶！',
+                desc: '• <b>第 2 战：</b><code>b5(12)</code> vs 父 <code>ls[2]=b1(10)</code> → <code>12 &gt; 10</code>，<code>b5(12)</code> 留在 <code>ls[2]</code>，胜者 <code>b1(10)</code> 继续向上；<br>• <b>第 3 战：</b><code>b1(10)</code> vs 父 <code>ls[1]=b2(9)</code> → <code>10 &gt; 9</code>，<code>b1(10)</code> 留在 <code>ls[1]</code>，新冠军 <b><code>ls[0] = b2(9)</code></b> 登顶！<br>本轮精确比较 <b>3 次</b>（<code>⌈log₂ 5⌉ = 3</code>）！',
+                formula: 'ls[4]←b4(15), ls[2]←b5(12), ls[1]←b1(10)<br>新总冠军：<span class="fg">ls[0] = b2 (关键字 9)</span>（本轮共 3 次比较）',
+                pitfall: '🎯 路径清晰无交叉：b4 → ls[4] → ls[2] → ls[1] → ls[0]，一路只找父节点！',
+                ls: ['b2(9)', 'b1(10)', 'b5(12)', 'b3(20)', 'b4(15)'], champIdx: 0,
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }, { v: 18 }] },
+                  { id: 'b2', items: [{ v: 9, h: 1 },  { v: 8 }, { v: 25 }], act: 1 },
+                  { id: 'b3', items: [{ v: 20, h: 1 }, { v: 22 }] },
+                  { id: 'b4', items: [{ v: 15, h: 1 }, { v: 30 }] },
+                  { id: 'b5', items: [{ v: 12, h: 1 }, { v: 14 }] }
+                ],
+                svg: renderTree5Strict('loser', {
+                  vals: ['b2 (9)', 'b1 (10)', 'b5 (12)', 'b3 (20)', 'b4 (15)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 9', b3: 'b3: 20', b4: 'b4: 15', b5: 'b5: 12' },
+                  hlNodes: ['n0'], hlEdges: ['e4_b4', 'e2_4', 'e1_2', 'e0_1']
+                })
+              },
+              {
+                phase: '5. 第二轮输出9 · b2读入8', pType: 'green', cmpStep: 2, cmpTot: 12, champ: 'b2 (8)',
+                title: '5. 输出 b2(9)，b2 读入新元素 8 → 沿右侧路径 b2→ls[3]→ls[1]→ls[0] 仅 2 次比较蝉联！',
+                desc: '输出 <code>9</code>，<code>b2</code> 读入 <b><code>8</code></b>，沿右半边路径上溯（仅 2 层！）：<br>• <b>第 1 战：</b><code>b2(8)</code> vs 父 <code>ls[3]=b3(20)</code> → <code>8 &lt; 20</code>，<code>b2(8)</code> 胜出，<code>ls[3]</code> 仍存 <code>b3(20)</code>；<br>• <b>第 2 战：</b><code>b2(8)</code> vs 父 <code>ls[1]=b1(10)</code> → <code>8 &lt; 10</code>，<code>b2(8)</code> 胜出写入 <b><code>ls[0] = b2(8)</code></b>！<br>本轮仅比较 <b>2 次</b>！',
+                formula: '右半路径 b2 → ls[3] → ls[1] → ls[0]：8 &lt; 20 且 8 &lt; 10 ⇒ <span class="fg">ls[0] = b2 (关键字 8)</span>（仅 2 次比较！）',
+                pitfall: '💡 这也解释了为什么公式写“最多 ⌈log₂ k⌉ 次”：k=5 时左半深路径最多 3 次，右半浅路径只需 2 次！',
+                ls: ['b2(8)', 'b1(10)', 'b5(12)', 'b3(20)', 'b4(15)'], champIdx: 0,
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }, { v: 18 }] },
+                  { id: 'b2', items: [{ v: 8, h: 1 },  { v: 25 }], act: 1 },
+                  { id: 'b3', items: [{ v: 20, h: 1 }, { v: 22 }] },
+                  { id: 'b4', items: [{ v: 15, h: 1 }, { v: 30 }] },
+                  { id: 'b5', items: [{ v: 12, h: 1 }, { v: 14 }] }
+                ],
+                svg: renderTree5Strict('loser', {
+                  vals: ['b2 (8)', 'b1 (10)', 'b5 (12)', 'b3 (20)', 'b4 (15)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 8', b3: 'b3: 20', b4: 'b4: 15', b5: 'b5: 12' },
+                  hlNodes: ['n0'], hlLeaves: ['b2'], hlEdges: ['e3_b2', 'e1_3', 'e0_1']
+                })
+              }
+            ]
+          },
+          {
+            id: 'loser_spec', type: 'spec', label: '🔥 高频特殊例：归并段耗尽填 +∞ 哨兵 & 置换-选择排序“冻结升段”',
+            steps: [
+              {
+                phase: '1. 段耗尽填 +∞ 哨兵', pType: 'warn', cmpStep: 3, cmpTot: 3, champ: 'b1 (10)',
+                title: '1. 归并段 b4 耗尽为空 → 填入 +∞ 哨兵，自动输掉所有比赛被屏蔽！',
+                desc: '在多路归并后期，当 <code>b4</code> 归并段耗尽为空时，向 <code>b4</code> 填入极大哨兵 <b><code>+∞</code></b>，重构时 <code>+∞</code> 必然战败留在 <code>ls[4]</code>，优雅地屏蔽已空归并段，无需改变完全二叉树数组结构！',
+                formula: '段耗尽 ⇒ 填入 <span class="fa">+∞</span>（保证输掉所有比较，树结构无需重排）',
+                pitfall: '⚠ 对比小根堆：败者树结构固定，段耗尽必须填 +∞ 哨兵；而小根堆可以直接 heapSize-- 缩堆！',
+                ls: ['b1(10)', 'b2(25)', 'b5(12)', 'b3(20)', 'b4(+∞)'], champIdx: 0,
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }, { v: 18 }], act: 1 },
+                  { id: 'b2', items: [{ v: 25, h: 1 }] },
+                  { id: 'b3', items: [{ v: 20, h: 1 }] },
+                  { id: 'b4', items: [{ v: '+∞', inf: 1 }] },
+                  { id: 'b5', items: [{ v: 12, h: 1 }] }
+                ],
+                svg: renderTree5Strict('loser', {
+                  vals: ['b1 (10)', 'b2 (25)', 'b5 (12)', 'b3 (20)', 'b4 (+∞)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 25', b3: 'b3: 20', b4: 'b4: +∞', b5: 'b5: 12' },
+                  hlNodes: ['n4'], hlLeaves: ['b4'],
+                  badge: { x: 188, y: 245, txt: '+∞ 战败留 ls[4]，屏蔽空段!' }
+                })
+              },
+              {
+                phase: '2. 置换-选择排序冻结!', pType: 'danger', cmpStep: 2, cmpTot: 5, champ: 'R1: 14',
+                title: '2. 置换-选择排序（工作区 k=4）：新读入 11 < 刚输出 12 → 冻结为段 R2！',
+                desc: '<b>408 压轴真题考点：</b>用败者树进行<b>置换-选择排序</b>生成更长初始归并段时，叶节点存 <code>(段号 R, 关键字)</code>。刚输出了 <code>(R1, 12)</code>，新读入关键字 <b><code>11 &lt; 12</code></b>，必须将其<b>冻结并标记段号 <code>R2</code></b>！<br><b>双关键字比较铁律：</b><b>先比段号，段号小者胜（R1 胜 R2）；段号相同时，关键字小者胜！</b>',
+                formula: '新读入 11 &lt; 刚输出 12 ⇒ 冻结标为 <span class="fr">(R2, 11)</span><br>比较规则：<span class="fb">段号小者胜</span> (R1 永远赢 R2)；段号相同再比关键字小者胜！',
+                pitfall: '🔥 10 个考生 8 个错在这里：虽然 11 比 R1 的 14、18、20 都小，但因它是 R2（下一段），在败者树中 11 战败留父节点，让 R1 的 14 继续输出，从而生成超长初始归并段！',
+                ls: ['(R1,14)', '(R1,20)', '(R1,18)', '(R2,11)'], champIdx: 0,
+                runs: [
+                  { id: '工作区1', items: [{ v: 'R1:14', h: 1 }], act: 1 },
+                  { id: '工作区2', items: [{ v: 'R1:18', h: 1 }] },
+                  { id: '工作区3', items: [{ v: 'R1:20', h: 1 }] },
+                  { id: '工作区4', items: [{ v: 'R2:11(冻)', fz: 1 }] }
+                ],
+                svg: renderTree4Strict('loser', {
+                  vals: ['(R1, 14)', '(R1, 20)', '(R1, 18)', '(R2, 11) 败留!'],
+                  leaves: ['(R1, 14)', '(R1, 18)', '(R1, 20)', '(R2, 11) 冻结'],
+                  frozen: ['b4'], hlNodes: ['n3'], hlEdges: ['e3_b4', 'e1_3', 'e0_1']
+                })
+              }
+            ]
+          }
+        ]
+      },
+
+      // ==================== 2. 胜者树 (Winner Tree) ====================
+      {
+        id: 'winner', name: '2. 胜者树 (Winner Tree)', color: '#7c3aed',
+        principle: '<b>核心原理：</b>内部节点直接存<b>胜者段号</b>，根 <code>w[1]</code> 就是总冠军。但重构更新时，当前叶子不知道对手是谁，<b>必须先定位并读取兄弟节点的关键字</b>，再进行比较并写回父节点，访存与实现均比败者树麻烦。',
+        cases: [
+          {
+            id: 'win_norm', type: 'norm', label: '📘 普通标准例：k=4 路归并建树与输出后的“定位兄弟”重构全过程',
+            steps: [
+              {
+                phase: '1. k=4 建树完成', pType: 'green', cmpStep: 3, cmpTot: 3, champ: 'b2 (9)',
+                title: '1. k=4 满二叉树胜者树：内部节点直接存胜者段号，根 w[1] = b2(9)',
+                desc: '<code>k = 4</code> 路归并建树：左半边 <code>b1(10)</code> vs <code>b2(9)</code> 胜者 <code>b2(9)</code> 存入 <code>w[2]</code>；右半边 <code>b3(20)</code> vs <code>b4(12)</code> 胜者 <code>b4(12)</code> 存入 <code>w[3]</code>；决赛 <code>b2(9)</code> vs <code>b4(12)</code> 胜者 <b><code>b2(9)</code></b> 存入根 <code>w[1]</code>。',
+                formula: '内部存胜者：w[1]=<span class="fg">b2(9)</span>, w[2]=b2(9), w[3]=b4(12)',
+                pitfall: '⚠ 对比败者树：胜者树无需额外设 ls[0]，树根 w[1] 本身就是总冠军！',
+                ls: ['w[1]=b2(9)', 'w[2]=b2(9)', 'w[3]=b4(12)'], champIdx: 0,
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }, { v: 18 }] },
+                  { id: 'b2', items: [{ v: 9, h: 1 },  { v: 15 }], act: 1 },
+                  { id: 'b3', items: [{ v: 20, h: 1 }, { v: 25 }] },
+                  { id: 'b4', items: [{ v: 12, h: 1 }, { v: 16 }] }
+                ],
+                svg: renderTree4Strict('winner', {
+                  vals: [null, 'b2 (9)', 'b2 (9)', 'b4 (12)'],
+                  leaves: ['b1: 10', 'b2: 9', 'b3: 20', 'b4: 12'],
+                  hlNodes: ['n1']
+                })
+              },
+              {
+                phase: '2. 定位兄弟 (第1层)', pType: 'warn', cmpStep: 1, cmpTot: 4, champ: '重构中...',
+                title: '2. 输出 b2(9) 读入 15 → 必须先定位左兄弟 b1(10) 再比较！',
+                desc: '输出总冠军 <code>9</code>，<code>b2</code> 读入新元素 <b><code>15</code></b>。<br><b>麻烦点暴露：</b>父节点 <code>w[2]</code> 里存的是旧冠军 <code>b2</code> 自己，<b>根本不知道对手是谁</b>！系统必须先通过下标计算定位到<b>左兄弟 <code>b1(10)</code></b>（见紫色虚线弧线），再比较 <code>15</code> 与 <code>10</code> → <code>b1(10)</code> 胜出写回 <code>w[2]</code>！',
+                formula: '① 定位兄弟 b1(10) → ② 比较 b2(15) vs b1(10) ⇒ <span class="fa">w[2] ← b1(10)</span>',
+                pitfall: '🔥 这就是 408 区分点：胜者树每次更新都要先找兄弟节点再写回父节点，代码实现和访存都比败者树繁琐！',
+                ls: ['w[1]=?', 'w[2]=b1(10)', 'w[3]=b4(12)'], hlIdx: 1,
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }, { v: 18 }] },
+                  { id: 'b2', items: [{ v: 15, h: 1 }], act: 1 },
+                  { id: 'b3', items: [{ v: 20, h: 1 }, { v: 25 }] },
+                  { id: 'b4', items: [{ v: 12, h: 1 }, { v: 16 }] }
+                ],
+                svg: renderTree4Strict('winner', {
+                  vals: [null, '?', 'b1 (10)', 'b4 (12)'],
+                  leaves: ['b1: 10', 'b2: 15', 'b3: 20', 'b4: 12'],
+                  hlNodes: ['n2'], hlLeaves: ['b1', 'b2'],
+                  broArc: [140, 385, 345, 385, '定位左兄弟 b1(10)']
+                })
+              },
+              {
+                phase: '3. 定位兄弟 (第2层)', pType: 'green', cmpStep: 1, cmpTot: 5, champ: 'b1 (10)',
+                title: '3. 再次定位右兄弟 w[3]=b4(12) → b1(10) 胜出写入根 w[1]！',
+                desc: '<code>w[2]=b1(10)</code> 继续向上：再次定位到<b>右兄弟 <code>w[3] = b4(12)</code></b>，读取 <code>b4</code> 当前关键字 <code>12</code>，比较 <code>10 &lt; 12</code>，将新总冠军 <b><code>b1(10)</code></b> 写入根 <code>w[1]</code>！',
+                formula: '① 定位兄弟 w[3]=b4(12) → ② 10 &lt; 12 ⇒ <span class="fg">w[1] ← b1(10)</span>（本轮共 2 次比较）',
+                pitfall: '🎯 总结：单次重构比较次数与败者树相同（均为 ⌈log₂ k⌉ = 2 次），但每次比较前都要多一步“定位兄弟节点”！',
+                ls: ['w[1]=b1(10)', 'w[2]=b1(10)', 'w[3]=b4(12)'], champIdx: 0,
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }, { v: 18 }], act: 1 },
+                  { id: 'b2', items: [{ v: 15, h: 1 }] },
+                  { id: 'b3', items: [{ v: 20, h: 1 }, { v: 25 }] },
+                  { id: 'b4', items: [{ v: 12, h: 1 }, { v: 16 }] }
+                ],
+                svg: renderTree4Strict('winner', {
+                  vals: [null, 'b1 (10)', 'b1 (10)', 'b4 (12)'],
+                  leaves: ['b1: 10', 'b2: 15', 'b3: 20', 'b4: 12'],
+                  hlNodes: ['n1'], broArc: [242, 245, 678, 245, '定位右兄弟 w[3]=b4(12)']
+                })
+              }
+            ]
+          },
+          {
+            id: 'win_spec', type: 'spec', label: '🔥 高频特殊例：k=5 非2次幂胜者树（奇偶边界导致兄弟类型不统一）',
+            steps: [
+              {
+                phase: '1. 非2次幂奇偶边界', pType: 'danger', cmpStep: 2, cmpTot: 2, champ: 'b4 (6)',
+                title: 'k=5 标准完全二叉树胜者树：b1(树位5) 的兄弟是内部节点 w[4]，而 b4(树位8) 的兄弟是叶节点 b5！',
+                desc: '当归并路数 <code>k = 5</code>（非 2 的幂次）时，观察完全二叉树中的找兄弟逻辑：<br>• 若 <code>b4(树位8)</code> 更新，它的兄弟是<b>叶节点 <code>b5(树位9)</code></b>（去叶子数组找）；<br>• 若 <code>b1(树位5)</code> 更新，它的兄弟竟是<b>内部节点 <code>w[4]</code></b>（去内部节点数组找）！<br>判断分支极其繁琐，而败者树只需统一执行 <code>p = parent(p)</code> 一路向上，完全不受非 2 次幂影响！',
+                formula: 'k=5 非2次幂：b1(树位5) 的兄弟在 <span class="fr">内部节点 w[4]</span>，b4(树位8) 的兄弟在 <span class="fa">叶节点 b5</span>！',
+                pitfall: '🔥 这就是为什么工业界和 408 考研几乎全用败者树、很少用胜者树的根本原因！',
+                ls: ['w[1]=b4(6)', 'w[2]=b4(6)', 'w[3]=b2(9)', 'w[4]=b4(6)'], champIdx: 0,
+                runs: [
+                  { id: 'b1', items: [{ v: 10, h: 1 }] },
+                  { id: 'b2', items: [{ v: 9, h: 1 }] },
+                  { id: 'b3', items: [{ v: 20, h: 1 }] },
+                  { id: 'b4', items: [{ v: 6, h: 1 }], act: 1 },
+                  { id: 'b5', items: [{ v: 12, h: 1 }] }
+                ],
+                svg: renderTree5Strict('winner', {
+                  vals: [null, 'b4 (6)', 'b4 (6)', 'b2 (9)', 'b4 (6)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 9', b3: 'b3: 20', b4: 'b4: 6', b5: 'b5: 12' },
+                  hlNodes: ['n2', 'n4'], hlLeaves: ['b1'], hlEdges: ['e2_4', 'e2_b1'],
+                  badge: { x: 319, y: 152, txt: 'b1(树位5) 的兄弟竟是内部节点 w[4]!' }
+                })
+              }
+            ]
+          }
+        ]
+      },
+
+      // ==================== 3. 小根堆 (Min-Heap) ====================
+      {
+        id: 'heap', name: '3. 小根堆 (Min-Heap)', color: '#059669',
+        principle: '<b>核心原理：</b>完全二叉树数组 <code>heap[1..k]</code> 直接存 <code>(关键字, 段号)</code>，满足 <code>父 ≤ 子</code>。替换堆顶后<b>自顶向下下滤（Sift-Down）</b>，每层需先左右孩子比出较小者、再与父节点比较（最多 <code>2⌊log₂ k⌋</code> 次，约败者树 2 倍）。',
+        cases: [
+          {
+            id: 'heap_norm', type: 'norm', label: '📘 普通标准例：k=6 路归并建堆 + 替换堆顶自顶向下下滤（2倍比较次）',
+            steps: [
+              {
+                phase: '1. 初始小根堆', pType: 'green', cmpStep: 0, cmpTot: 0, champ: '(5, b1)',
+                title: '1. k=6 路归并初始小根堆：堆顶 heap[1] = (5, b1) 为当前最小元素',
+                desc: '<code>k = 6</code> 路归并构建小根堆 <code>heap[1..6]</code>，每个节点直接保存 <code>(关键字, 所属段号)</code>，满足任意父节点关键字 ≤ 左右孩子。当前堆顶 <b><code>(5, b1)</code></b> 最小。',
+                formula: '树高 ⌊log₂ 6⌋ = 2 层 · 单次下滤最多比较 <span class="fa">2 × 2 = 4 次</span>（败者树仅 ⌈log₂ 6⌉ = 3 次）',
+                pitfall: '⚠ 注意：小根堆内部节点直接存“关键字本身”，而败者树内部节点只存“段号”！',
+                ls: ['(5,b1)', '(8,b2)', '(9,b3)', '(14,b4)', '(12,b5)', '(16,b6)'], champIdx: 0,
+                runs: [
+                  { id: 'b1', items: [{ v: 5, h: 1 }, { v: 18 }] },
+                  { id: 'b2', items: [{ v: 8, h: 1 }, { v: 15 }] },
+                  { id: 'b3', items: [{ v: 9, h: 1 }, { v: 20 }] },
+                  { id: 'b4', items: [{ v: 14, h: 1 }] },
+                  { id: 'b5', items: [{ v: 12, h: 1 }] },
+                  { id: 'b6', items: [{ v: 16, h: 1 }] }
+                ],
+                svg: renderHeapStrict({
+                  h: ['(5, b1)', '(8, b2)', '(9, b3)', '(14, b4)', '(12, b5)', '(16, b6)'],
+                  hl: [0]
+                })
+              },
+              {
+                phase: '2. 替换堆顶 · 第1层下滤', pType: 'warn', cmpStep: 2, cmpTot: 2, champ: '下滤中...',
+                title: '2. 输出 (5,b1)，同段新元素 (18,b1) 替换堆顶 → 第 1 层消耗 2 次比较！',
+                desc: '输出 <code>5</code>，从 <code>b1</code> 读入新元素 <b><code>(18, b1)</code></b> 原地替换堆顶 <code>heap[1]</code>，开始<b>自顶向下下滤</b>：<br>• <b>比较①（左右孩子先比）：</b><code>heap[2]=(8,b2)</code> vs <code>heap[3]=(9,b3)</code> → <code>8 &lt; 9</code>，选出较小孩子 <code>(8, b2)</code>；<br>• <b>比较②（父与较小孩子比）：</b><code>18 &gt; 8</code>，违反小根堆性质，<b>交换 <code>heap[1]</code> 与 <code>heap[2]</code></b>！',
+                formula: '第 1 层：<span class="fa">比较① 8 vs 9 (得8)</span> + <span class="fr">比较② 18 vs 8 (交换)</span> ⇒ 已耗 <b>2 次</b>比较！',
+                pitfall: '🔥 这就是堆比较次数翻倍的直接证据：每往下一层，都必须做“左右孩子先比 + 再与父比”整整 2 次比较！',
+                ls: ['(8,b2)', '(18,b1)', '(9,b3)', '(14,b4)', '(12,b5)', '(16,b6)'], hlIdx: 1,
+                runs: [
+                  { id: 'b1', items: [{ v: 18, h: 1 }] },
+                  { id: 'b2', items: [{ v: 8, h: 1 }, { v: 15 }] },
+                  { id: 'b3', items: [{ v: 9, h: 1 }, { v: 20 }] },
+                  { id: 'b4', items: [{ v: 14, h: 1 }] },
+                  { id: 'b5', items: [{ v: 12, h: 1 }] },
+                  { id: 'b6', items: [{ v: 16, h: 1 }] }
+                ],
+                svg: renderHeapStrict({
+                  h: ['(8, b2)', '(18, b1)', '(9, b3)', '(14, b4)', '(12, b5)', '(16, b6)'],
+                  hl: [0, 1, 2], badge: '第1层: 8<9 再 18>8 交换 (2次比较)'
+                })
+              },
+              {
+                phase: '3. 第2层下滤完成', pType: 'green', cmpStep: 2, cmpTot: 4, champ: '(8, b2)',
+                title: '3. 第 2 层下滤再消耗 2 次比较 → 交换至 heap[5]，本轮总计 4 次比较！',
+                desc: '<code>(18, b1)</code> 来到 <code>heap[2]</code> 后继续下滤：<br>• <b>比较③（左右孩子先比）：</b><code>heap[4]=(14,b4)</code> vs <code>heap[5]=(12,b5)</code> → <code>12 &lt; 14</code>，选出较小孩子 <code>(12, b5)</code>；<br>• <b>比较④（父与较小孩子比）：</b><code>18 &gt; 12</code>，交换 <code>heap[2]</code> 与 <code>heap[5]</code>，下滤到达叶子结束！<br>本轮共比较 <b><code>2 + 2 = 4</code> 次</b>！',
+                formula: '第 2 层：<span class="fa">比较③ 14 vs 12</span> + <span class="fr">比较④ 18 vs 12</span> ⇒ 总计 <span class="fr">4 次比较</span>，新堆顶 <span class="fg">(8, b2)</span>',
+                pitfall: '🎯 牢记结论：k 路归并单次重构，小根堆最多 2⌊log₂ k⌋ 次，败者树最多 ⌈log₂ k⌉ 次，堆约是败者树的 2 倍！',
+                ls: ['(8,b2)', '(12,b5)', '(9,b3)', '(14,b4)', '(18,b1)', '(16,b6)'], champIdx: 0,
+                runs: [
+                  { id: 'b1', items: [{ v: 18, h: 1 }] },
+                  { id: 'b2', items: [{ v: 8, h: 1 }, { v: 15 }], act: 1 },
+                  { id: 'b3', items: [{ v: 9, h: 1 }, { v: 20 }] },
+                  { id: 'b4', items: [{ v: 14, h: 1 }] },
+                  { id: 'b5', items: [{ v: 12, h: 1 }] },
+                  { id: 'b6', items: [{ v: 16, h: 1 }] }
+                ],
+                svg: renderHeapStrict({
+                  h: ['(8, b2)', '(12, b5)', '(9, b3)', '(14, b4)', '(18, b1)', '(16, b6)'],
+                  hl: [1, 3, 4], badge: '第2层: 12<14 再 18>12 交换 (累计4次)'
+                })
+              }
+            ]
+          },
+          {
+            id: 'heap_spec', type: 'spec', label: '🔥 高频特殊例：某归并段耗尽时的“缩堆 (heapSize--)”原地优化',
+            steps: [
+              {
+                phase: '1. b2 耗尽 · 缩堆启动', pType: 'warn', cmpStep: 0, cmpTot: 0, champ: '缩堆中...',
+                title: '1. 堆顶 (8, b2) 输出后发现 b2 已空 → 无需填 +∞，直接用堆尾 (16, b6) 顶替并 heapSize--！',
+                desc: '当归并段 <code>b2</code> 耗尽为空时，小根堆展现出工程上极大优势：<b>无需像败者树那样填 <code>+∞</code> 哨兵</b>！直接将堆尾元素 <code>heap[6] = (16, b6)</code> 移到堆顶 <code>heap[1]</code>，并把有效堆规模缩小为 <b><code>heapSize = 5</code></b>！',
+                formula: 'heap[1] ← heap[6]=(16, b6)，且 <span class="fa">heapSize: 6 → 5</span>（树变矮，后续比较更少！）',
+                pitfall: '💡 这就是小根堆在工程库（如 C++ priority_queue / Java PriorityQueue）中广泛使用的原因：动态缩容！',
+                ls: ['(16,b6)', '(12,b5)', '(9,b3)', '(14,b4)', '(18,b1)', '已缩除'], hlIdx: 0, shrunkIdx: 5,
+                runs: [
+                  { id: 'b1', items: [{ v: 18, h: 1 }] },
+                  { id: 'b2', items: [{ v: '空(耗尽)', inf: 1 }] },
+                  { id: 'b3', items: [{ v: 9, h: 1 }, { v: 20 }] },
+                  { id: 'b4', items: [{ v: 14, h: 1 }] },
+                  { id: 'b5', items: [{ v: 12, h: 1 }] },
+                  { id: 'b6', items: [{ v: 16, h: 1 }] }
+                ],
+                svg: renderHeapStrict({
+                  h: ['(16, b6)', '(12, b5)', '(9, b3)', '(14, b4)', '(18, b1)', '已移除'],
+                  hl: [0], shrunk: 5, badge: 'heap[6] 移至堆顶，heapSize = 5'
+                })
+              },
+              {
+                phase: '2. 缩堆后下滤完成', pType: 'green', cmpStep: 2, cmpTot: 2, champ: '(9, b3)',
+                title: '2. (16, b6) 与右孩子 (9, b3) 交换（heap[3] 已无孩子无需再比），仅 2 次比较完工！',
+                desc: '<code>(16, b6)</code> 在 <code>heapSize = 5</code> 的堆中下滤：<br>• <code>heap[2]=(12,b5)</code> vs <code>heap[3]=(9,b3)</code> → <code>9 &lt; 12</code>；<br>• <code>16 &gt; 9</code>，交换 <code>heap[1]</code> 与 <code>heap[3]</code>。因为 <code>heapSize = 5</code>，<code>heap[3]</code> 已无孩子，下滤立即结束！',
+                formula: '仅比较 2 次 ⇒ 新堆顶 <span class="fg">(9, b3)</span>，有效规模缩为 5 路！',
+                pitfall: '🎯 对比总结：败者树省比较次数、结构固定靠 +∞ 屏蔽；小根堆支持动态缩堆、工程实现灵活！',
+                ls: ['(9,b3)', '(12,b5)', '(16,b6)', '(14,b4)', '(18,b1)', '已缩除'], champIdx: 0, shrunkIdx: 5,
+                runs: [
+                  { id: 'b1', items: [{ v: 18, h: 1 }] },
+                  { id: 'b2', items: [{ v: '空(耗尽)', inf: 1 }] },
+                  { id: 'b3', items: [{ v: 9, h: 1 }, { v: 20 }], act: 1 },
+                  { id: 'b4', items: [{ v: 14, h: 1 }] },
+                  { id: 'b5', items: [{ v: 12, h: 1 }] },
+                  { id: 'b6', items: [{ v: 16, h: 1 }] }
+                ],
+                svg: renderHeapStrict({
+                  h: ['(9, b3)', '(12, b5)', '(16, b6)', '(14, b4)', '(18, b1)', '已移除'],
+                  hl: [0, 2], shrunk: 5, badge: '下滤完成，新堆顶 (9, b3) ✔'
+                })
+              }
+            ]
+          }
+        ]
+      },
+
+      // ==================== 4. 最佳归并树 (k叉哈夫曼树) ====================
+      {
+        id: 'huffman', name: '4. 最佳归并树 (k叉哈夫曼)', color: '#d97706',
+        principle: '<b>核心原理：</b>把初始归并段长度作为叶节点权值，构建<b>严格 k 叉哈夫曼树</b>（每次选最小的 k 个节点合并），使带权路径长度 <code>WPL</code> 最小，从而使<b>归并阶段总磁盘读/写 I/O 块数 = 2 × WPL</b> 最小！',
+        cases: [
+          {
+            id: 'huff_norm', type: 'norm', label: '📘 普通标准例：3 路归并 (k=3), r=7 段 [2, 3, 5, 7, 9, 11, 13]（无需虚段）',
+            isIo: true,
+            steps: [
+              {
+                phase: '1. 虚段公式检验', pType: 'green', cmpStep: 0, cmpTot: 0, champ: 'WPL 计算中',
+                title: '1. 公式检验 (r - 1) mod (k - 1) = (7 - 1) mod (3 - 1) = 0 → 无需补虚段！',
+                desc: '给定 <code>k = 3</code> 路归并，<code>r = 7</code> 个初始归并段，长度（磁盘块数）分别为 <code>[2, 3, 5, 7, 9, 11, 13]</code>。<br>代入 408 必背检验公式：<code>(7 - 1) mod (3 - 1) = 6 mod 2 = 0</code>，余数为 0，<b>恰好能构成严格 3 叉树，无需添加虚段</b>！',
+                formula: '(r - 1) mod (k - 1) = (7 - 1) mod 2 = <span class="fg">0 ⇒ 虚段数 u = 0</span>',
+                pitfall: '⚠ 最佳归并树不负责在内存里挑元素，它规划的是“外存中先归并哪几个段”，省的是磁盘 I/O！',
+                ls: ['叶: 2', '叶: 3', '叶: 5', '叶: 7', '叶: 9', '叶: 11', '叶: 13'],
+                runs: [],
+                svg: renderHuff3Strict(1)
+              },
+              {
+                phase: '2. 第1轮合并 {2,3,5}', pType: 'warn', cmpStep: 10, cmpTot: 20, champ: '第1趟I/O=20',
+                title: '2. 第 1 轮贪心合并最小 3 个段 {2, 3, 5} → 生成新内部节点 10',
+                desc: '每次从森林中挑选权值最小的 <code>k = 3</code> 个根节点 <b><code>{2, 3, 5}</code></b> 合并，生成父节点 <code>2 + 3 + 5 = 10</code>。<br>这一趟归并需要把这 3 个段全部读入内存再写出新段，消耗读写块数 = <code>2 × 10 = 20</code> 块。',
+                formula: '合并 {2, 3, 5} ⇒ 新节点 <span class="fa">10</span>（森林剩余：{7, 9, 10, 11, 13}）',
+                pitfall: '💡 每次合并 3 个节点变成 1 个节点，节点总数减少 k - 1 = 2 个！',
+                ls: ['新内: 10', '剩: 7', '剩: 9', '剩: 11', '剩: 13'], hlIdx: 0,
+                runs: [],
+                svg: renderHuff3Strict(2)
+              },
+              {
+                phase: '3. 第2轮合并 {7,9,10}', pType: 'warn', cmpStep: 26, cmpTot: 72, champ: '第2趟I/O=52',
+                title: '3. 第 2 轮合并最小 3 个节点 {7, 9, 10} → 生成新内部节点 26',
+                desc: '当前森林为 <code>{7, 9, 10, 11, 13}</code>，再次挑选最小的 3 个 <b><code>{7, 9, 10}</code></b> 合并，生成父节点 <code>7 + 9 + 10 = 26</code>（含之前生成的新节点 10）。',
+                formula: '合并 {7, 9, 10} ⇒ 新节点 <span class="fa">26</span>（森林剩余：{11, 13, 26}）',
+                pitfall: '⚠ 注意：生成的中间节点 10 同样要放回森林参与后续最小 k 个节点的挑选！',
+                ls: ['新内: 26', '剩: 11', '剩: 13'], hlIdx: 0,
+                runs: [],
+                svg: renderHuff3Strict(3)
+              },
+              {
+                phase: '4. 最终合并与 I/O 核算', pType: 'green', cmpStep: 86, cmpTot: 172, champ: '总I/O = 172块',
+                title: '4. 最后合并 {11, 13, 26} → 树根 50！WPL = 86，总磁盘 I/O = 172 块',
+                desc: '最后 3 个节点 <code>{11, 13, 26}</code> 合并为树根 <code>50</code>！<br><b>408 两种等价算 WPL 方法：</b><br>• <b>法一（按叶深度）：</b><code>(2+3+5)×3 + (7+9)×2 + (11+13)×1 = 30 + 32 + 24 = <b>86</b></code><br>• <b>法二（所有内部节点之和）：</b><code>10 + 26 + 50 = <b>86</b></code>（秒杀技巧！）<br>归并阶段总磁盘读/写 I/O 次数 = <code>2 × WPL = 2 × 86 = <b>172 块</b></code>！',
+                formula: 'WPL = 所有内部节点之和 = <span class="fb">10 + 26 + 50 = 86</span><br>归并总磁盘 I/O = 2 × WPL = <span class="fg">172 块</span>（86读 + 86写）',
+                pitfall: '🔥 408 秒算绝招：k 叉哈夫曼树的 WPL 严格等于“所有非叶内部节点的权值之和”，考场上用法二 5 秒出答案！',
+                ls: ['树根: 50', '内部2: 26', '内部1: 10', 'WPL = 86', '总I/O = 172'], champIdx: 0,
+                runs: [],
+                svg: renderHuff3Strict(4)
+              }
+            ]
+          },
+          {
+            id: 'huff_spec', type: 'spec', label: '🔥 高频特殊例：k=4, r=8 必须补 2 个虚段（紫色虚线框）vs 不补虚段错误对比',
+            isIo: true,
+            steps: [
+              {
+                phase: '1. 虚段个数精算!', pType: 'danger', cmpStep: 0, cmpTot: 0, champ: '需补 u=2 虚段',
+                title: '1. k=4 路归并, r=8 个段 [3,4,6,8,9,12,15,20] → 算出必须补 u = 2 个虚段！',
+                desc: '代入公式检验：<code>(r - 1) mod (k - 1) = (8 - 1) mod (4 - 1) = 7 mod 3 = 1 ≠ 0</code>！<br>无法构成严格 4 叉树！需要添加的<b>权值为 0 的虚段个数</b>：<br><b><code>u = (k - 1) - ((r - 1) mod (k - 1)) = 3 - 1 = 2</code></b>（紫虚线标记 <code>虚 0, 虚 0</code>）！',
+                formula: 'u = (4 - 1) - ((8 - 1) mod 3) = 3 - 1 = <span class="fr">2 个虚段 (权=0)</span><br>补齐后总叶数 = 8 + 2 = 10（满足 (10-1) mod 3 = 0）',
+                pitfall: '🔥 10 个考生 8 个错在这里：余数是 1 时，不是补 1 个虚段，而是补 (k-1) - 余数 = 3 - 1 = 2 个虚段！',
+                ls: ['虚段: 0', '虚段: 0', '叶: 3', '叶: 4', '叶: 6..20'], hlIdx: 0,
+                runs: [],
+                svg: renderHuff4Strict(1)
+              },
+              {
+                phase: '2. 首轮先并 {0,0,3,4}', pType: 'warn', cmpStep: 7, cmpTot: 14, champ: '新节点 = 7',
+                title: '2. 第 1 轮必须把 2 个虚段 {0, 0} 与最小的 {3, 4} 优先合并 → 新节点 7！',
+                desc: '因为虚段权值为 <code>0</code>（最小），第 1 轮挑选最小的 4 个节点 <b><code>{0, 0, 3, 4}</code></b> 合并为 <code>7</code>，把较大的段留到浅层减少重复读写！',
+                formula: '第 1 轮合并 {0, 0, 3, 4} ⇒ 新节点 <span class="fa">7</span>（剩余：{6, 7, 8, 9, 12, 15, 20}）',
+                pitfall: '💡 补虚段的本质：故意让第一趟归并“吃不满 4 路”（只合并 2 个真实段 3 和 4），从而保证最后一趟归并能吃满 4 路！',
+                ls: ['第1轮: {0,0,3,4}→7', '剩余7个节点'], hlIdx: 0,
+                runs: [],
+                svg: renderHuff4Strict(2)
+              },
+              {
+                phase: '3. 完整建树与错误对比!', pType: 'green', cmpStep: 114, cmpTot: 228, champ: '省 80 块 I/O!',
+                title: '3. 补虚段正解 WPL = 114 (I/O=228) vs 不补虚段错误合并 WPL = 154 (I/O=308)！',
+                desc: '• <b>第 2 轮：</b>合并 <code>{6, 7, 8, 9} → 30</code>；<br>• <b>第 3 轮：</b>合并 <code>{12, 15, 20, 30} → 77</code>（树根）！<br><b>数据震撼对比：</b><br>• <b>✅ 补 2 虚段正解：</b><code>WPL = 7 + 30 + 77 = <b>114</b></code> → 总 I/O = <b><code>228 块</code></b>；<br>• <b>❌ 若不补虚段（前两轮先合并4个、最后剩2个凑合）：</b><code>WPL = 21 + 56 + 77 = <b>154</b></code> → 总 I/O = <b><code>308 块</code></b>，多浪费整整 <b>80 块磁盘 I/O</b>！',
+                formula: '✅ 补虚段正解：WPL = 7 + 30 + 77 = <span class="fg">114</span> ⇒ 总 I/O = <span class="fg">228 块</span><br>❌ 不补虚段错法：先并 {3,4,6,8}=21 → {9,12,15,20}=56 → 根77 ⇒ WPL=<span class="fr">154 (I/O=308块!)</span>',
+                pitfall: '🎯 彻底明白为何一定要先算虚段 u：不补虚段会把大归并段压到深层，导致磁盘 I/O 暴增！',
+                ls: ['内1: 7', '内2: 30', '根: 77', 'WPL = 114', '总I/O = 228'], champIdx: 0,
+                runs: [],
+                svg: renderHuff4Strict(3)
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. 视图渲染、悬浮控制栏拖拽、计算器与键盘快捷键
+    // =========================================================================
+    const SPEEDS = [{ l: '0.75x', ms: 3400 }, { l: '1x', ms: 2400 }, { l: '1.5x', ms: 1550 }, { l: '2x', ms: 1050 }];
+    const app = { algoIdx: 0, caseIdx: 0, stepIdx: 0, playing: false, timer: null, speedIdx: 1 };
+
+    function stopPlay() {
+      app.playing = false;
+      if (app.timer) { clearInterval(app.timer); app.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+    function curAlgo() { return ALGOS[app.algoIdx]; }
+    function curCase() { return curAlgo().cases[app.caseIdx]; }
+    function curStep() { return curCase().steps[app.stepIdx]; }
+
+    function renderNavigation() {
+      $('algoTabs').innerHTML = ALGOS.map((a, i) => `
+        <button class="algo-btn ${i === app.algoIdx ? 'act-' + i : ''}" data-i="${i}">${a.name}</button>
+      `).join('');
+      $('algoTabs').querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          stopPlay();
+          app.algoIdx = Number(b.dataset.i);
+          app.caseIdx = 0;
+          app.stepIdx = 0;
+          renderNavigation();
+          renderStep();
+        });
+      });
+
+      const al = curAlgo();
+      $('prinStrip').innerHTML = al.principle;
+      $('caseRow').innerHTML = al.cases.map((c, i) => `
+        <button class="case-btn ${i === app.caseIdx ? 'active' : ''}" data-i="${i}">
+          <span class="c-pill ${c.type}">${c.type === 'norm' ? '普通标准例' : '高频特殊例'}</span>
+          <span>${c.label}</span>
+        </button>`).join('');
+      $('caseRow').querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          stopPlay();
+          app.caseIdx = Number(b.dataset.i);
+          app.stepIdx = 0;
+          renderNavigation();
+          renderStep();
+        });
+      });
+    }
+
+    function renderStep() {
+      const cs = curCase();
+      const st = curStep();
+      if (!cs || !st) return;
+
+      $('mainSvg').innerHTML = st.svg;
+
+      // 底部数组与归并段队列监控区
+      let memHtml = '';
+      if (st.ls && st.ls.length) {
+        const arrTitle = curAlgo().id === 'loser' ? '败者树 ls[]' : (curAlgo().id === 'winner' ? '胜者树 w[]' : (curAlgo().id === 'heap' ? '小根堆 heap[]' : '归并汇总'));
+        memHtml += `<div class="arr-row mono"><span class="arr-lbl">${arrTitle}:</span>` +
+          st.ls.map((v, i) => {
+            const cls = [
+              'arr-cell',
+              st.champIdx === i ? 'champ' : '',
+              st.hlIdx === i ? 'hl' : '',
+              st.shrunkIdx === i ? 'shrunk' : ''
+            ].filter(Boolean).join(' ');
+            const idxTag = curAlgo().id === 'winner' || curAlgo().id === 'heap' ? `[${i+1}]` : `[${i}]`;
+            return `<div class="${cls}"><small>${curAlgo().id === 'huffman' ? '项' : idxTag}</small><strong>${v}</strong></div>`;
+          }).join('') + `</div>`;
+      }
+      if (st.runs && st.runs.length) {
+        memHtml += `<div class="runs-grid mono">` + st.runs.map(r => `
+          <div class="run-box ${r.act ? 'active' : ''}">
+            <div class="run-hd"><span>${r.id}</span><span>${r.act ? '⚡当前' : ''}</span></div>
+            <div class="run-items">${r.items.map(it => `<span class="r-tok ${it.h?'head':''} ${it.fz?'frozen':''} ${it.inf?'inf':''}">${it.v}</span>`).join('')}</div>
+          </div>`).join('') + `</div>`;
+      }
+      $('memPanel').innerHTML = memHtml;
+
+      // 右侧步骤解说
+      $('stepCard').className = `card step-card ${st.pType === 'danger' ? 'danger' : (curAlgo().id === 'winner' ? 'win' : (curAlgo().id === 'heap' ? 'heap' : (curAlgo().id === 'huffman' ? 'huff' : '')))}`;
+      $('stepNumTxt').textContent = `步骤 ${app.stepIdx + 1} / ${cs.steps.length}`;
+      const pt = $('phaseTag');
+      pt.textContent = st.phase;
+      pt.className = `phase-tag ${st.pType || ''}`;
+      $('stepTitle').textContent = st.title;
+      $('stepDesc').innerHTML = st.desc;
+      $('pitfallBody').innerHTML = st.pitfall;
+
+      // 右侧计数器与算式草稿
+      if (cs.isIo) {
+        $('hudLbl1').textContent = '本轮 / 累计 WPL';
+        $('hudVal1').textContent = `+${st.cmpStep} / 累计 ${st.cmpTot / 2}`;
+        $('hudLbl2').textContent = '累计磁盘读写 I/O';
+        $('hudVal2').textContent = `${st.cmpTot} 块`;
+      } else {
+        $('hudLbl1').textContent = '本轮 / 累计 CPU 比较';
+        $('hudVal1').textContent = `${st.cmpStep} 次 / 累计 ${st.cmpTot} 次`;
+        $('hudLbl2').textContent = '当前总冠军 (最小元)';
+        $('hudVal2').textContent = st.champ;
+      }
+      $('hudFormula').innerHTML = st.formula;
+
+      // 悬浮控制栏同步
+      $('dockStep').textContent = `${app.stepIdx + 1} / ${cs.steps.length}`;
+      $('dockSlider').max = Math.max(0, cs.steps.length - 1);
+      $('dockSlider').value = app.stepIdx;
+      $('btnPrev').disabled = app.stepIdx === 0;
+      $('btnNext').disabled = app.stepIdx === cs.steps.length - 1;
+    }
+
+    // 外部排序 I/O 与虚段计算器
+    function runExternalCalc() {
+      const k = Math.max(2, Number($('inK').value) || 4);
+      const r = Math.max(2, Number($('inR').value) || 8);
+      const B = Math.max(1, Number($('inB').value) || 10);
+
+      const rem = (r - 1) % (k - 1);
+      const u = rem === 0 ? 0 : (k - 1) - rem;
+      const totalLeaves = r + u;
+      const passes = Math.ceil(Math.log(totalLeaves) / Math.log(k));
+      const mergeIo = 2 * r * B * passes;
+      const totalIo = 2 * r * B + mergeIo;
+
+      $('calcStats').innerHTML = `
+        <div class="cr-card"><small>需补充虚段个数 u (权=0)</small><strong>${u} 个</strong></div>
+        <div class="cr-card"><small>等长归并总趟数 S = ⌈log_k(r+u)⌉</small><strong>${passes} 趟</strong></div>
+        <div class="cr-card" style="background:var(--c-heap-bg);border-color:var(--c-heap-bd);"><small style="color:var(--c-heap);">外部排序总磁盘 I/O (含初始分段)</small><strong style="color:var(--c-heap);">${totalIo.toLocaleString()} 块</strong></div>`;
+
+      $('calcFormula').innerHTML = `
+        <div>① <b>虚段检验：</b>(r - 1) mod (k - 1) = (${r} - 1) mod (${k} - 1) = ${rem} ⇒ <span class="fa">u = ${u} 个虚段</span>（补齐后共 ${totalLeaves} 个叶节点）</div>
+        <div>② <b>归并趟数：</b>S = ⌈log_${k}(${totalLeaves})⌉ = <span class="fb">${passes} 趟</span></div>
+        <div>③ <b>总磁盘 I/O 核算：</b>生成初始归并段 (2×${r}×${B} = ${2*r*B}块) + ${passes}趟归并读写 (2×${r}×${B}×${passes} = ${mergeIo}块) = <span class="fg">${totalIo.toLocaleString()} 块</span></div>`;
+    }
+
+    // =========================================================================
+    // 4. 悬浮栏控制、自由拖拽、弹窗与键盘快捷键
+    // =========================================================================
+    $('btnReplay').addEventListener('click', () => renderStep());
+    $('btnReset').addEventListener('click', () => { stopPlay(); app.stepIdx = 0; renderStep(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); if (app.stepIdx > 0) { app.stepIdx--; renderStep(); } });
+    $('btnNext').addEventListener('click', () => {
+      stopPlay();
+      if (app.stepIdx < curCase().steps.length - 1) { app.stepIdx++; renderStep(); }
+    });
+    $('btnPlay').addEventListener('click', () => {
+      if (app.playing) {
+        stopPlay();
+      } else {
+        if (app.stepIdx >= curCase().steps.length - 1) app.stepIdx = 0;
+        app.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderStep();
+        app.timer = setInterval(() => {
+          if (app.stepIdx < curCase().steps.length - 1) { app.stepIdx++; renderStep(); }
+          else stopPlay();
+        }, SPEEDS[app.speedIdx].ms);
+      }
+    });
+    $('btnSpeed').addEventListener('click', () => {
+      app.speedIdx = (app.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[app.speedIdx].l;
+      if (app.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+    $('dockSlider').addEventListener('input', (e) => { stopPlay(); app.stepIdx = Number(e.target.value); renderStep(); });
+
+    $('btnCollapse').addEventListener('click', () => $('floatingDock').classList.add('collapsed'));
+    $('btnExpandDock').addEventListener('click', () => $('floatingDock').classList.remove('collapsed'));
+    $('btnCenter').addEventListener('click', () => {
+      const d = $('floatingDock');
+      d.style.left = '50%'; d.style.top = 'auto'; d.style.bottom = '18px'; d.style.transform = 'translateX(-50%)';
+    });
+
+    (function initDrag() {
+      const dock = $('floatingDock'), handle = $('dragHandle');
+      let dragging = false, ox = 0, oy = 0;
+      handle.addEventListener('pointerdown', (e) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true; ox = e.clientX - r.left; oy = e.clientY - r.top;
+        dock.style.transform = 'none'; dock.style.bottom = 'auto';
+        dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px';
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        dock.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, e.clientX - ox)) + 'px';
+        dock.style.top  = Math.max(8, Math.min(window.innerHeight - r.height - 8, e.clientY - oy)) + 'px';
+      });
+      handle.addEventListener('pointerup', () => dragging = false);
+      handle.addEventListener('pointercancel', () => dragging = false);
+    })();
+
+    $('btnOpenCompare').addEventListener('click', () => $('compareModal').classList.add('open'));
+    $('btnOpenCalc').addEventListener('click', () => { $('calcModal').classList.add('open'); runExternalCalc(); });
+    ['inK', 'inR', 'inB'].forEach(id => $(id).addEventListener('input', runExternalCalc));
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.remove('open')));
+    document.querySelectorAll('.modal-backdrop').forEach(mb => mb.addEventListener('click', (e) => { if (e.target === mb) mb.classList.remove('open'); }));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open')); return; }
+      if (document.querySelector('.modal-backdrop.open') || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    window.onload = () => {
+      renderNavigation();
+      renderStep();
+    };
+  </script>
+</body>
+</html>

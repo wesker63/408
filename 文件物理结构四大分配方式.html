@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>考研 408 操作系统：文件物理结构四大分配方式动画结构图</title>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+
+      /* 四大分配方式主题色 */
+      --c1: #4f46e5; --c1-bg: #eef2ff; --c1-bd: #c7d2fe; /* 连续分配：靛蓝 */
+      --c2: #059669; --c2-bg: #ecfdf5; --c2-bd: #a7f3d0; /* 隐式链接：翠绿 */
+      --c3: #d97706; --c3-bg: #fffbeb; --c3-bd: #fde68a; /* 显式FAT：琥珀 */
+      --c4: #7c3aed; --c4-bg: #f5f3ff; --c4-bd: #ddd6fe; /* 索引分配：紫罗兰 */
+
+      --danger: #dc2626; --danger-bg: #fef2f2; --danger-bd: #fecaca;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 110px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* ==================== 顶部导航栏 ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+    }
+    .brand h1 { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p  { font-size: 11px; color: var(--text-muted); }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      background: var(--bg-soft);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.75); color: var(--text-main); }
+    .nav-btn.active {
+      background: #ffffff;
+      color: var(--c1);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .btn-calc {
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1.5px solid var(--c4-bd);
+      background: var(--c4-bg);
+      color: var(--c4);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .btn-calc:hover { background: var(--c4); color: #fff; border-color: var(--c4); }
+
+    /* ==================== 主体与页面切换 ==================== */
+    main {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 18px 0;
+    }
+    .page-view { display: none; }
+    .page-view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 15px 18px;
+    }
+
+    /* ==================== 首页：全景结构图 & 对比表 ==================== */
+    .overview-stage {
+      position: relative;
+      padding: 18px 16px 22px;
+      background-color: #ffffff;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    #overviewSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+    .ov-content { position: relative; z-index: 2; }
+    .ov-root-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 42px;
+    }
+    .ov-root {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #ffffff;
+      padding: 14px 28px;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      border: 2px solid rgba(255,255,255,0.15);
+    }
+    .ov-root h2 { font-size: 18px; font-weight: 800; margin-bottom: 3px; }
+    .ov-root p  { font-size: 12px; color: #cbd5e1; }
+
+    .ov-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 1120px) { .ov-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px)  { .ov-grid { grid-template-columns: 1fr; } }
+
+    .ov-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-top-width: 4px;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .ov-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .ov-card.t1 { border-top-color: var(--c1); }
+    .ov-card.t2 { border-top-color: var(--c2); }
+    .ov-card.t3 { border-top-color: var(--c3); }
+    .ov-card.t4 { border-top-color: var(--c4); }
+
+    .ov-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ov-card-head h3 { font-size: 14.5px; font-weight: 800; }
+    .ov-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .t1 .ov-badge { background: var(--c1-bg); color: var(--c1); }
+    .t2 .ov-badge { background: var(--c2-bg); color: var(--c2); }
+    .t3 .ov-badge { background: var(--c3-bg); color: var(--c3); }
+    .t4 .ov-badge { background: var(--c4-bg); color: var(--c4); }
+
+    .mini-svg {
+      width: 100%;
+      height: 82px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      display: block;
+    }
+    .ov-desc { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+    .ov-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .pill-ok  { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--c2-bg); color: var(--c2); }
+    .pill-bad { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--danger-bg); color: var(--danger); }
+
+    .btn-enter {
+      margin-top: auto;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: none;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: filter 0.16s, transform 0.16s;
+    }
+    .btn-enter:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .t1 .btn-enter { background: var(--c1); }
+    .t2 .btn-enter { background: var(--c2); }
+    .t3 .btn-enter { background: var(--c3); }
+    .t4 .btn-enter { background: var(--c4); }
+
+    /* 全景对比表 */
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); margin-top: 10px; }
+    table.cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.2px;
+      background: #ffffff;
+    }
+    table.cmp-table th, table.cmp-table td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.cmp-table th { background: var(--bg-soft); font-weight: 800; color: var(--text-main); white-space: nowrap; }
+    table.cmp-table td:first-child { font-weight: 800; white-space: nowrap; background: #fafcff; }
+
+    /* ==================== 动画页统一布局 ==================== */
+    .case-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .case-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s;
+    }
+    .case-btn:hover { border-color: var(--c1); color: var(--c1); }
+    .case-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .cb-tag { font-size: 10px; padding: 1.5px 6px; border-radius: 999px; font-weight: 800; }
+    .cb-tag.norm { background: var(--c1-bg); color: var(--c1); }
+    .cb-tag.spec { background: var(--danger-bg); color: var(--danger); }
+    .case-btn.active .cb-tag.norm { background: #6366f1; color: #fff; }
+    .case-btn.active .cb-tag.spec { background: #ef4444; color: #fff; }
+
+    .anim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.58fr) minmax(335px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) { .anim-layout { grid-template-columns: 1fr; } }
+
+    .canvas-card { padding: 0; overflow: hidden; }
+    .hud-bar {
+      padding: 9px 14px;
+      background: #fafcff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hud-pills { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .hud-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+    }
+    .hud-pill.io  { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger); }
+    .hud-pill.ram { background: var(--c3-bg); border-color: var(--c3-bd); color: var(--c3); }
+    .hud-pill.st  { background: var(--c1-bg); border-color: var(--c1-bd); color: var(--c1); }
+
+    .btn-replay {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-replay:hover { border-color: var(--c1); color: var(--c1); background: var(--c1-bg); }
+
+    .svg-stage {
+      width: 100%;
+      background-color: #ffffff;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+      user-select: none;
+    }
+    .svg-stage svg { width: 100%; height: auto; display: block; }
+
+    /* 右侧原理与同步表 */
+    .side-col { display: flex; flex-direction: column; gap: 13px; }
+    .step-card { border-left: 4px solid var(--c1); }
+    .step-card.c2 { border-left-color: var(--c2); }
+    .step-card.c3 { border-left-color: var(--c3); }
+    .step-card.c4 { border-left-color: var(--c4); }
+    .step-card.danger { border-left-color: var(--danger); }
+
+    .step-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .kicker { font-size: 11.5px; font-weight: 800; color: var(--text-muted); }
+    .phase-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--c1-bg);
+      color: var(--c1);
+    }
+    .phase-badge.danger { background: var(--danger-bg); color: var(--danger); }
+    .phase-badge.green  { background: var(--c2-bg); color: var(--c2); }
+    .phase-badge.amber  { background: var(--c3-bg); color: var(--c3); }
+
+    .step-title { font-size: 15.5px; font-weight: 800; margin-bottom: 7px; line-height: 1.38; }
+    .step-desc { font-size: 12.8px; color: var(--text-sub); line-height: 1.65; }
+    .step-desc code {
+      background: var(--bg-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11.8px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .formula-box {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+    .f-g { color: #34d399; font-weight: 800; }
+    .f-a { color: #fbbf24; font-weight: 800; }
+    .f-r { color: #f87171; font-weight: 800; }
+    .f-b { color: #818cf8; font-weight: 800; }
+
+    .pitfall-box {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-bd);
+      color: #991b1b;
+      font-size: 12.2px;
+      line-height: 1.58;
+    }
+
+    .sync-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.6px;
+      text-align: center;
+    }
+    .sync-table th, .sync-table td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+    }
+    .sync-table th { background: var(--bg-soft); color: var(--text-sub); font-weight: 800; }
+    .sync-table tr.hit { background: #fef3c7; color: #92400e; font-weight: 800; }
+    .sync-table tr.ok  { background: #ecfdf5; color: #065f46; font-weight: 800; }
+    .sync-table tr.err { background: #fef2f2; color: #b91c1c; font-weight: 800; }
+
+    /* ==================== 悬浮可拖拽深色毛玻璃控制栏 ==================== */
+    .floating-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.36);
+      padding: 8px 14px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      color: #f8fafc;
+      user-select: none;
+      max-width: calc(100vw - 20px);
+    }
+    .floating-dock.visible { display: flex; }
+    .floating-dock.collapsed .dock-full { display: none; }
+    .floating-dock:not(.collapsed) .dock-mini { display: none; }
+    .drag-handle { cursor: grab; padding: 4px; color: #94a3b8; font-size: 15px; font-weight: 800; letter-spacing: -2px; touch-action: none; }
+    .drag-handle:active { cursor: grabbing; color: #fff; }
+    .dock-btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(30,41,59,0.88);
+      color: #f1f5f9;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .dock-btn:hover:not(:disabled) { background: rgba(51,65,85,0.96); transform: translateY(-1px); }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-main {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      border-color: rgba(196,181,253,0.55);
+      padding: 7px 15px;
+      min-width: 88px;
+      justify-content: center;
+    }
+    .dock-btn.next-hi { background: #f8fafc; color: #0f172a; border-color: #fff; }
+    .dock-prog { display: flex; align-items: center; gap: 7px; }
+    .dock-step { font-size: 11.5px; font-weight: 800; min-width: 40px; text-align: center; }
+    .dock-slider { width: 100px; accent-color: #818cf8; cursor: pointer; }
+    @media (max-width: 820px) {
+      .dock-slider { width: 62px; }
+      .floating-dock:not(.collapsed) { border-radius: 18px; flex-wrap: wrap; justify-content: center; }
+    }
+
+    /* ==================== 408 最大文件/I/O 计算器弹窗 ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 920px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    }
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      z-index: 2;
+    }
+    .modal-body { padding: 16px 20px 22px; font-size: 12.8px; color: var(--text-sub); }
+    .close-btn { border: none; background: var(--bg-soft); width: 30px; height: 30px; border-radius: 8px; font-size: 18px; cursor: pointer; }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .preset-btn {
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1.5px solid var(--c4-bd);
+      background: var(--c4-bg);
+      color: var(--c4);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .preset-btn:hover { background: var(--c4); color: #fff; }
+    .calc-form {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      background: var(--bg-soft);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) { .calc-form { grid-template-columns: repeat(2, 1fr); } }
+    .cf-item label { display: block; font-size: 11px; font-weight: 800; color: var(--text-sub); margin-bottom: 4px; }
+    .cf-item input {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      font-size: 12.5px;
+      font-weight: 700;
+      outline: none;
+    }
+    .cf-item input:focus { border-color: var(--c4); }
+    .calc-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) { .calc-stats { grid-template-columns: 1fr; } }
+    .cs-card {
+      background: var(--c4-bg);
+      border: 1px solid var(--c4-bd);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .cs-card small { display: block; font-size: 11px; color: var(--c4); font-weight: 700; }
+    .cs-card strong { font-size: 16px; font-weight: 900; color: var(--text-main); }
+
+    @keyframes pulseStroke {
+      0%, 100% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.35; }
+    }
+    .svg-pulse { animation: pulseStroke 1s infinite ease-in-out; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部导航栏 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">408</div>
+        <div>
+          <h1>文件物理结构四大分配方式 · 动画结构图</h1>
+          <p>连续分配 · 隐式链接 · 显式链接 FAT · 索引分配 (单级 / Unix inode 混合索引)</p>
+        </div>
+      </div>
+
+      <nav id="navTabs" class="nav-tabs" aria-label="主页面切换">
+        <button class="nav-btn active" data-page="page-overview">🗺️ 全景结构图 &amp; 对比</button>
+        <button class="nav-btn" data-page="page-cont">🧱 1. 连续分配 (数组)</button>
+        <button class="nav-btn" data-page="page-imp">🔗 2. 隐式链接 (单链表)</button>
+        <button class="nav-btn" data-page="page-fat">📋 3. 显式链接 FAT</button>
+        <button class="nav-btn" data-page="page-idx">🌲 4. 索引分配 (Unix)</button>
+      </nav>
+
+      <button id="btnOpenCalc" class="btn-calc">🧮 408 最大文件/I/O 计算器</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- =================================================================== -->
+    <!-- 首页：🗺️ 全景结构图 & 四大金刚全景对比表 -->
+    <!-- =================================================================== -->
+    <section id="page-overview" class="page-view active">
+      <div class="overview-stage" id="ovStage">
+        <svg id="overviewSvg"></svg>
+        <div class="ov-content">
+          <div class="ov-root-wrap">
+            <div class="ov-root" id="ovRoot">
+              <h2>文件物理结构（磁盘空间分配四大方式）</h2>
+              <p>核心问题：决定一个文件的各个逻辑数据块，如何在离散的物理磁盘块上摆放与寻址</p>
+            </div>
+          </div>
+
+          <div class="ov-grid">
+            <!-- 卡片 1：连续分配 -->
+            <div class="ov-card t1" id="ovCard1">
+              <div class="ov-card-head">
+                <h3 style="color:var(--c1);">① 连续分配</h3>
+                <span class="ov-badge">数组 · O(1)随机</span>
+              </div>
+              <svg class="mini-svg" viewBox="0 0 260 82">
+                <rect x="12" y="24" width="38" height="34" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
+                <rect x="54" y="24" width="38" height="34" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+                <rect x="96" y="24" width="38" height="34" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+                <rect x="138" y="24" width="38" height="34" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+                <rect x="180" y="24" width="38" height="34" rx="5" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+                <text x="73" y="45" text-anchor="middle" font-size="11" font-weight="800" fill="#4f46e5">块2</text>
+                <text x="115" y="45" text-anchor="middle" font-size="11" font-weight="800" fill="#4f46e5">块3</text>
+                <text x="157" y="45" text-anchor="middle" font-size="11" font-weight="800" fill="#4f46e5">块4</text>
+                <text x="199" y="45" text-anchor="middle" font-size="11" font-weight="800" fill="#4f46e5">块5</text>
+                <text x="130" y="15" text-anchor="middle" font-size="10" font-weight="800" fill="#4f46e5" class="mono">物理块号 = 起始块(2) + i</text>
+              </svg>
+              <div class="ov-desc">文件占据磁盘上<b>一组物理相邻的连续块</b>，FCB 只需记录<code>(起始块, 长度)</code>。</div>
+              <div class="ov-pills">
+                <span class="pill-ok">✔ 顺序/随机最快</span>
+                <span class="pill-bad">✕ 外部碎片</span>
+                <span class="pill-bad">✕ 难拓展</span>
+              </div>
+              <button class="btn-enter" data-goto="page-cont">▶ 进入动画演练</button>
+            </div>
+
+            <!-- 卡片 2：隐式链接 -->
+            <div class="ov-card t2" id="ovCard2">
+              <div class="ov-card-head">
+                <h3 style="color:var(--c2);">② 隐式链接分配</h3>
+                <span class="ov-badge">单链表 · 仅顺序</span>
+              </div>
+              <svg class="mini-svg" viewBox="0 0 260 82">
+                <rect x="14" y="24" width="52" height="34" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+                <rect x="104" y="24" width="52" height="34" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+                <rect x="194" y="24" width="52" height="34" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+                <line x1="66" y1="41" x2="100" y2="41" stroke="#059669" stroke-width="2.2"/>
+                <line x1="156" y1="41" x2="190" y2="41" stroke="#059669" stroke-width="2.2"/>
+                <text x="40" y="45" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">2→7</text>
+                <text x="130" y="45" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">7→4</text>
+                <text x="220" y="45" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">4→-1</text>
+                <text x="130" y="15" text-anchor="middle" font-size="10" font-weight="800" fill="#059669">Next 指针藏在每个磁盘块内部</text>
+              </svg>
+              <div class="ov-desc">离散存放，每块末尾藏一个指向下一块的指针，FCB 存<code>(起始块, 结束块)</code>。</div>
+              <div class="ov-pills">
+                <span class="pill-ok">✔ 无外部碎片</span>
+                <span class="pill-ok">✔ 易拓展</span>
+                <span class="pill-bad">✕ 不可随机</span>
+                <span class="pill-bad">✕ 断链风险</span>
+              </div>
+              <button class="btn-enter" data-goto="page-imp">▶ 进入动画演练</button>
+            </div>
+
+            <!-- 卡片 3：显式链接 FAT -->
+            <div class="ov-card t3" id="ovCard3">
+              <div class="ov-card-head">
+                <h3 style="color:var(--c3);">③ 显式链接 (FAT)</h3>
+                <span class="ov-badge">静态链表 · 随机</span>
+              </div>
+              <svg class="mini-svg" viewBox="0 0 260 82">
+                <rect x="12" y="14" width="106" height="56" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+                <text x="65" y="30" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">⚡ 内存 FAT 表</text>
+                <text x="65" y="46" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e" class="mono">2→7 · 7→4 · 4→11</text>
+                <text x="65" y="61" text-anchor="middle" font-size="9" fill="#b45309">内存闪电查表 0 I/O</text>
+                <line x1="118" y1="42" x2="162" y2="42" stroke="#d97706" stroke-width="2.4" stroke-dasharray="4,2"/>
+                <rect x="166" y="24" width="80" height="36" rx="7" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                <text x="206" y="46" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">💽 块 #11</text>
+              </svg>
+              <div class="ov-desc">把所有块指针抽出来集中放进<b>常驻内存的 FAT 表</b>，内存连跳后直达目标盘块。</div>
+              <div class="ov-pills">
+                <span class="pill-ok">✔ 支持随机访问</span>
+                <span class="pill-ok">✔ 无外部碎片</span>
+                <span class="pill-bad">✕ 占大量内存</span>
+              </div>
+              <button class="btn-enter" data-goto="page-fat">▶ 进入动画演练</button>
+            </div>
+
+            <!-- 卡片 4：索引分配 -->
+            <div class="ov-card t4" id="ovCard4">
+              <div class="ov-card-head">
+                <h3 style="color:var(--c4);">④ 索引分配 (inode)</h3>
+                <span class="ov-badge">多叉树 · 408压轴</span>
+              </div>
+              <svg class="mini-svg" viewBox="0 0 260 82">
+                <rect x="16" y="24" width="60" height="34" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+                <text x="46" y="45" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5b21b6">索引块</text>
+                <line x1="76" y1="33" x2="128" y2="20" stroke="#7c3aed" stroke-width="1.8"/>
+                <line x1="76" y1="41" x2="128" y2="41" stroke="#7c3aed" stroke-width="1.8"/>
+                <line x1="76" y1="49" x2="128" y2="62" stroke="#7c3aed" stroke-width="1.8"/>
+                <rect x="130" y="10" width="114" height="18" rx="4" fill="#ede9fe"/><text x="187" y="23" text-anchor="middle" font-size="9.5" font-weight="800" fill="#5b21b6">直接地址 (1 I/O)</text>
+                <rect x="130" y="32" width="114" height="18" rx="4" fill="#ede9fe"/><text x="187" y="45" text-anchor="middle" font-size="9.5" font-weight="800" fill="#5b21b6">一次间址 (2 I/O)</text>
+                <rect x="130" y="54" width="114" height="18" rx="4" fill="#ede9fe"/><text x="187" y="67" text-anchor="middle" font-size="9.5" font-weight="800" fill="#5b21b6">二/三次间址 (大文件)</text>
+              </svg>
+              <div class="ov-desc">为每个文件建专属索引表；Unix <b>混合索引</b>兼顾小文件极速访问与超大文件容量。</div>
+              <div class="ov-pills">
+                <span class="pill-ok">✔ 支持随机访问</span>
+                <span class="pill-ok">✔ 无外部碎片</span>
+                <span class="pill-bad">✕ 索引块开销</span>
+              </div>
+              <button class="btn-enter" data-goto="page-idx">▶ 进入动画演练</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下半部：408 考纲四大金刚全景对比表 -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h3 style="font-size:15.5px;font-weight:800;">📊 408 考纲「文件物理结构四大金刚」全景对比表</h3>
+          <span style="font-size:11.5px;color:var(--text-muted);">假设逻辑块号 <code>i</code> 从 0 开始编号</span>
+        </div>
+        <div class="table-wrap">
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>分配方式</th>
+                <th>数据结构类比</th>
+                <th>支持随机访问?</th>
+                <th>访问第 i 块磁盘 I/O 次数</th>
+                <th>碎片问题</th>
+                <th>拓展性 / 增删改</th>
+                <th>408 核心考点与易错坑点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--c1);">1. 连续分配</td>
+                <td>数组</td>
+                <td><b>✅ 支持</b><br><span class="mono">O(1)</span> 直接算</td>
+                <td>• FCB 在内存：<b>1 次</b><br>• FCB 未在内存：<b>2 次</b></td>
+                <td><b>有外部碎片</b><br>（需紧凑整理）</td>
+                <td><b>极差</b>（拓展常需整文件搬家）</td>
+                <td>顺序读速度最快（磁头移动最少）；物理块号 = 起始块号 + i。</td>
+              </tr>
+              <tr>
+                <td style="color:var(--c2);">2. 隐式链接</td>
+                <td>单链表<br>（指针在盘块内）</td>
+                <td><b>❌ 不支持</b><br>（只能顺序查）</td>
+                <td>• FCB 在内存：<b>i + 1 次</b><br>• 必须从头块顺链读</td>
+                <td>无外部碎片<br>（有少量块内碎片）</td>
+                <td><b>极好</b>（尾插只需改尾块指针）</td>
+                <td>指针占每块空间导致数据非 2 的幂；<b>可靠性差</b>（任一块损坏全链断开）。</td>
+              </tr>
+              <tr>
+                <td style="color:var(--c3);">3. 显式链接 (FAT)</td>
+                <td>静态链表<br>（指针全在内存 FAT）</td>
+                <td><b>✅ 支持</b><br>（查内存 FAT 表）</td>
+                <td>• FCB 与 FAT 在内存：<b>仅 1 次</b><br>（内存连跳 0 磁盘 I/O）</td>
+                <td>无外部碎片</td>
+                <td><b>好</b>（内存中找空闲项改 FAT）</td>
+                <td><b>整盘共用一张 FAT 表</b>，表项数 = 磁盘总块数；缺点是<b>占用内存大</b>。</td>
+              </tr>
+              <tr>
+                <td style="color:var(--c4);">4. 索引分配<br>(单级/Unix混合)</td>
+                <td>目录数组 / 多叉树<br>(Unix inode)</td>
+                <td><b>✅ 支持</b></td>
+                <td>• 单级：索引块不在内存 <b>2 次</b> / 在内存 <b>1 次</b><br>• 混合(inode在内存)：直接 <b>1</b> / 一级 <b>2</b> / 二级 <b>3</b> / 三级 <b>4 次</b></td>
+                <td>无外部碎片</td>
+                <td><b>极好</b>（直接改索引表即可）</td>
+                <td><b>408 压轴计算</b>：单块指针数 N = 块大小/指针大小；最大文件长度公式与偏移 I/O 次数！</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4 个动画页容器（由统一模板引擎驱动） -->
+    <!-- =================================================================== -->
+    <section id="page-cont" class="page-view"><div class="case-bar" id="cases-cont"></div><div id="body-cont"></div></section>
+    <section id="page-imp"  class="page-view"><div class="case-bar" id="cases-imp"></div><div id="body-imp"></div></section>
+    <section id="page-fat"  class="page-view"><div class="case-bar" id="cases-fat"></div><div id="body-fat"></div></section>
+    <section id="page-idx"  class="page-view"><div class="case-bar" id="cases-idx"></div><div id="body-idx"></div></section>
+  </main>
+
+  <!-- ==================== 悬浮可拖拽深色毛玻璃控制栏 ==================== -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住拖到任意位置">⋮⋮</div>
+    <button id="btnExpandDock" class="dock-btn play-main dock-mini">🎛 控制栏</button>
+    <button id="btnReset" class="dock-btn dock-full" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn dock-full" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-main dock-full" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi dock-full" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-prog dock-full">
+      <span id="dockStep" class="dock-step mono">1 / 1</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="0" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-full mono" title="切换倍速">1x</button>
+    <button id="btnCenter" class="dock-btn dock-full" title="归位居中">⌖</button>
+    <button id="btnCollapse" class="dock-btn dock-full" title="折叠">▾</button>
+  </div>
+
+  <!-- ==================== 🧮 408 最大文件/I/O 计算器弹窗 ==================== -->
+  <div id="calcModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🧮 408 混合索引（Unix inode）最大文件长度 &amp; 磁盘 I/O 计算器</h3>
+        <button id="btnCloseCalc" class="close-btn">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="preset-row">
+          <button class="preset-btn" id="pre4k">预设 1：4KB 块 + 4B 指针（10直/1一/1二/1三）</button>
+          <button class="preset-btn" id="pre1k">预设 2：1KB 块 + 4B 指针（10直/1一/1二/1三）</button>
+          <button class="preset-btn" id="pre408">预设 3：408 真题（4KB 块 + 4B 指针 · 12直/1一/1二/1三）</button>
+        </div>
+
+        <div class="calc-form mono">
+          <div class="cf-item"><label>磁盘块大小 (字节 B)</label><input id="inBlk" type="number" value="4096" /></div>
+          <div class="cf-item"><label>块号指针大小 (字节 B)</label><input id="inPtr" type="number" value="4" /></div>
+          <div class="cf-item"><label>直接地址项数</label><input id="inDir" type="number" value="10" /></div>
+          <div class="cf-item"><label>一次间址项数</label><input id="inL1" type="number" value="1" /></div>
+          <div class="cf-item"><label>二次间址项数</label><input id="inL2" type="number" value="1" /></div>
+          <div class="cf-item"><label>三次间址项数</label><input id="inL3" type="number" value="1" /></div>
+          <div class="cf-item" style="grid-column:span 2;"><label>目标访问字节偏移量 (Bytes，从 0 起算)</label><input id="inOff" type="number" value="5000000" /></div>
+        </div>
+
+        <div id="calcStats" class="calc-stats mono"></div>
+        <div id="calcOffsetResult" style="margin-bottom:14px;"></div>
+        <div class="table-wrap">
+          <table class="cmp-table mono">
+            <thead><tr><th>索引级别</th><th>可寻址块数公式</th><th>逻辑块号区间 (从 0 起)</th><th>单级最大容量</th><th>磁盘 I/O (inode在内存)</th></tr></thead>
+            <tbody id="calcRangeBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // 1. 磁盘块阵坐标工具 (4×4 = 16块，位于画布右侧 x: 400~835, y: 80~460)
+    // =========================================================================
+    function blkPos(id) {
+      const col = id % 4, row = Math.floor(id / 4);
+      return { x: 455 + col * 104, y: 122 + row * 94 };
+    }
+
+    // 渲染标准 4×4 磁盘块阵 SVG
+    function renderDiskGridSvg(blocks, opt = {}) {
+      let html = `
+        <rect x="394" y="64" width="450" height="414" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+        <text x="410" y="84" font-size="11.5" font-weight="800" fill="#475569">💽 磁盘块阵（物理块 #0 ~ #15）</text>`;
+      for (let i = 0; i < 16; i++) {
+        const p = blkPos(i);
+        const b = blocks[i] || { st: 'free', lbl: '空闲' };
+        let fill = '#ffffff', stroke = '#cbd5e1', tc = '#64748b', sw = 1.6, dash = '';
+        if (b.st === 'fileA') { fill = '#eef2ff'; stroke = '#4f46e5'; tc = '#312e81'; sw = 2.2; }
+        if (b.st === 'fileB') { fill = '#f1f5f9'; stroke = '#64748b'; tc = '#334155'; sw = 1.8; }
+        if (b.st === 'green') { fill = '#ecfdf5'; stroke = '#059669'; tc = '#065f46'; sw = 2.2; }
+        if (b.st === 'amber') { fill = '#fffbeb'; stroke = '#d97706'; tc = '#92400e'; sw = 2.2; }
+        if (b.st === 'purple'){ fill = '#f5f3ff'; stroke = '#7c3aed'; tc = '#4c1d95'; sw = 2.2; }
+        if (b.st === 'hit')   { fill = '#fef3c7'; stroke = '#d97706'; tc = '#92400e'; sw = 3.2; }
+        if (b.st === 'err')   { fill = '#fef2f2'; stroke = '#dc2626'; tc = '#991b1b'; sw = 3.0; }
+        if (b.st === 'frag')  { fill = '#fef2f2'; stroke = '#dc2626'; tc = '#b91c1c'; sw = 2.2; dash = '4,3'; }
+        if (b.st === 'lost')  { fill = '#f1f5f9'; stroke = '#dc2626'; tc = '#94a3b8'; sw = 1.8; dash = '4,3'; }
+
+        html += `
+          <g transform="translate(${p.x}, ${p.y})">
+            <rect x="-44" y="-32" width="88" height="64" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>
+            <text x="-36" y="-16" font-size="9.5" font-weight="800" fill="#64748b" class="mono">#${i}</text>
+            <text text-anchor="middle" y="2" font-size="11.5" font-weight="800" fill="${tc}">${b.lbl}</text>
+            ${b.ptr ? `<rect x="-36" y="10" width="72" height="16" rx="4" fill="rgba(15,23,42,0.08)"/><text text-anchor="middle" y="21.5" font-size="9.5" font-weight="800" fill="${stroke}" class="mono">${b.ptr}</text>` : ''}
+          </g>`;
+      }
+      return html;
+    }
+
+    // =========================================================================
+    // 2. 四大分配方式 × 2 场景 = 8 套完整教学动画数据
+    // =========================================================================
+    const ANIM_DATA = {
+      // -------------------- 1. 连续分配 --------------------
+      cont: [
+        {
+          id: 'rand', type: 'norm', label: 'O(1) 随机访问逻辑块 #3（一步直达）',
+          steps: [
+            {
+              phase: '1. 读内存 FCB', pType: '', io: 0, ram: 1, status: '读取 FCB',
+              title: '从内存 FCB 获取文件 A 的起始块=2、长度=5',
+              desc: '连续分配中，文件 A 占据磁盘上连续的 5 个块（<code>#2, #3, #4, #5, #6</code>）。目录项 FCB 只需保存两个数字：<b>起始块号 = 2</b>、<b>长度 = 5</b>。',
+              formula: 'FCB(文件A)：起始块 = <span class="f-b">2</span>，长度 = 5（逻辑块 #0 ~ #4）',
+              pitfall: '⚠ 假设 FCB 已在内存中（打开文件后），因此本步磁盘 I/O = 0，内存查表 = 1。',
+              syncTitle: '📋 文件目录项 FCB（已在内存）',
+              syncCols: ['文件名', '起始块号', '长度(块)'],
+              syncRows: [{ v: ['文件 A', '2', '5'], cls: 'hit' }, { v: ['文件 B', '7', '2'], cls: '' }],
+              svgFn: () => {
+                const blks = { 2:{st:'fileA',lbl:'A-块0'}, 3:{st:'fileA',lbl:'A-块1'}, 4:{st:'fileA',lbl:'A-块2'}, 5:{st:'fileA',lbl:'A-块3'}, 6:{st:'fileA',lbl:'A-块4'}, 7:{st:'fileB',lbl:'文件B'}, 8:{st:'fileB',lbl:'文件B'} };
+                return `
+                  <rect x="20" y="64" width="348" height="170" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.2"/>
+                  <text x="38" y="90" font-size="12.5" font-weight="800" fill="#312e81">⚡ 内存区 RAM · 目录项 FCB</text>
+                  <rect x="38" y="106" width="312" height="54" rx="9" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+                  <text x="54" y="130" font-size="12" font-weight="800" fill="#0f172a" class="mono">文件 A：起始块 = 2 | 长度 = 5</text>
+                  <text x="54" y="148" font-size="11" fill="#4f46e5">目标：随机访问逻辑块 i = 3</text>
+                  <rect x="38" y="172" width="312" height="44" rx="9" fill="#f8fafc" stroke="#cbd5e1"/>
+                  <text x="194" y="199" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b" class="mono">待计算：物理块号 = 起始块 + i</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            },
+            {
+              phase: '2. O(1) 一步直达', pType: 'green', io: 1, ram: 1, status: '命中块 #5',
+              title: '直接算出物理块号 2 + 3 = 5 → 发光光束一步直达磁盘块 #5！',
+              desc: '像数组下标寻址一样，CPU 直接计算 <code>物理块号 = 2 + 3 = 5</code>（无需读前面任何块！），发起 <b>1 次磁盘 I/O</b> 一步直达物理块 <code>#5</code>，读出逻辑块 #3 的数据！',
+              formula: '物理块号 = 起始块(2) + 逻辑块(3) = <span class="f-g">#5</span> | 总磁盘 I/O = <span class="f-g">1 次</span>',
+              pitfall: '🎯 408 必考：连续分配顺序访问和随机访问速度都是四大方式中最快的！',
+              syncTitle: '📋 文件目录项 FCB',
+              syncCols: ['文件名', '起始块号', '长度(块)'],
+              syncRows: [{ v: ['文件 A', '2', '5'], cls: 'ok' }, { v: ['文件 B', '7', '2'], cls: '' }],
+              beam: [{ x: 350, y: 194 }, blkPos(5)], beamColor: '#4f46e5',
+              svgFn: () => {
+                const blks = { 2:{st:'fileA',lbl:'A-块0'}, 3:{st:'fileA',lbl:'A-块1'}, 4:{st:'fileA',lbl:'A-块2'}, 5:{st:'hit',lbl:'★ A-块3'}, 6:{st:'fileA',lbl:'A-块4'}, 7:{st:'fileB',lbl:'文件B'}, 8:{st:'fileB',lbl:'文件B'} };
+                return `
+                  <rect x="20" y="64" width="348" height="170" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+                  <text x="38" y="90" font-size="12.5" font-weight="800" fill="#312e81">⚡ 内存区 RAM · O(1) 地址计算</text>
+                  <rect x="38" y="106" width="312" height="54" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+                  <text x="54" y="130" font-size="12" font-weight="800" fill="#0f172a" class="mono">文件 A：起始块 = 2 | 长度 = 5</text>
+                  <text x="54" y="148" font-size="11" fill="#059669">✔ 一步直达，无需读块 #2/#3/#4</text>
+                  <rect x="38" y="172" width="312" height="44" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                  <text x="194" y="199" text-anchor="middle" font-size="13" font-weight="900" fill="#92400e" class="mono">物理块号 = 2 + 3 = #5 ✔</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            }
+          ]
+        },
+        {
+          id: 'frag', type: 'spec', label: '高频痛点：文件拓展受阻、外部碎片与整文件搬家',
+          steps: [
+            {
+              phase: '1. 拓展受阻!', pType: 'danger', io: 0, ram: 1, status: '拓展失败',
+              title: '文件 A 想追加 1 块，但紧邻的块 #7 已被文件 B 占用！',
+              desc: '文件 A（占 <code>#2~#6</code>）想向后追加第 6 块，却发现紧挨着的物理块 <code>#7</code> 已经被<b>文件 B</b> 占据！虽然磁盘上还有大量空闲块（<code>#0~#1, #9~#15</code>），但无法原地拓展！',
+              formula: '需要连续 6 块，#7 被占用 ⇒ <span class="f-r">原地拓展失败！</span>（#0~#1 沦为外部碎片）',
+              pitfall: '⚠ 连续分配致命缺陷：① 存在难以利用的<b>外部碎片</b>；② 文件拓展极不方便！',
+              syncTitle: '📋 磁盘空闲区状态',
+              syncCols: ['区域', '块号范围', '状态'],
+              syncRows: [{ v: ['文件 A', '#2 ~ #6', '无法后扩❌'], cls: 'err' }, { v: ['碎片区', '#0 ~ #1', '仅2块(外部碎片)'], cls: 'hit' }, { v: ['大空闲区', '#9 ~ #15', '连续7块可用'], cls: 'ok' }],
+              svgFn: () => {
+                const blks = { 0:{st:'frag',lbl:'碎片'}, 1:{st:'frag',lbl:'碎片'}, 2:{st:'fileA',lbl:'A-0'}, 3:{st:'fileA',lbl:'A-1'}, 4:{st:'fileA',lbl:'A-2'}, 5:{st:'fileA',lbl:'A-3'}, 6:{st:'fileA',lbl:'A-4'}, 7:{st:'err',lbl:'文件B占!'}, 8:{st:'fileB',lbl:'文件B'} };
+                return `
+                  <rect x="20" y="64" width="348" height="170" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#991b1b">🚨 连续分配拓展受阻</text>
+                  <text x="38" y="120" font-size="12" fill="#7f1d1d">• 文件 A (#2~#6) 申请追加 1 块</text>
+                  <text x="38" y="144" font-size="12" fill="#7f1d1d">• 紧邻块 #7 已被文件 B 占用！</text>
+                  <text x="38" y="168" font-size="12" fill="#7f1d1d">• 必须寻找 ≥6 块的连续空闲区搬家</text>
+                  <text x="38" y="196" font-size="11.5" font-weight="800" fill="#dc2626">👉 块 #0~#1 形成典型外部碎片</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            },
+            {
+              phase: '2. 整文件搬家', pType: 'danger', io: 11, ram: 1, status: '高昂搬家开销',
+              title: '被迫整文件搬家到 #9~#14：额外消耗 5 读 + 6 写 = 11 次 I/O！',
+              desc: '系统只能把文件 A 原来的 5 块全部读出，重新写到连续空闲区 <code>#9~#13</code>，再写入新块 <code>#14</code>，并修改 FCB 起始块为 <code>9</code>、长度为 <code>6</code>！为了多写 1 块，竟付出 <b>11 次磁盘 I/O</b> 的惨重代价！',
+              formula: '搬家开销 = 读旧5块 + 写新5块 + 写追加1块 = <span class="f-r">11 次磁盘 I/O!</span>',
+              pitfall: '🔥 408 考点：消除外部碎片靠“紧凑（Compaction）”，但磁盘紧凑的时间代价极其高昂！',
+              syncTitle: '📋 搬家后更新 FCB',
+              syncCols: ['文件名', '新起始块', '新长度'],
+              syncRows: [{ v: ['文件 A', '9 (原2)', '6 (原5)'], cls: 'ok' }, { v: ['原 #2~#6', '已释放', '变成新空闲区'], cls: '' }],
+              beam: [blkPos(2), blkPos(9)], beamColor: '#dc2626',
+              svgFn: () => {
+                const blks = { 0:{st:'frag',lbl:'碎片'}, 1:{st:'frag',lbl:'碎片'}, 7:{st:'fileB',lbl:'文件B'}, 8:{st:'fileB',lbl:'文件B'}, 9:{st:'fileA',lbl:'A-0'}, 10:{st:'fileA',lbl:'A-1'}, 11:{st:'fileA',lbl:'A-2'}, 12:{st:'fileA',lbl:'A-3'}, 13:{st:'fileA',lbl:'A-4'}, 14:{st:'hit',lbl:'★ A-5(新)'} };
+                return `
+                  <rect x="20" y="64" width="348" height="170" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#92400e">🚚 整文件搬家完成（代价极大）</text>
+                  <text x="38" y="122" font-size="12" fill="#78350f">• 新位置：#9 ~ #14（共 6 块）</text>
+                  <text x="38" y="148" font-size="12" fill="#78350f">• FCB 更新为：(起始=9, 长度=6)</text>
+                  <text x="38" y="176" font-size="12" font-weight="800" fill="#dc2626">• 累计消耗 11 次磁盘 I/O！</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            }
+          ]
+        }
+      ],
+
+      // -------------------- 2. 隐式链接 --------------------
+      imp: [
+        {
+          id: 'seq', type: 'norm', label: '访问逻辑块 #3 为何不支持随机（4 次磁盘 I/O）',
+          steps: [
+            {
+              phase: '1. 读块 #2 (I/O=1)', pType: '', io: 1, ram: 1, status: '顺序读逻辑块 0',
+              title: 'FCB 只知起始块 #2 → 第 1 次 I/O 读块 #2，才发现 Next = 7！',
+              desc: '隐式链接像<b>单链表</b>，下一块的地址藏在当前磁盘块内部。要访问逻辑块 <code>#3</code>，根本无法直接算出它的物理块号，必须先花第 1 次 I/O 读出块 <code>#2</code>，才看到里面写着 <code>Next = 7</code>！',
+              formula: '逻辑块 0 (物理 #2) ──▶ 读出指针 <span class="f-g">Next = 7</span>（磁盘 I/O = 1）',
+              pitfall: '⚠ 记住：每块末尾的指针会占用该块少量字节，导致每块净数据量不再是 2 的整数次幂！',
+              syncTitle: '📋 隐式链接 FCB',
+              syncCols: ['文件名', '起始块', '结束块'],
+              syncRows: [{ v: ['文件 A', '2', '13'], cls: 'hit' }],
+              beam: [{ x: 350, y: 135 }, blkPos(2)], beamColor: '#059669',
+              svgFn: () => {
+                const blks = { 2:{st:'hit',lbl:'逻辑0',ptr:'Next→7'}, 7:{st:'green',lbl:'逻辑1',ptr:'Next→4'}, 4:{st:'green',lbl:'逻辑2',ptr:'Next→11'}, 11:{st:'green',lbl:'逻辑3',ptr:'Next→13'}, 13:{st:'green',lbl:'逻辑4',ptr:'Next→-1'} };
+                return `
+                  <rect x="20" y="64" width="348" height="170" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#065f46">⚡ 内存 FCB（仅存首尾指针）</text>
+                  <rect x="38" y="108" width="312" height="50" rx="9" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+                  <text x="54" y="138" font-size="12" font-weight="800" fill="#0f172a" class="mono">文件 A：起始=2 | 结束=13</text>
+                  <text x="38" y="186" font-size="12" fill="#065f46">目标：找逻辑块 #3 → 只能顺链爬行</text>
+                  <text x="38" y="210" font-size="12" font-weight="800" fill="#059669" class="mono">当前路径：#2 (I/O=1)</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            },
+            {
+              phase: '2. 顺链爬行 (I/O=3)', pType: 'amber', io: 3, ram: 1, status: '顺序读块 1→2',
+              title: '依次读块 #7 (Next→4)、再读块 #4 (Next→11)，I/O 涨到 3 次！',
+              desc: '拿着 <code>Next=7</code> 发起第 2 次 I/O 读块 <code>#7</code>，拿到 <code>Next=4</code>；再发起第 3 次 I/O 读块 <code>#4</code>，终于拿到逻辑块 #3 的物理地址 <b><code>Next = 11</code></b>！',
+              formula: '路径：#2 → #7 → #4 ──▶ 读出 <span class="f-a">Next = 11</span>（已耗 3 次磁盘 I/O）',
+              pitfall: '⚠ 每次找下一块都必须访问一次磁盘，完全无法跳过中间块！',
+              syncTitle: '📋 顺链访问进度',
+              syncCols: ['逻辑块', '物理块', '盘块内 Next 指针'],
+              syncRows: [{ v: ['#0', '#2', '7'], cls: 'ok' }, { v: ['#1', '#7', '4'], cls: 'ok' }, { v: ['#2', '#4', '11'], cls: 'hit' }],
+              beam: [blkPos(2), blkPos(7), blkPos(4)], beamColor: '#059669',
+              svgFn: () => {
+                const blks = { 2:{st:'green',lbl:'逻辑0',ptr:'Next→7'}, 7:{st:'green',lbl:'逻辑1',ptr:'Next→4'}, 4:{st:'hit',lbl:'逻辑2',ptr:'Next→11'}, 11:{st:'green',lbl:'逻辑3',ptr:'Next→13'}, 13:{st:'green',lbl:'逻辑4',ptr:'Next→-1'} };
+                return `
+                  <rect x="20" y="64" width="348" height="170" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#065f46">🔗 顺链爬行中（无法随机访问）</text>
+                  <text x="38" y="128" font-size="12" fill="#334155">• 第 1 次 I/O：读 #2 → 得 7</text>
+                  <text x="38" y="154" font-size="12" fill="#334155">• 第 2 次 I/O：读 #7 → 得 4</text>
+                  <text x="38" y="180" font-size="12" font-weight="800" fill="#d97706">• 第 3 次 I/O：读 #4 → 得 11</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            },
+            {
+              phase: '3. 到达块 #11 (I/O=4)', pType: 'green', io: 4, ram: 1, status: '命中逻辑块 3',
+              title: '第 4 次 I/O 终于读到逻辑块 #3（物理块 #11）！总计 i+1 = 4 次 I/O',
+              desc: '发起第 4 次 I/O 读出物理块 <code>#11</code>，拿到目标数据！<br><b>结论：</b>访问隐式链接文件的第 <code>i</code> 块（从 0 起算），必须消耗 <b><code>i + 1</code> 次磁盘 I/O</b>，完全不支持随机访问！',
+              formula: '访问逻辑块 i=3 ⇒ 总磁盘 I/O = i + 1 = <span class="f-r">4 次</span>（顺序访问）',
+              pitfall: '🔥 408 必考：隐式链接只能顺序访问，但无外部碎片且非常适合顺序读写的场景。',
+              syncTitle: '📋 完整访问路径',
+              syncCols: ['逻辑块', '物理块', '累计 I/O'],
+              syncRows: [{ v: ['#0 → #2', '#2→#7→#4', '3 次'], cls: 'ok' }, { v: ['#3 (目标)', '#11', '4 次 (i+1)'], cls: 'hit' }],
+              beam: [blkPos(4), blkPos(11)], beamColor: '#059669',
+              svgFn: () => {
+                const blks = { 2:{st:'green',lbl:'逻辑0',ptr:'Next→7'}, 7:{st:'green',lbl:'逻辑1',ptr:'Next→4'}, 4:{st:'green',lbl:'逻辑2',ptr:'Next→11'}, 11:{st:'hit',lbl:'★ 逻辑3',ptr:'Next→13'}, 13:{st:'green',lbl:'逻辑4',ptr:'Next→-1'} };
+                return `
+                  <rect x="20" y="64" width="348" height="170" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#065f46">✔ 到达目标逻辑块 #3 (物理 #11)</text>
+                  <text x="38" y="130" font-size="12.5" font-weight="800" fill="#dc2626" class="mono">总磁盘 I/O = 4 次 (i + 1)</text>
+                  <text x="38" y="162" font-size="12" fill="#334155">如果文件有 1000 块，读最后 1 块</text>
+                  <text x="38" y="184" font-size="12" fill="#334155">就要疯狂读盘 1000 次！</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            }
+          ]
+        },
+        {
+          id: 'break', type: 'spec', label: '高频特例：尾插丝滑拓展 vs 中间坏块断链灾难',
+          steps: [
+            {
+              phase: '1. 尾插丝滑拓展', pType: 'green', io: 2, ram: 1, status: '尾插块 #15 成功',
+              title: '优势演示：利用 FCB 结束块指针 #13，O(1) 尾插新块 #15！',
+              desc: '因为 FCB 里专门存了<b>结束块号 = 13</b>，追加新空闲块 <code>#15</code> 时，无需从头遍历！直接修改尾块 <code>#13</code> 的指针 <code>Next = 15</code>、写入新块 <code>#15 (Next=-1)</code>，并更新 FCB 结束块为 <code>15</code>，<b>丝滑无外部碎片</b>！',
+              formula: '改尾块 #13 (Next→15) + 写新块 #15 + FCB.end = 15 ⇒ <span class="f-g">零搬家！</span>',
+              pitfall: '💡 这正是 FCB 为什么要同时存“起始块”和“结束块”的原因：让文件尾部追加变成 O(1)！',
+              syncTitle: '📋 尾插后 FCB',
+              syncCols: ['文件名', '起始块', '新结束块'],
+              syncRows: [{ v: ['文件 A', '2', '15 (原13)'], cls: 'ok' }],
+              beam: [blkPos(13), blkPos(15)], beamColor: '#059669',
+              svgFn: () => {
+                const blks = { 2:{st:'green',lbl:'逻辑0',ptr:'Next→7'}, 7:{st:'green',lbl:'逻辑1',ptr:'Next→4'}, 4:{st:'green',lbl:'逻辑2',ptr:'Next→11'}, 11:{st:'green',lbl:'逻辑3',ptr:'Next→13'}, 13:{st:'green',lbl:'逻辑4',ptr:'Next→15'}, 15:{st:'hit',lbl:'★ 新块5',ptr:'Next→-1'} };
+                return `
+                  <rect x="20" y="64" width="348" height="170" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#065f46">✨ 隐式链接尾插拓展（无外部碎片）</text>
+                  <text x="38" y="126" font-size="12" fill="#334155">1. 找到任意空闲块 #15</text>
+                  <text x="38" y="152" font-size="12" fill="#334155">2. 修改原尾块 #13 的指针指向 #15</text>
+                  <text x="38" y="178" font-size="12" font-weight="800" fill="#059669">3. 更新 FCB 结束块 = 15 ✔</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            },
+            {
+              phase: '2. 坏块断链灾难!', pType: 'danger', io: 2, ram: 1, status: '链表断裂丢失',
+              title: '致命缺点：中间块 #7 损坏 → 后续 #4 → #11 → #13 → #15 全部失联！',
+              desc: '如果物理块 <code>#7</code> 出现坏道损坏，它里面保存的 <code>Next = 4</code> 指针随之丢失！后续 <code>#4、#11、#13、#15</code> 尽管数据完好，却彻底变成孤岛无法寻址，<b>可靠性极差</b>！',
+              formula: '块 #7 损坏 ⇒ <span class="f-r">Next=4 丢失 ⇒ 后续 4 块全部失联！</span>',
+              pitfall: '🔥 408 必考对比：隐式链接指针分散在盘块中，一处损坏全链瘫痪；显式 FAT 或索引分配则大大提高了可靠性！',
+              syncTitle: '📋 断链影响范围',
+              syncCols: ['状态', '涉及物理块'],
+              syncRows: [{ v: ['损坏块 ❌', '#7 (指针丢失)'], cls: 'err' }, { v: ['失联孤岛', '#4, #11, #13, #15'], cls: 'hit' }],
+              svgFn: () => {
+                const blks = { 2:{st:'green',lbl:'逻辑0',ptr:'Next→7'}, 7:{st:'err',lbl:'💥 损坏!',ptr:'指针丢失'}, 4:{st:'lost',lbl:'失联!',ptr:'Next→11'}, 11:{st:'lost',lbl:'失联!',ptr:'Next→13'}, 13:{st:'lost',lbl:'失联!',ptr:'Next→15'}, 15:{st:'lost',lbl:'失联!',ptr:'Next→-1'} };
+                return `
+                  <rect x="20" y="64" width="348" height="170" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#991b1b">💥 隐式链接断链灾难</text>
+                  <text x="38" y="128" font-size="12" fill="#7f1d1d">• 盘块 #7 发生物理坏道损坏</text>
+                  <text x="38" y="154" font-size="12" fill="#7f1d1d">• 藏在块 #7 内的 Next 指针彻底丢失</text>
+                  <text x="38" y="182" font-size="12" font-weight="800" fill="#dc2626">• 后续 #4/#11/#13/#15 全部失联！</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            }
+          ]
+        }
+      ],
+
+      // -------------------- 3. 显式链接 FAT --------------------
+      fat: [
+        {
+          id: 'rand', type: 'norm', label: '访问逻辑块 #3 为何支持随机（内存连跳 + 仅 1 次 I/O）',
+          steps: [
+            {
+              phase: '1. 内存 FAT 闪电连跳', pType: 'amber', io: 0, ram: 3, status: '内存查表 0 I/O',
+              title: '系统启动已将 FAT 常驻内存：FAT[2]=7 → FAT[7]=4 → FAT[4]=11！',
+              desc: '显式链接把所有 Next 指针抽出来，集中存成一张<b>常驻内存（RAM）的静态链表 FAT</b>！<br>从 FCB 拿到起始块 <code>2</code> 后，在内存里闪电连跳 3 次：<code>2 → 7 → 4 → 11</code>，瞬间算出逻辑块 #3 就在物理块 <b><code>#11</code></b>，<b>全程 0 次磁盘 I/O</b>！',
+              formula: '内存查表：FAT[2]=7 → FAT[7]=4 → FAT[4]=<span class="f-a">11</span>（磁盘 I/O = <span class="f-g">0</span>！）',
+              pitfall: '⚠ 为什么同样是链表，FAT 就支持随机访问？因为查指针全在极快的内存 RAM 中完成，不碰磁盘！',
+              syncTitle: '📋 内存 FAT 表（关键项）',
+              syncCols: ['物理块号', 'FAT[块号] (下一块)', '含义'],
+              syncRows: [{ v: ['2', '7', '文件A 块0→1'], cls: 'hit' }, { v: ['7', '4', '文件A 块1→2'], cls: 'hit' }, { v: ['4', '11', '文件A 块2→3'], cls: 'hit' }, { v: ['11', '13', '文件A 块3→4'], cls: 'ok' }, { v: ['13', '-1', '文件A 结束'], cls: '' }],
+              svgFn: () => {
+                const blks = { 2:{st:'amber',lbl:'A-0'}, 7:{st:'amber',lbl:'A-1'}, 4:{st:'amber',lbl:'A-2'}, 11:{st:'amber',lbl:'A-3'}, 13:{st:'amber',lbl:'A-4'} };
+                return `
+                  <rect x="20" y="64" width="348" height="414" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2.2"/>
+                  <text x="38" y="90" font-size="12.5" font-weight="800" fill="#92400e">⚡ 内存区 RAM（常驻 FCB + 完整 FAT 表）</text>
+                  <rect x="38" y="106" width="312" height="40" rx="8" fill="#ffffff" stroke="#d97706"/>
+                  <text x="54" y="131" font-size="12" font-weight="800" fill="#0f172a" class="mono">FCB(文件A)：起始块 = 2</text>
+                  <rect x="38" y="162" width="312" height="296" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.8"/>
+                  <text x="54" y="186" font-size="11.5" font-weight="800" fill="#b45309">内存 FAT 表闪电连跳（0 次磁盘 I/O）：</text>
+                  <text x="54" y="220" font-size="13" font-weight="800" fill="#d97706" class="mono">① FAT[2]  = 7   (逻辑块 1)</text>
+                  <text x="54" y="256" font-size="13" font-weight="800" fill="#d97706" class="mono">② FAT[7]  = 4   (逻辑块 2)</text>
+                  <text x="54" y="292" font-size="13" font-weight="900" fill="#059669" class="mono">③ FAT[4]  = 11  (★ 目标逻辑块 3!)</text>
+                  <text x="54" y="330" font-size="12" fill="#64748b" class="mono">   FAT[11] = 13  |  FAT[13] = -1</text>
+                  <rect x="54" y="365" width="280" height="68" rx="9" fill="#ecfdf5" stroke="#059669"/>
+                  <text x="194" y="394" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065f46">⚡ 内存查表 3 次 · 磁盘 I/O = 0</text>
+                  <text x="194" y="416" text-anchor="middle" font-size="11" fill="#047857">已精准锁定物理块 #11！</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            },
+            {
+              phase: '2. 一步直达磁盘 (I/O=1)', pType: 'green', io: 1, ram: 3, status: '命中块 #11',
+              title: '发光光束直接飞向磁盘块 #11，总计仅 1 次磁盘 I/O！',
+              desc: '在内存查出物理块号 <code>#11</code> 后，直接发起 <b>1 次磁盘 I/O</b> 读出块 <code>#11</code>，无需触碰块 #2、#7、#4！<br>对比隐式链接（4 次 I/O），显式 FAT 仅需 <b>1 次 I/O</b>！',
+              formula: '总耗时 = 3 次内存查表(ns级) + <span class="f-g">1 次磁盘 I/O</span> ✔',
+              pitfall: '🎯 408 必考：显式链接 FAT 支持随机访问，且盘块内部不再存指针，整块 100% 存数据！',
+              syncTitle: '📋 内存 FAT 表',
+              syncCols: ['物理块号', 'FAT[块号]', '状态'],
+              syncRows: [{ v: ['4', '11', '命中目标块 #11 ✔'], cls: 'ok' }, { v: ['11', '13', '直接读盘 (I/O=1)'], cls: 'hit' }],
+              beam: [{ x: 350, y: 292 }, blkPos(11)], beamColor: '#d97706',
+              svgFn: () => {
+                const blks = { 2:{st:'amber',lbl:'A-0'}, 7:{st:'amber',lbl:'A-1'}, 4:{st:'amber',lbl:'A-2'}, 11:{st:'hit',lbl:'★ A-3'}, 13:{st:'amber',lbl:'A-4'} };
+                return `
+                  <rect x="20" y="64" width="348" height="414" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+                  <text x="38" y="90" font-size="12.5" font-weight="800" fill="#92400e">⚡ 内存区 RAM → 一步直达磁盘</text>
+                  <rect x="38" y="162" width="312" height="160" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+                  <text x="194" y="210" text-anchor="middle" font-size="13" font-weight="900" fill="#065f46" class="mono">目标物理块 = #11</text>
+                  <text x="194" y="246" text-anchor="middle" font-size="12" fill="#334155">跳过 #2、#7、#4，直奔 #11</text>
+                  <text x="194" y="282" text-anchor="middle" font-size="13" font-weight="800" fill="#d97706">总磁盘 I/O 仅需 1 次！</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            }
+          ]
+        },
+        {
+          id: 'mem', type: 'spec', label: '高频特例：FAT 拓展文件与“占用内存过大”考点',
+          steps: [
+            {
+              phase: '1. 内存扫空闲拓展', pType: 'amber', io: 1, ram: 2, status: '拓展块 #14',
+              title: '在内存 FAT 表扫描空闲项 FAT[14]=0 → 改 FAT[13]=14, FAT[14]=-1',
+              desc: '文件 A 追加 1 块：直接在内存 FAT 中找到空闲项 <code>FAT[14] = 0</code>（0 代表空闲），把原尾项改为 <code>FAT[13] = 14</code>、新尾项置 <code>FAT[14] = -1</code>，再写磁盘块 <code>#14</code> 即可！',
+              formula: 'FAT[13]: -1 → <span class="f-a">14</span> | FAT[14]: 0 → <span class="f-g">-1</span>（无外部碎片）',
+              pitfall: '🔥 408 必考坑点：① <b>整个磁盘共用唯一一张 FAT 表</b>；② <b>FAT 表项数 = 磁盘总物理块数</b>！',
+              syncTitle: '📋 FAT 拓展与内存占用',
+              syncCols: ['FAT项', '修改前', '修改后'],
+              syncRows: [{ v: ['FAT[13]', '-1 (尾)', '14'], cls: 'hit' }, { v: ['FAT[14]', '0 (空闲)', '-1 (新尾)'], cls: 'ok' }],
+              beam: [{ x: 350, y: 240 }, blkPos(14)], beamColor: '#d97706',
+              svgFn: () => {
+                const blks = { 2:{st:'amber',lbl:'A-0'}, 7:{st:'amber',lbl:'A-1'}, 4:{st:'amber',lbl:'A-2'}, 11:{st:'amber',lbl:'A-3'}, 13:{st:'amber',lbl:'A-4'}, 14:{st:'hit',lbl:'★ A-5(新)'} };
+                return `
+                  <rect x="20" y="64" width="348" height="414" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#991b1b">⚠️ 408 高频考点：FAT 的内存开销</text>
+                  <rect x="38" y="114" width="312" height="124" rx="10" fill="#ffffff" stroke="#fca5a5"/>
+                  <text x="52" y="142" font-size="12" font-weight="800" fill="#0f172a">• 整盘仅有一张 FAT 表</text>
+                  <text x="52" y="168" font-size="12" font-weight="800" fill="#0f172a">• 表项数 = 磁盘总物理块数</text>
+                  <text x="52" y="194" font-size="12" fill="#b91c1c">• 举例：1TB 磁盘、4KB 块 ⇒ 2^28 块</text>
+                  <text x="52" y="218" font-size="12" font-weight="800" fill="#dc2626">  每项 4B ⇒ FAT 表竟占 1GB 内存！</text>
+                  <rect x="38" y="260" width="312" height="90" rx="10" fill="#ecfdf5" stroke="#059669"/>
+                  <text x="52" y="290" font-size="12" font-weight="800" fill="#065f46">✔ 本步拓展：FAT[13]=14, FAT[14]=-1</text>
+                  <text x="52" y="318" font-size="11.5" fill="#047857">👉 解决办法：改用「索引分配」按需建表！</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            }
+          ]
+        }
+      ],
+
+      // -------------------- 4. 索引分配 --------------------
+      idx: [
+        {
+          id: 'single', type: 'norm', label: '单级索引分配访问逻辑块 #3（2 次 I/O vs 1 次 I/O）',
+          steps: [
+            {
+              phase: '1. 读索引块 #5 (I/O=1)', pType: '', io: 1, ram: 1, status: '读入索引块 #5',
+              title: 'FCB 存索引块号=5 → 第 1 次 I/O 将磁盘索引块 #5 读入内存',
+              desc: '索引分配为<b>每个文件</b>分配专属索引块（无需全盘常驻内存）。FCB 中记录文件 A 的<b>索引块号 = 5</b>。若索引块不在内存，需先花 <b>第 1 次磁盘 I/O</b> 将块 <code>#5</code> 读入内存！',
+              formula: '第 1 次 I/O：读物理块 <span class="f-b">#5 (索引表)</span> 进内存 RAM',
+              pitfall: '⚠ 408 审题陷阱：若题目明确说明“索引块已读入内存”，则省去这 1 次 I/O，总共只需 1 次 I/O！',
+              syncTitle: '📋 索引块 #5 内容（刚读入内存）',
+              syncCols: ['逻辑块号 i', '对应物理块号'],
+              syncRows: [{ v: ['0', '#2'], cls: '' }, { v: ['1', '#9'], cls: '' }, { v: ['2', '#7'], cls: '' }, { v: ['3 (目标)', '#12'], cls: 'hit' }],
+              beam: [{ x: 350, y: 135 }, blkPos(5)], beamColor: '#7c3aed',
+              svgFn: () => {
+                const blks = { 2:{st:'purple',lbl:'A-块0'}, 5:{st:'hit',lbl:'★ 索引块',ptr:'[2,9,7,12]'}, 7:{st:'purple',lbl:'A-块2'}, 9:{st:'purple',lbl:'A-块1'}, 12:{st:'purple',lbl:'A-块3'} };
+                return `
+                  <rect x="20" y="64" width="348" height="220" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#4c1d95">⚡ 内存区 RAM · FCB 与单级索引</text>
+                  <rect x="38" y="110" width="312" height="44" rx="8" fill="#ffffff" stroke="#7c3aed"/>
+                  <text x="54" y="137" font-size="12" font-weight="800" fill="#0f172a" class="mono">FCB(文件A)：索引块号 = #5</text>
+                  <rect x="38" y="168" width="312" height="96" rx="9" fill="#ffffff" stroke="#c4b5fd"/>
+                  <text x="54" y="194" font-size="12" font-weight="800" fill="#5b21b6">第 1 次 I/O：把块 #5 读进内存</text>
+                  <text x="54" y="220" font-size="11.5" fill="#475569" class="mono">index[0]=2 | index[1]=9</text>
+                  <text x="54" y="242" font-size="11.5" font-weight="800" fill="#7c3aed" class="mono">index[2]=7 | index[3]=12</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            },
+            {
+              phase: '2. 读物理块 #12 (I/O=2)', pType: 'green', io: 2, ram: 2, status: '命中块 #12',
+              title: '内存查表 index[3]=12 → 第 2 次 I/O 一步直达物理块 #12！',
+              desc: '在内存索引表中直接按数组下标查 <code>index[3] = 12</code>，发起 <b>第 2 次磁盘 I/O</b> 读取物理块 <code>#12</code>！<br><b>局限：</b>1 个索引块能存的指针数有限（如 4KB/4B = 1024 项，单文件最大仅 4MB），大文件怎么办？请看下一特例 <b>Unix 混合索引</b>！',
+              formula: '内存查 index[3]=12 → 第 2 次 I/O 读 <span class="f-g">#12</span> | 总 I/O = <span class="f-b">2 次</span>',
+              pitfall: '🔥 单级索引痛点：单索引块容量受限 → 引出链接索引、多级索引与 Unix 混合索引！',
+              syncTitle: '📋 索引块 #5 命中项',
+              syncCols: ['逻辑块号 i', '对应物理块号'],
+              syncRows: [{ v: ['3 (目标)', '#12 ✔'], cls: 'ok' }],
+              beam: [{ x: 350, y: 242 }, blkPos(12)], beamColor: '#7c3aed',
+              svgFn: () => {
+                const blks = { 2:{st:'purple',lbl:'A-块0'}, 5:{st:'purple',lbl:'索引块'}, 7:{st:'purple',lbl:'A-块2'}, 9:{st:'purple',lbl:'A-块1'}, 12:{st:'hit',lbl:'★ A-块3'} };
+                return `
+                  <rect x="20" y="64" width="348" height="220" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+                  <text x="38" y="92" font-size="12.5" font-weight="800" fill="#4c1d95">✔ 查表 index[3] = #12 → 读盘</text>
+                  <rect x="38" y="168" width="312" height="96" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+                  <text x="194" y="205" text-anchor="middle" font-size="13" font-weight="900" fill="#065f46" class="mono">index[3] = #12 ✔</text>
+                  <text x="194" y="236" text-anchor="middle" font-size="11.5" fill="#047857">总磁盘 I/O = 2 次（若索引已在内存则 1 次）</text>
+                  ${renderDiskGridSvg(blks)}`;
+              }
+            }
+          ]
+        },
+        {
+          id: 'unix', type: 'spec', label: '408 压轴特例：Unix/Linux 混合索引 (inode) 多级树寻址',
+          steps: [
+            {
+              phase: '1. 小文件：直接地址', pType: 'green', io: 1, ram: 1, status: '直接地址 (1 I/O)',
+              title: '小文件（如逻辑块 #2）：走直接地址项 → 仅需 1 次磁盘 I/O！',
+              desc: 'Unix 混合索引把 <code>inode</code>（已在内存）分为：<b>10 个直接地址项</b> + <b>1 个一次间址</b> + <b>1 个二次间址</b> + <b>1 个三次间址</b>。<br>小文件（逻辑块 <code>0 ~ 9</code>）直接由 <code>iaddr[0~9]</code> 指向数据块，<b>只需 1 次磁盘 I/O</b>，极速！',
+              formula: 'inode 在内存 + 直接地址项 ⇒ 磁盘 I/O = <span class="f-g">1 次</span>',
+              pitfall: '🎯 设计精髓：90% 以上的文件都是小文件，直接地址让小文件完全没有间址开销！',
+              syncTitle: '📋 Unix inode 寻址层级 (4KB块, N=1024)',
+              syncCols: ['层级', '逻辑块范围', '磁盘 I/O'],
+              syncRows: [{ v: ['直接地址 (10项)', '0 ~ 9', '1 次 ✔'], cls: 'ok' }, { v: ['一次间址 (1项)', '10 ~ 1033', '2 次'], cls: '' }, { v: ['二次间址 (1项)', '1034 ~ 1049609', '3 次'], cls: '' }],
+              beam: [{ x: 210, y: 120 }, { x: 470, y: 120 }], beamColor: '#059669',
+              svgFn: () => renderUnixTreeSvg('direct')
+            },
+            {
+              phase: '2. 中等文件：一次间址', pType: 'amber', io: 2, ram: 2, status: '一次间址 (2 I/O)',
+              title: '中等文件（如逻辑块 #25）：走一次间址 → 2 次磁盘 I/O！',
+              desc: '逻辑块 <code>#25</code> 超出直接地址（0~9），走 <b>一次间址 <code>iaddr[10]</code></b>：<br>① 第 1 次 I/O 读出一级索引块；<br>② 查表 <code>index[25 - 10 = 15]</code>；<br>③ 第 2 次 I/O 读出真正的数据块！',
+              formula: '一次间址：读一级索引块 (1) + 读数据块 (1) = <span class="f-a">2 次磁盘 I/O</span>',
+              pitfall: '⚠ 若题目说 inode 尚未读入内存，则所有答案都要再 +1 次 I/O 读 inode！',
+              syncTitle: '📋 Unix inode 寻址层级',
+              syncCols: ['层级', '逻辑块范围', '磁盘 I/O'],
+              syncRows: [{ v: ['直接地址 (10项)', '0 ~ 9', '1 次'], cls: '' }, { v: ['一次间址 (1项)', '10 ~ 1033', '2 次 ★'], cls: 'hit' }, { v: ['二次间址 (1项)', '1034 ~ 1049609', '3 次'], cls: '' }],
+              beam: [{ x: 210, y: 215 }, { x: 430, y: 215 }, { x: 700, y: 215 }], beamColor: '#d97706',
+              svgFn: () => renderUnixTreeSvg('l1')
+            },
+            {
+              phase: '3. 大文件：二次间址', pType: 'danger', io: 3, ram: 3, status: '二次间址 (3 I/O)',
+              title: '大文件（如逻辑块 #2000）：走二次间址 → 3 次磁盘 I/O！',
+              desc: '逻辑块 <code>#2000</code> 落入二次间址（1034 ~ 1049609）：<br>① 第 1 次 I/O 读一级索引块 → ② 第 2 次 I/O 读二级索引块 → ③ 第 3 次 I/O 读最终数据块！<br><b>最大文件公式：</b><code>(10 + N + N² + N³) × 块大小</code>（可点右上角「🧮 计算器」亲自验算！）。',
+              formula: '二次间址 = <span class="f-r">3 次 I/O</span> | 三次间址 = <span class="f-r">4 次 I/O</span><br>最大块数 = <span class="f-b">10 + N + N² + N³</span> (N = 块大小 / 指针大小)',
+              pitfall: '🔥 408 压轴必背：直接 1 次、一次间址 2 次、二次间址 3 次、三次间址 4 次（前提：inode 已在内存）！',
+              syncTitle: '📋 Unix inode 寻址层级',
+              syncCols: ['层级', '逻辑块范围', '磁盘 I/O'],
+              syncRows: [{ v: ['一次间址', '10 ~ 1033', '2 次'], cls: '' }, { v: ['二次间址', '1034 ~ 1049609', '3 次 ★'], cls: 'err' }, { v: ['三次间址', '1049610 起', '4 次'], cls: '' }],
+              beam: [{ x: 210, y: 318 }, { x: 390, y: 318 }, { x: 565, y: 318 }, { x: 745, y: 318 }], beamColor: '#7c3aed',
+              svgFn: () => renderUnixTreeSvg('l2')
+            }
+          ]
+        }
+      ]
+    };
+
+    // Unix 混合索引多级树状 SVG 绘制器
+    function renderUnixTreeSvg(mode) {
+      const cDir = mode === 'direct' ? '#059669' : '#94a3b8';
+      const cL1  = mode === 'l1'     ? '#d97706' : '#94a3b8';
+      const cL2  = mode === 'l2'     ? '#7c3aed' : '#94a3b8';
+      return `
+        <!-- 左侧 inode 框 -->
+        <rect x="24" y="54" width="186" height="412" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2"/>
+        <text x="117" y="80" text-anchor="middle" font-size="13" font-weight="800" fill="#4c1d95">⚡ 内存 Unix inode</text>
+
+        <rect x="38" y="96" width="158" height="48" rx="8" fill="${mode==='direct'?'#d1fae5':'#ffffff'}" stroke="${cDir}" stroke-width="2"/>
+        <text x="117" y="117" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">iaddr[0~9] 直接地址</text>
+        <text x="117" y="134" text-anchor="middle" font-size="10" fill="#059669" class="mono">10 项 (1 次 I/O)</text>
+
+        <rect x="38" y="190" width="158" height="50" rx="8" fill="${mode==='l1'?'#fef3c7':'#ffffff'}" stroke="${cL1}" stroke-width="2"/>
+        <text x="117" y="212" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">iaddr[10] 一次间址</text>
+        <text x="117" y="229" text-anchor="middle" font-size="10" fill="#d97706" class="mono">N 块 (2 次 I/O)</text>
+
+        <rect x="38" y="292" width="158" height="52" rx="8" fill="${mode==='l2'?'#ede9fe':'#ffffff'}" stroke="${cL2}" stroke-width="2"/>
+        <text x="117" y="314" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">iaddr[11] 二次间址</text>
+        <text x="117" y="332" text-anchor="middle" font-size="10" fill="#7c3aed" class="mono">N² 块 (3 次 I/O)</text>
+
+        <rect x="38" y="392" width="158" height="52" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+        <text x="117" y="414" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">iaddr[12] 三次间址</text>
+        <text x="117" y="432" text-anchor="middle" font-size="10" fill="#64748b" class="mono">N³ 块 (4 次 I/O)</text>
+
+        <!-- 右侧磁盘多级树 -->
+        <rect x="255" y="54" width="585" height="412" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+        <text x="275" y="80" font-size="12" font-weight="800" fill="#475569">💽 磁盘区：多级索引块与数据块</text>
+
+        <!-- 直接地址连线与数据块 -->
+        <line x1="196" y1="120" x2="410" y2="120" stroke="${cDir}" stroke-width="${mode==='direct'?3.4:1.8}"/>
+        <rect x="412" y="96" width="136" height="48" rx="9" fill="${mode==='direct'?'#d1fae5':'#ffffff'}" stroke="${cDir}" stroke-width="2.2"/>
+        <text x="480" y="124" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">📄 数据块 (1 I/O)</text>
+
+        <!-- 一次间址连线与块 -->
+        <line x1="196" y1="215" x2="358" y2="215" stroke="${cL1}" stroke-width="${mode==='l1'?3.4:1.8}"/>
+        <rect x="360" y="190" width="136" height="50" rx="9" fill="${mode==='l1'?'#fef3c7':'#ffffff'}" stroke="${cL1}" stroke-width="2.2"/>
+        <text x="428" y="212" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400e">一级索引块</text>
+        <text x="428" y="229" text-anchor="middle" font-size="10" fill="#b45309">第 1 次 I/O</text>
+        <line x1="496" y1="215" x2="628" y2="215" stroke="${cL1}" stroke-width="${mode==='l1'?3.4:1.8}"/>
+        <rect x="630" y="190" width="142" height="50" rx="9" fill="${mode==='l1'?'#fef3c7':'#ffffff'}" stroke="${cL1}" stroke-width="2.2"/>
+        <text x="701" y="212" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400e">📄 数据块</text>
+        <text x="701" y="229" text-anchor="middle" font-size="10" fill="#b45309">第 2 次 I/O</text>
+
+        <!-- 二次间址连线与块 -->
+        <line x1="196" y1="318" x2="322" y2="318" stroke="${cL2}" stroke-width="${mode==='l2'?3.4:1.8}"/>
+        <rect x="324" y="292" width="128" height="52" rx="9" fill="${mode==='l2'?'#ede9fe':'#ffffff'}" stroke="${cL2}" stroke-width="2.2"/>
+        <text x="388" y="315" text-anchor="middle" font-size="11" font-weight="800" fill="#4c1d95">一级索引块</text>
+        <text x="388" y="332" text-anchor="middle" font-size="9.5" fill="#7c3aed">I/O #1</text>
+        <line x1="452" y1="318" x2="498" y2="318" stroke="${cL2}" stroke-width="${mode==='l2'?3.4:1.8}"/>
+        <rect x="500" y="292" width="128" height="52" rx="9" fill="${mode==='l2'?'#ede9fe':'#ffffff'}" stroke="${cL2}" stroke-width="2.2"/>
+        <text x="564" y="315" text-anchor="middle" font-size="11" font-weight="800" fill="#4c1d95">二级索引块</text>
+        <text x="564" y="332" text-anchor="middle" font-size="9.5" fill="#7c3aed">I/O #2</text>
+        <line x1="628" y1="318" x2="674" y2="318" stroke="${cL2}" stroke-width="${mode==='l2'?3.4:1.8}"/>
+        <rect x="676" y="292" width="136" height="52" rx="9" fill="${mode==='l2'?'#ede9fe':'#ffffff'}" stroke="${cL2}" stroke-width="2.2"/>
+        <text x="744" y="315" text-anchor="middle" font-size="11" font-weight="800" fill="#4c1d95">📄 数据块</text>
+        <text x="744" y="332" text-anchor="middle" font-size="9.5" fill="#7c3aed">I/O #3</text>
+
+        <!-- 三次间址示意 -->
+        <line x1="196" y1="418" x2="322" y2="418" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="5,4"/>
+        <rect x="324" y="396" width="488" height="44" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="5,4"/>
+        <text x="568" y="422" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748b" class="mono">一级索引 → 二级索引 → 三级索引 → 数据块（共 4 次 I/O，支持 TB 级超大文件）</text>
+      `;
+    }
+
+    // =========================================================================
+    // 3. 页面路由、动画状态机、发光光束动画与首页贝塞尔连线
+    // =========================================================================
+    const SPEEDS = [{ l: '0.75x', ms: 3400 }, { l: '1x', ms: 2400 }, { l: '1.5x', ms: 1550 }];
+    const app = {
+      page: 'page-overview',
+      cIdx: { cont: 0, imp: 0, fat: 0, idx: 0 },
+      sIdx: { cont: 0, imp: 0, fat: 0, idx: 0 },
+      playing: false,
+      timer: null,
+      speedIdx: 1,
+      rafId: null
+    };
+
+    function stopPlay() {
+      app.playing = false;
+      if (app.timer) { clearInterval(app.timer); app.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+    function clearBeam() {
+      if (app.rafId) { cancelAnimationFrame(app.rafId); app.rafId = null; }
+    }
+    function getKey() { return app.page.replace('page-', ''); }
+    function getCurScene() { const k = getKey(); return ANIM_DATA[k] ? ANIM_DATA[k][app.cIdx[k]] : null; }
+
+    function drawOverviewLines() {
+      const stage = $('ovStage'), svg = $('overviewSvg'), root = $('ovRoot');
+      if (!stage || !svg || !root || !$('page-overview').classList.contains('active')) return;
+      const sr = stage.getBoundingClientRect();
+      const rr = root.getBoundingClientRect();
+      const x1 = rr.left + rr.width / 2 - sr.left;
+      const y1 = rr.bottom - sr.top;
+      const colors = ['#4f46e5', '#059669', '#d97706', '#7c3aed'];
+      let html = '';
+      ['ovCard1', 'ovCard2', 'ovCard3', 'ovCard4'].forEach((cid, i) => {
+        const el = $(cid);
+        if (!el) return;
+        const cr = el.getBoundingClientRect();
+        const x2 = cr.left + cr.width / 2 - sr.left;
+        const y2 = cr.top - sr.top;
+        const my = (y1 + y2) / 2;
+        html += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${x1.toFixed(1)} ${my.toFixed(1)}, ${x2.toFixed(1)} ${my.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${colors[i]}" stroke-width="2.6" opacity="0.8"/>`;
+        html += `<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="4" fill="${colors[i]}"/>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function switchPage(pageId) {
+      stopPlay();
+      clearBeam();
+      app.page = pageId;
+      document.querySelectorAll('.page-view').forEach(v => v.classList.toggle('active', v.id === pageId));
+      document.querySelectorAll('#navTabs .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === pageId));
+      const isOv = pageId === 'page-overview';
+      $('floatingDock').classList.toggle('visible', !isOv);
+      if (isOv) requestAnimationFrame(drawOverviewLines);
+      else renderAnimPage();
+    }
+
+    function renderAnimPage() {
+      clearBeam();
+      const k = getKey();
+      const list = ANIM_DATA[k];
+      if (!list) return;
+
+      // 1. 场景切换胶囊
+      $(`cases-${k}`).innerHTML = list.map((c, i) => `
+        <button class="case-btn ${app.cIdx[k] === i ? 'active' : ''}" data-i="${i}">
+          <span class="cb-tag ${c.type}">${c.type === 'norm' ? '📘 普通例子' : '🔥 高频特例'}</span>
+          <span>${c.label}</span>
+        </button>`).join('');
+      $(`cases-${k}`).querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          stopPlay();
+          app.cIdx[k] = Number(b.dataset.i);
+          app.sIdx[k] = 0;
+          renderAnimPage();
+        });
+      });
+
+      const sc = list[app.cIdx[k]];
+      const idx = app.sIdx[k];
+      const st = sc.steps[idx];
+
+      // 2. 同步悬浮栏
+      $('dockStep').textContent = `${idx + 1} / ${sc.steps.length}`;
+      $('dockSlider').max = Math.max(0, sc.steps.length - 1);
+      $('dockSlider').value = idx;
+      $('btnPrev').disabled = idx === 0;
+      $('btnNext').disabled = idx === sc.steps.length - 1;
+
+      const themeCls = k === 'imp' ? 'c2' : (k === 'fat' ? 'c3' : (k === 'idx' ? 'c4' : ''));
+      $(`body-${k}`).innerHTML = `
+        <div class="anim-layout">
+          <div class="card canvas-card">
+            <div class="hud-bar">
+              <div class="hud-pills mono">
+                <span class="hud-pill io">💽 磁盘 I/O: ${st.io} 次</span>
+                <span class="hud-pill ram">⚡ 内存查表: ${st.ram} 次</span>
+                <span class="hud-pill st">📍 ${st.status}</span>
+              </div>
+              <button class="btn-replay" id="btnReplayBeam">↻ 重播本步光束</button>
+            </div>
+            <div class="svg-stage">
+              <svg id="svg-${k}" viewBox="0 0 860 500" preserveAspectRatio="xMidYMid meet">
+                ${st.svgFn()}
+                <g id="beamLayer-${k}"></g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="side-col">
+            <div class="card step-card ${st.pType === 'danger' ? 'danger' : themeCls}">
+              <div class="step-head">
+                <span class="kicker mono">步骤 ${idx + 1} / ${sc.steps.length}</span>
+                <span class="phase-badge ${st.pType || ''}">${st.phase}</span>
+              </div>
+              <h2 class="step-title">${st.title}</h2>
+              <div class="step-desc">${st.desc}</div>
+              <div class="formula-box mono">${st.formula}</div>
+              <div class="pitfall-box">${st.pitfall}</div>
+            </div>
+
+            <div class="card">
+              <div class="kicker" style="margin-bottom:8px;">${st.syncTitle}</div>
+              <table class="sync-table mono">
+                <thead><tr>${st.syncCols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+                <tbody>
+                  ${st.syncRows.map(r => `<tr class="${r.cls || ''}">${r.v.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+
+      $('btnReplayBeam').addEventListener('click', () => launchBeam(k, st.beam, st.beamColor));
+      if (st.beam) launchBeam(k, st.beam, st.beamColor);
+    }
+
+    // 发光移动圆点与路径脉冲动画
+    function launchBeam(k, pts, color = '#4f46e5') {
+      clearBeam();
+      const layer = $(`beamLayer-${k}`);
+      if (!layer || !pts || pts.length < 2) return;
+      const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+      layer.innerHTML = `
+        <path d="${d}" fill="none" stroke="${color}" stroke-width="3.6" stroke-dasharray="8,5" class="svg-pulse"/>
+        <circle id="beamDot-${k}" r="9" fill="${color}" stroke="#ffffff" stroke-width="2.5" style="filter:drop-shadow(0 0 8px ${color})"/>`;
+      const dot = $(`beamDot-${k}`);
+      let seg = 0, t0 = performance.now();
+      const dur = 520;
+      function tick(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+        const x = pts[seg].x + (pts[seg+1].x - pts[seg].x) * ease;
+        const y = pts[seg].y + (pts[seg+1].y - pts[seg].y) * ease;
+        if (dot) { dot.setAttribute('cx', x.toFixed(1)); dot.setAttribute('cy', y.toFixed(1)); }
+        if (t < 1) app.rafId = requestAnimationFrame(tick);
+        else if (seg + 2 < pts.length) { seg++; t0 = performance.now(); app.rafId = requestAnimationFrame(tick); }
+        else app.rafId = null;
+      }
+      app.rafId = requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 4. 🧮 408 最大文件/I/O 计算器
+    // =========================================================================
+    function fmtBytes(b) {
+      if (b >= 1024 ** 4) return (b / 1024 ** 4).toFixed(2) + ' TB';
+      if (b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(2) + ' GB';
+      if (b >= 1024 ** 2) return (b / 1024 ** 2).toFixed(2) + ' MB';
+      if (b >= 1024) return (b / 1024).toFixed(2) + ' KB';
+      return b + ' B';
+    }
+
+    function runCalculator() {
+      const blk = Math.max(1, Number($('inBlk').value) || 4096);
+      const ptr = Math.max(1, Number($('inPtr').value) || 4);
+      const d0 = Math.max(0, Number($('inDir').value) || 0);
+      const d1 = Math.max(0, Number($('inL1').value) || 0);
+      const d2 = Math.max(0, Number($('inL2').value) || 0);
+      const d3 = Math.max(0, Number($('inL3').value) || 0);
+      const off = Math.max(0, Number($('inOff').value) || 0);
+
+      const N = Math.floor(blk / ptr);
+      const b0 = d0, b1 = d1 * N, b2 = d2 * N * N, b3 = d3 * N * N * N;
+      const totalBlocks = b0 + b1 + b2 + b3;
+      const maxBytes = totalBlocks * blk;
+
+      $('calcStats').innerHTML = `
+        <div class="cs-card"><small>单索引块指针数 N = 块/指针</small><strong>${N.toLocaleString()} 项</strong></div>
+        <div class="cs-card"><small>最大支持逻辑块数</small><strong>${totalBlocks.toLocaleString()} 块</strong></div>
+        <div class="cs-card" style="background:var(--c2-bg);border-color:var(--c2-bd);"><small style="color:var(--c2);">最大文件长度</small><strong style="color:var(--c2);">${fmtBytes(maxBytes)}</strong></div>`;
+
+      const targetBlk = Math.floor(off / blk);
+      let lvl = '超出最大文件长度 ❌', ioInMem = '-', ioNoMem = '-';
+      if (targetBlk < b0) { lvl = '直接地址项'; ioInMem = '1 次'; ioNoMem = '2 次'; }
+      else if (targetBlk < b0 + b1) { lvl = '一次间址'; ioInMem = '2 次'; ioNoMem = '3 次'; }
+      else if (targetBlk < b0 + b1 + b2) { lvl = '二次间址'; ioInMem = '3 次'; ioNoMem = '4 次'; }
+      else if (targetBlk < totalBlocks) { lvl = '三次间址'; ioInMem = '4 次'; ioNoMem = '5 次'; }
+
+      $('calcOffsetResult').innerHTML = `
+        <div style="background:#0f172a;color:#f8fafc;border-radius:11px;padding:11px 14px;font-size:12.5px;" class="mono">
+          <div>📍 目标字节偏移 <b>${off.toLocaleString()} B</b> ⇒ 所在逻辑块号 = ⌊${off} / ${blk}⌋ = <span class="f-a">#${targetBlk.toLocaleString()}</span>（落入：<b>${lvl}</b>）</div>
+          <div style="margin-top:5px;">• 若 inode <b>已在内存</b>：共需磁盘 I/O = <span class="f-g">${ioInMem}</span> &nbsp;|&nbsp; 若 inode <b>未在内存</b>：共需磁盘 I/O = <span class="f-r">${ioNoMem}</span></div>
+        </div>`;
+
+      const r0End = b0 - 1, r1End = b0 + b1 - 1, r2End = b0 + b1 + b2 - 1, r3End = totalBlocks - 1;
+      $('calcRangeBody').innerHTML = `
+        <tr><td>直接地址</td><td>${d0}</td><td>0 ~ ${r0End >= 0 ? r0End.toLocaleString() : '-'}</td><td>${fmtBytes(b0 * blk)}</td><td>1 次</td></tr>
+        <tr><td>一次间址</td><td>${d1} × N</td><td>${b1 ? b0.toLocaleString() + ' ~ ' + r1End.toLocaleString() : '-'}</td><td>${fmtBytes(b1 * blk)}</td><td>2 次</td></tr>
+        <tr><td>二次间址</td><td>${d2} × N²</td><td>${b2 ? (r1End+1).toLocaleString() + ' ~ ' + r2End.toLocaleString() : '-'}</td><td>${fmtBytes(b2 * blk)}</td><td>3 次</td></tr>
+        <tr><td>三次间址</td><td>${d3} × N³</td><td>${b3 ? (r2End+1).toLocaleString() + ' ~ ' + r3End.toLocaleString() : '-'}</td><td>${fmtBytes(b3 * blk)}</td><td>4 次</td></tr>`;
+    }
+
+    // =========================================================================
+    // 5. 事件绑定：导航、悬浮控制栏、自由拖拽、计算器与快捷键
+    // =========================================================================
+    document.querySelectorAll('#navTabs .nav-btn').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.page)));
+    document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.goto)));
+
+    $('btnReset').addEventListener('click', () => { stopPlay(); app.sIdx[getKey()] = 0; renderAnimPage(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); const k = getKey(); if (app.sIdx[k] > 0) { app.sIdx[k]--; renderAnimPage(); } });
+    $('btnNext').addEventListener('click', () => {
+      stopPlay();
+      const k = getKey(), sc = getCurScene();
+      if (sc && app.sIdx[k] < sc.steps.length - 1) { app.sIdx[k]++; renderAnimPage(); }
+    });
+    $('btnPlay').addEventListener('click', () => {
+      if (app.playing) {
+        stopPlay();
+      } else {
+        const k = getKey(), sc = getCurScene();
+        if (!sc) return;
+        if (app.sIdx[k] >= sc.steps.length - 1) app.sIdx[k] = 0;
+        app.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderAnimPage();
+        app.timer = setInterval(() => {
+          const ck = getKey(), csc = getCurScene();
+          if (csc && app.sIdx[ck] < csc.steps.length - 1) { app.sIdx[ck]++; renderAnimPage(); }
+          else stopPlay();
+        }, SPEEDS[app.speedIdx].ms);
+      }
+    });
+    $('btnSpeed').addEventListener('click', () => {
+      app.speedIdx = (app.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[app.speedIdx].l;
+      if (app.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+    $('dockSlider').addEventListener('input', (e) => { stopPlay(); app.sIdx[getKey()] = Number(e.target.value); renderAnimPage(); });
+    $('btnCollapse').addEventListener('click', () => $('floatingDock').classList.add('collapsed'));
+    $('btnExpandDock').addEventListener('click', () => $('floatingDock').classList.remove('collapsed'));
+    $('btnCenter').addEventListener('click', () => {
+      const d = $('floatingDock');
+      d.style.left = '50%'; d.style.top = 'auto'; d.style.bottom = '18px'; d.style.transform = 'translateX(-50%)';
+    });
+
+    // 自由拖拽
+    (function initDrag() {
+      const dock = $('floatingDock'), handle = $('dragHandle');
+      let dragging = false, ox = 0, oy = 0;
+      handle.addEventListener('pointerdown', (e) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true; ox = e.clientX - r.left; oy = e.clientY - r.top;
+        dock.style.transform = 'none'; dock.style.bottom = 'auto';
+        dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px';
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        dock.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, e.clientX - ox)) + 'px';
+        dock.style.top  = Math.max(8, Math.min(window.innerHeight - r.height - 8, e.clientY - oy)) + 'px';
+      });
+      handle.addEventListener('pointerup', () => dragging = false);
+      handle.addEventListener('pointercancel', () => dragging = false);
+    })();
+
+    // 计算器弹窗与预设
+    $('btnOpenCalc').addEventListener('click', () => { $('calcModal').classList.add('open'); runCalculator(); });
+    $('btnCloseCalc').addEventListener('click', () => $('calcModal').classList.remove('open'));
+    $('calcModal').addEventListener('click', (e) => { if (e.target === $('calcModal')) $('calcModal').classList.remove('open'); });
+    ['inBlk','inPtr','inDir','inL1','inL2','inL3','inOff'].forEach(id => $(id).addEventListener('input', runCalculator));
+    $('pre4k').addEventListener('click', () => { $('inBlk').value=4096; $('inPtr').value=4; $('inDir').value=10; $('inL1').value=1; $('inL2').value=1; $('inL3').value=1; $('inOff').value=5000000; runCalculator(); });
+    $('pre1k').addEventListener('click', () => { $('inBlk').value=1024; $('inPtr').value=4; $('inDir').value=10; $('inL1').value=1; $('inL2').value=1; $('inL3').value=1; $('inOff').value=300000; runCalculator(); });
+    $('pre408').addEventListener('click', () => { $('inBlk').value=4096; $('inPtr').value=4; $('inDir').value=12; $('inL1').value=1; $('inL2').value=1; $('inL3').value=1; $('inOff').value=6000000; runCalculator(); });
+
+    // 键盘快捷键
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { $('calcModal').classList.remove('open'); return; }
+      if (app.page === 'page-overview' || $('calcModal').classList.contains('open') || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    window.addEventListener('resize', () => requestAnimationFrame(drawOverviewLines));
+    window.onload = () => {
+      runCalculator();
+      requestAnimationFrame(drawOverviewLines);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>经典外部排序「1主线 + 3优化」全流程可视化动画 — 考研 408 专项</title>
+  <style>
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+
+      /* 四大主题色 */
+      --c0: #2563EB; --c0-bg: #EFF6FF; --c0-bd: #BFDBFE; /* 主线蓝 */
+      --c1: #7C3AED; --c1-bg: #F5F3FF; --c1-bd: #DDD6FE; /* 败者树紫 */
+      --c2: #059669; --c2-bg: #ECFDF5; --c2-bd: #A7F3D0; /* 置换选择青绿 */
+      --c3: #D97706; --c3-bg: #FFFBEB; --c3-bd: #FDE68A; /* 最佳归并树琥珀橙 */
+
+      --danger: #DC2626; --danger-bg: #FEF2F2; --danger-bd: #FECACA;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 112px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* ==================== 顶部导航栏 ==================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 10px 18px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563EB, #7C3AED);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+    .brand h1 { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand p  { font-size: 11px; color: var(--text-muted); }
+
+    .top-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .top-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .top-btn:hover { border-color: var(--c0); color: var(--c0); background: var(--c0-bg); }
+    .top-btn.accent { border-color: var(--c1-bd); background: var(--c1-bg); color: var(--c1); }
+    .top-btn.accent:hover { background: var(--c1); color: #fff; border-color: var(--c1); }
+
+    /* 4 大主算法标签栏 */
+    .algo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-soft);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .algo-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px 13px;
+      border-radius: 8px;
+      font-size: 12.2px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .algo-btn:hover { background: rgba(255, 255, 255, 0.8); color: var(--text-main); }
+    .algo-btn.act-0 { background: var(--c0); color: #fff; box-shadow: 0 2px 7px rgba(37,99,235,0.28); }
+    .algo-btn.act-1 { background: var(--c1); color: #fff; box-shadow: 0 2px 7px rgba(124,58,237,0.28); }
+    .algo-btn.act-2 { background: var(--c2); color: #fff; box-shadow: 0 2px 7px rgba(5,150,105,0.28); }
+    .algo-btn.act-3 { background: var(--c3); color: #fff; box-shadow: 0 2px 7px rgba(217,119,6,0.28); }
+
+    /* ==================== 主体工作区双栏 (62% / 38%) ==================== */
+    main {
+      max-width: 1540px;
+      margin: 14px auto 0;
+      padding: 0 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 62fr) minmax(350px, 38fr);
+      gap: 15px;
+      align-items: start;
+    }
+    @media (max-width: 1140px) { main { grid-template-columns: 1fr; } }
+
+    .col-left, .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 13px 15px;
+      min-width: 0;
+    }
+
+    /* 案例切换胶囊条 */
+    .case-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .case-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s;
+    }
+    .case-btn:hover { border-color: var(--c0); color: var(--c0); }
+    .case-btn.active { background: #0F172A; color: #ffffff; border-color: #0F172A; }
+    .c-pill { font-size: 10px; padding: 1.5px 6px; border-radius: 999px; font-weight: 800; }
+    .c-pill.norm { background: var(--c0-bg); color: var(--c0); }
+    .c-pill.spec { background: var(--danger-bg); color: var(--danger); }
+    .case-btn.active .c-pill.norm { background: #3B82F6; color: #fff; }
+    .case-btn.active .c-pill.spec { background: #EF4444; color: #fff; }
+
+    /* 主舞台卡 */
+    .stage-card { padding: 0; overflow: hidden; }
+    .hud-bar {
+      padding: 9px 14px;
+      background: #FAFCFF;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hud-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .hud-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.2px;
+      font-weight: 800;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+    }
+    .hud-pill.b { background: var(--c0-bg); border-color: var(--c0-bd); color: var(--c0); }
+    .hud-pill.p { background: var(--c1-bg); border-color: var(--c1-bd); color: var(--c1); }
+    .hud-pill.g { background: var(--c2-bg); border-color: var(--c2-bd); color: var(--c2); }
+    .hud-pill.a { background: var(--c3-bg); border-color: var(--c3-bd); color: var(--c3); }
+    .hud-pill.r { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger); }
+
+    .btn-replay {
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-replay:hover { border-color: var(--c0); color: var(--c0); background: var(--c0-bg); }
+
+    .svg-wrap {
+      width: 100%;
+      background-color: #FFFFFF;
+      background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+      background-size: 20px 20px;
+      user-select: none;
+    }
+    #stageSvg { width: 100%; height: auto; display: block; }
+
+    @keyframes pulseStroke {
+      0%, 100% { stroke-opacity: 1; }
+      50%      { stroke-opacity: 0.35; }
+    }
+    .edge-pulse { animation: pulseStroke 1s infinite ease-in-out; }
+
+    /* 画布底部监控条 */
+    .bottom-monitor {
+      padding: 11px 15px 13px;
+      background: #FAFCFF;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mon-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .mon-lbl {
+      font-size: 11.2px;
+      font-weight: 800;
+      color: var(--text-sub);
+      min-width: 105px;
+    }
+    .m-chip {
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 11.2px;
+      font-weight: 800;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+    }
+    .m-chip.champ  { background: var(--c3-bg); border-color: var(--c3); color: #92400E; }
+    .m-chip.hl     { background: var(--c0-bg); border-color: var(--c0); color: #1E40AF; transform: translateY(-1px); }
+    .m-chip.frozen { background: #E0F2FE; border-color: #0284C7; color: #0369A1; }
+    .m-chip.virt   { background: var(--c1-bg); border-color: var(--c1); color: #5B21B6; border-style: dashed; }
+
+    /* ==================== 右侧精讲面板 (38%) ==================== */
+    .step-card { border-left: 4px solid var(--c0); }
+    .step-card.t1 { border-left-color: var(--c1); }
+    .step-card.t2 { border-left-color: var(--c2); }
+    .step-card.t3 { border-left-color: var(--c3); }
+    .step-card.danger { border-left-color: var(--danger); }
+
+    .step-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .kicker { font-size: 11.2px; font-weight: 800; color: var(--text-muted); }
+    .phase-tag {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--c0-bg);
+      color: var(--c0);
+      border: 1px solid var(--c0-bd);
+    }
+    .phase-tag.warn   { background: var(--c3-bg); color: var(--c3); border-color: var(--c3-bd); }
+    .phase-tag.danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-bd); }
+    .phase-tag.green  { background: var(--c2-bg); color: var(--c2); border-color: var(--c2-bd); }
+
+    .step-title { font-size: 15.2px; font-weight: 800; margin-bottom: 7px; line-height: 1.38; }
+    .step-desc { font-size: 12.6px; color: var(--text-sub); line-height: 1.66; }
+    .step-desc code {
+      background: var(--bg-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11.6px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .pitfall-box {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-bd);
+      color: #991B1B;
+      font-size: 12.2px;
+      line-height: 1.58;
+    }
+
+    /* 公式与数据推演卡 */
+    .formula-card {
+      background: #0F172A;
+      color: #F8FAFC;
+      border-radius: var(--radius-lg);
+      padding: 13px 15px;
+      font-size: 12px;
+      line-height: 1.72;
+      box-shadow: var(--shadow-md);
+    }
+    .fc-hd { font-size: 10.5px; color: #94A3B8; font-weight: 800; margin-bottom: 4px; text-transform: uppercase; }
+    .fg { color: #34D399; font-weight: 800; }
+    .fa { color: #FBBF24; font-weight: 800; }
+    .fr { color: #F87171; font-weight: 800; }
+    .fb { color: #60A5FA; font-weight: 800; }
+
+    /* 关联联动卡片 */
+    .link-card {
+      background: var(--c0-bg);
+      border: 1px solid var(--c0-bd);
+      color: #1E3A8A;
+    }
+    .link-body { font-size: 12.2px; line-height: 1.6; }
+
+    /* ==================== 深色毛玻璃悬浮控制胶囊栏 ==================== */
+    .floating-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.36);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #F8FAFC;
+      user-select: none;
+      max-width: calc(100vw - 20px);
+    }
+    .floating-dock.collapsed .dock-full { display: none; }
+    .floating-dock:not(.collapsed) .dock-mini { display: none; }
+    .drag-handle { cursor: grab; padding: 4px; color: #94A3B8; font-size: 15px; font-weight: 800; letter-spacing: -2px; touch-action: none; }
+    .drag-handle:active { cursor: grabbing; color: #fff; }
+    .dock-btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(30,41,59,0.88);
+      color: #F1F5F9;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .dock-btn:hover:not(:disabled) { background: rgba(51,65,85,0.96); transform: translateY(-1px); }
+    .dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dock-btn.play-main {
+      background: linear-gradient(135deg, #2563EB, #7C3AED);
+      border-color: rgba(147,197,253,0.55);
+      padding: 7px 15px;
+      min-width: 88px;
+      justify-content: center;
+    }
+    .dock-btn.next-hi { background: #F8FAFC; color: #0F172A; border-color: #fff; }
+    .dock-prog { display: flex; align-items: center; gap: 7px; }
+    .dock-step { font-size: 11.5px; font-weight: 800; min-width: 54px; text-align: center; }
+    .dock-slider { width: 105px; accent-color: #60A5FA; cursor: pointer; }
+    @media (max-width: 820px) {
+      .dock-slider { width: 62px; }
+      .floating-dock:not(.collapsed) { border-radius: 18px; flex-wrap: wrap; justify-content: center; }
+    }
+
+    /* ==================== 弹窗（全景总结 & 参数计算器） ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 16px;
+      max-width: 1020px;
+      width: 100%;
+      max-height: 89vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+    }
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 2;
+    }
+    .modal-body { padding: 16px 20px 22px; overflow-x: auto; font-size: 12.8px; color: var(--text-sub); }
+    .close-btn { border: none; background: var(--bg-soft); width: 30px; height: 30px; border-radius: 8px; font-size: 18px; cursor: pointer; }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+    .cmp-table th, .cmp-table td { border: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }
+    .cmp-table th { background: var(--bg-soft); font-weight: 800; white-space: nowrap; }
+    .cmp-table td:first-child { font-weight: 800; color: var(--c0); background: #fafcff; white-space: nowrap; }
+
+    .calc-form {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      background: var(--bg-soft);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) { .calc-form { grid-template-columns: repeat(2, 1fr); } }
+    .cf-box label { display: block; font-size: 11px; font-weight: 800; color: var(--text-sub); margin-bottom: 4px; }
+    .cf-box input {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+    .calc-res-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) { .calc-res-grid { grid-template-columns: repeat(2, 1fr); } }
+    .cr-card {
+      background: var(--c0-bg);
+      border: 1px solid var(--c0-bd);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .cr-card small { display: block; font-size: 10.5px; color: var(--c0); font-weight: 700; }
+    .cr-card strong { font-size: 16px; font-weight: 900; color: var(--text-main); }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 顶部导航栏 ==================== -->
+  <header>
+    <div class="header-inner">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-icon">408</div>
+          <div>
+            <h1>经典外部排序「1主线 + 3优化」全流程可视化动画</h1>
+            <p>考研 408 外部排序：多路平衡归并主线 + 三大核心优化分步动画</p>
+          </div>
+        </div>
+        <div class="top-btns">
+          <button id="btnOpenSummary" class="top-btn">📊 「1主线+3优化」全景总结与公式速查</button>
+          <button id="btnOpenCalc" class="top-btn accent">🧮 外部排序真题参数计算器</button>
+        </div>
+      </div>
+
+      <nav id="algoTabs" class="algo-tabs" aria-label="四大算法切换"></nav>
+    </div>
+  </header>
+
+  <!-- ==================== 主体工作区双栏 (62% / 38%) ==================== -->
+  <main>
+    <!-- 左侧 62%：主动画舞台 -->
+    <div class="col-left">
+      <div class="card">
+        <div id="caseRow" class="case-row"></div>
+      </div>
+
+      <div class="card stage-card">
+        <div class="hud-bar mono">
+          <div id="hudPills" class="hud-pills"></div>
+          <button id="btnReplay" class="btn-replay">↻ 重播本步动效</button>
+        </div>
+        <div class="svg-wrap">
+          <svg id="stageSvg" viewBox="0 0 920 460" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div id="bottomMonitor" class="bottom-monitor"></div>
+      </div>
+    </div>
+
+    <!-- 右侧 38%：精讲面板（统一三卡片结构） -->
+    <div class="col-right">
+      <!-- 1. 当前步骤卡片 -->
+      <div id="stepCard" class="card step-card">
+        <div class="step-top">
+          <span id="stepProg" class="kicker mono">步骤 1 / 1</span>
+          <span id="phaseTag" class="phase-tag">阶段</span>
+        </div>
+        <h2 id="stepTitle" class="step-title"></h2>
+        <div id="stepDesc" class="step-desc"></div>
+        <div id="pitfallBox" class="pitfall-box"></div>
+      </div>
+
+      <!-- 2. 核心公式 / 数据推演卡片 -->
+      <div id="formulaCard" class="formula-card mono"></div>
+
+      <!-- 3. 关联联动卡片 -->
+      <div class="card link-card">
+        <div style="font-size:11.5px;font-weight:800;margin-bottom:4px;">🔗 在「1主线 + 3优化」流水线中的上下游关联</div>
+        <div id="linkBody" class="link-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 深色毛玻璃悬浮控制胶囊栏 ==================== -->
+  <div id="floatingDock" class="floating-dock" role="toolbar" aria-label="动画播放控制栏">
+    <div id="dragHandle" class="drag-handle" title="按住此处自由拖动悬浮栏">⋮⋮</div>
+    <button id="btnExpandDock" class="dock-btn play-main dock-mini">🎛 控制栏</button>
+
+    <button id="btnReset" class="dock-btn dock-full" title="重置 (R)">↺ 重置</button>
+    <button id="btnPrev" class="dock-btn dock-full" title="上一步 (←)">◀ 上一步</button>
+    <button id="btnPlay" class="dock-btn play-main dock-full" title="开始/暂停 (Space)">▶ 开始</button>
+    <button id="btnNext" class="dock-btn next-hi dock-full" title="下一步 (→)">下一步 ▶</button>
+    <div class="dock-prog dock-full">
+      <span id="dockStep" class="dock-step mono">步骤 1 / 1</span>
+      <input id="dockSlider" class="dock-slider" type="range" min="0" max="0" value="0" />
+    </div>
+    <button id="btnSpeed" class="dock-btn dock-full mono" title="切换倍速">1x</button>
+    <button id="btnCenter" class="dock-btn dock-full" title="居中归位">⌖</button>
+    <button id="btnCollapse" class="dock-btn dock-full" title="折叠控制栏">▾</button>
+  </div>
+
+  <!-- ==================== 弹窗 1：「1主线+3优化」全景总结与公式速查 ==================== -->
+  <div id="summaryModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📊 经典外部排序「1主线 + 3优化」全景总结与 408 必背公式</h3>
+        <button class="close-btn" data-close="summaryModal">×</button>
+      </div>
+      <div class="modal-body">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>算法名称</th><th>在流水线中的角色</th><th>解决什么瓶颈</th><th>408 核心结论与公式</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color:var(--c0);">1. 多路平衡归并排序<br><i>(主线框架)</i></td>
+              <td><b>整体骨架</b>（分“生成初始段”+“k 路归并”两阶段）</td>
+              <td>内存装不下一整个海量外存文件，且磁盘读写速度极慢</td>
+              <td>初始段数 <code>r = ⌈N/M⌉</code>；归并趟数 <code>S = ⌈log_k r⌉</code>；总读写块数 <code>= 2N × (1 + S)</code>；需 <code>k</code> 个输入缓冲区 + <code>1</code> 个输出缓冲区</td>
+            </tr>
+            <tr>
+              <td style="color:var(--c1);">2. 败者树<br><i>(优化 CPU 比较)</i></td>
+              <td><b>k 路归并的选最值工具</b></td>
+              <td>增大 <code>k</code> 减少趟数后，朴素选最小值的 <code>(k - 1)</code> 次比较暴涨</td>
+              <td>单次重构最多 <code>⌈log₂ k⌉</code> 次比较；总内部比较次数降至 <code>(N - 1)⌈log₂ k⌉ × S</code>，<b>与 k 无关</b>！</td>
+            </tr>
+            <tr>
+              <td style="color:var(--c2);">3. 置换-选择排序<br><i>(优化初始段数 r)</i></td>
+              <td><b>替代普通内排，生成更长的初始归并段</b></td>
+              <td>普通内排受限于内存工作区大小 <code>w</code>，生成的段太短、段数 <code>r</code> 太大</td>
+              <td>工作区容量为 <code>w</code> 时，生成的初始归并段<b>平均长度为 <code>2w</code></b>（直接使初始段数 <code>r</code> 减半！）</td>
+            </tr>
+            <tr>
+              <td style="color:var(--c3);">4. 最佳归并树<br><i>(优化不等长段 I/O)</i></td>
+              <td><b>规划 k 路归并的合并顺序</b></td>
+              <td>置换-选择生成的各初始段<b>长短不一</b>，盲目合并会反复读写长段浪费 I/O</td>
+              <td>严格 k 叉哈夫曼树：需补虚段 <code>u = (k-1) - ((r-1) mod (k-1))</code>（余 0 补 0）；归并总读写块数 <code>= 2 × WPL</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：外部排序真题参数计算器 ==================== -->
+  <div id="calcModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🧮 408 外部排序真题参数计算器（趟数 S · 虚段 u · 总读写块数 · 最小缓冲区）</h3>
+        <button class="close-btn" data-close="calcModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="calc-form mono">
+          <div class="cf-box"><label>文件总磁盘块数 N</label><input id="inN" type="number" min="1" value="24" /></div>
+          <div class="cf-box"><label>生成段内存块数 M</label><input id="inM" type="number" min="1" value="4" /></div>
+          <div class="cf-box"><label>归并路数 k (≥2)</label><input id="inK" type="number" min="2" value="3" /></div>
+          <div class="cf-box"><label>初始段数 r (0=自动⌈N/M⌉)</label><input id="inR" type="number" min="0" value="0" /></div>
+        </div>
+        <div id="calcStats" class="calc-res-grid mono"></div>
+        <div id="calcDetail" style="background:#0F172A;color:#F8FAFC;border-radius:11px;padding:12px 14px;font-size:12.5px;line-height:1.75;" class="mono"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // 1. SVG 专用高质量渲染辅助函数（全部适配 viewBox="0 0 920 460"，零重叠）
+    // =========================================================================
+
+    // 【模块 1 SVG】双区联动画布：上方磁盘区 + 下方内存区 + 发光读写光束
+    function renderMergeMainSvg(cfg) {
+      let html = `
+        <!-- 上方磁盘区 -->
+        <rect x="20" y="14" width="880" height="205" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+        <text x="38" y="36" font-size="12" font-weight="800" fill="#334155">💽 磁盘外存区（容量巨大，按块读写 I/O 极慢）</text>
+
+        <!-- 下方内存区 -->
+        <rect x="20" y="255" width="880" height="190" rx="14" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.8"/>
+        <text x="38" y="277" font-size="12" font-weight="800" fill="#1E40AF">⚡ 内存工作区（速度极快，容量有限：分为输入缓冲槽 + 输出缓冲槽）</text>`;
+
+      // 绘制磁盘块组
+      (cfg.diskGroups || []).forEach(g => {
+        html += `<g transform="translate(${g.x}, ${g.y})">
+          <rect x="0" y="0" width="${g.w}" height="68" rx="9" fill="${g.bg || '#FFFFFF'}" stroke="${g.bd || '#64748B'}" stroke-width="2"/>
+          <text x="10" y="18" font-size="11" font-weight="800" fill="${g.bd || '#334155'}" class="mono">${g.title}</text>
+          <text x="10" y="37" font-size="12" font-weight="900" fill="#0F172A" class="mono">${g.sub1}</text>
+          <text x="10" y="55" font-size="10.5" font-weight="700" fill="#64748B">${g.sub2 || ''}</text>
+        </g>`;
+      });
+
+      // 绘制内存缓冲区槽位
+      (cfg.memSlots || []).forEach(m => {
+        html += `<g transform="translate(${m.x}, ${m.y})">
+          <rect x="0" y="0" width="${m.w}" height="122" rx="10" fill="${m.bg || '#FFFFFF'}" stroke="${m.bd || '#2563EB'}" stroke-width="2.2"/>
+          <text x="${m.w/2}" y="22" text-anchor="middle" font-size="11.5" font-weight="800" fill="${m.bd || '#1E40AF'}" class="mono">${m.title}</text>
+          <text x="${m.w/2}" y="54" text-anchor="middle" font-size="13.5" font-weight="900" fill="#0F172A" class="mono">${m.val}</text>
+          <text x="${m.w/2}" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">${m.sub1 || ''}</text>
+          <rect x="14" y="92" width="${m.w - 28}" height="20" rx="6" fill="${m.tagBg || '#DBEAFE'}"/>
+          <text x="${m.w/2}" y="105.5" text-anchor="middle" font-size="10" font-weight="800" fill="${m.bd || '#1E40AF'}">${m.tag || ''}</text>
+        </g>`;
+      });
+
+      // 绘制发光读写箭头（蓝光读盘 / 绿光写盘）
+      (cfg.beams || []).forEach(b => {
+        const col = b.type === 'read' ? '#2563EB' : '#059669';
+        const my = (b.y1 + b.y2) / 2;
+        const bw = Math.max(120, b.txt.length * 9 + 18);
+        html += `<line x1="${b.x1}" y1="${b.y1}" x2="${b.x2}" y2="${b.y2}" stroke="${col}" stroke-width="3.6" stroke-dasharray="7,4" class="edge-pulse"/>
+                 <rect x="${(b.x1+b.x2)/2 - bw/2}" y="${my - 12}" width="${bw}" height="24" rx="12" fill="${col}"/>
+                 <text x="${(b.x1+b.x2)/2}" y="${my + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${b.txt}</text>`;
+      });
+
+      return html;
+    }
+
+    // 【模块 1 案例 2 SVG】增大路数 k 的双刃剑对比图 (k=2 vs k=6)
+    function renderMergeTrapSvg(step) {
+      return `
+        <rect x="24" y="20" width="420" height="416" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+        <text x="234" y="48" text-anchor="middle" font-size="14" font-weight="900" fill="#1E3A8A">方案 A：小路数 k = 2（缓冲区大 · 趟数多）</text>
+        <rect x="44" y="66" width="380" height="82" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+        <text x="60" y="90" font-size="12" font-weight="800" fill="#0F172A" class="mono">总缓冲 12 块 ÷ (2+1) = 每缓冲区 4 块!</text>
+        <text x="60" y="113" font-size="11.5" fill="#059669" font-weight="700">✔ 每次磁头寻道可连续读写 4 块，寻道次数少</text>
+        <text x="60" y="135" font-size="11.5" fill="#DC2626" font-weight="700">✕ 归并趟数 S = ⌈log₂ 6⌉ = 3 趟 (总 I/O = 192块)</text>
+
+        <rect x="44" y="166" width="380" height="90" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+        <text x="60" y="192" font-size="12" font-weight="800" fill="#0F172A" class="mono">朴素选最小 CPU 比较次数 (每元素 k-1 = 1次)：</text>
+        <text x="60" y="216" font-size="12.5" font-weight="900" fill="#2563EB" class="mono">(N - 1)(k - 1)S = 23 × 1 × 3 = 69 次</text>
+        <text x="60" y="240" font-size="11" fill="#64748B">每趟比较 23 次，共 3 趟</text>
+
+        <rect x="476" y="20" width="420" height="416" rx="14" fill="${step === 2 ? '#FEF2F2' : '#FFFBEB'}" stroke="${step === 2 ? '#DC2626' : '#D97706'}" stroke-width="2.2"/>
+        <text x="686" y="48" text-anchor="middle" font-size="14" font-weight="900" fill="#991B1B">方案 B：大路数 k = 6（1趟归并 · 两大陷阱!）</text>
+        <rect x="496" y="66" width="380" height="94" rx="10" fill="#FFFFFF" stroke="#FCA5A5"/>
+        <text x="512" y="90" font-size="12" font-weight="800" fill="#0F172A" class="mono">总缓冲 12 块 ÷ (6+1) = 每缓冲区仅 1 块!</text>
+        <text x="512" y="114" font-size="11.5" fill="#059669" font-weight="700">✔ 归并趟数 S = ⌈log₆ 6⌉ = 1 趟 (读写块数 96块)</text>
+        <text x="512" y="138" font-size="11.5" fill="#DC2626" font-weight="800">⚠️ 陷阱①：缓冲区缩为1块，磁盘寻道次数暴增！</text>
+
+        <rect x="496" y="176" width="380" height="112" rx="10" fill="#FFFFFF" stroke="#DC2626" stroke-width="2"/>
+        <text x="512" y="202" font-size="12" font-weight="800" fill="#991B1B" class="mono">⚠️ 陷阱②：朴素选最小 CPU 比较次数暴涨！</text>
+        <text x="512" y="226" font-size="12.5" font-weight="900" fill="#DC2626" class="mono">朴素法：23 × (6 - 1) × 1 = 115 次！(暴涨!)</text>
+        <text x="512" y="252" font-size="12" font-weight="900" fill="#059669" class="mono">败者树优化：23 × ⌈log₂ 6⌉ × 1 = 69 次！</text>
+        <text x="512" y="274" font-size="11" fill="#475569">👉 引出优化①：必须用「败者树」压制 CPU 比较！</text>
+
+        <rect x="44" y="308" width="832" height="108" rx="12" fill="#0F172A"/>
+        <text x="460" y="340" text-anchor="middle" font-size="13.5" font-weight="900" fill="#FBBF24">🎯 408 考研核心结论：增大 k 不能无限加大！</text>
+        <text x="460" y="368" text-anchor="middle" font-size="12" fill="#E2E8F0">① 内存缓冲区总量固定时，k 过大会使单个缓冲区变小，磁盘寻道/旋转延迟急剧增加；</text>
+        <text x="460" y="394" text-anchor="middle" font-size="12" fill="#34D399">② 内部比较次数方面，唯有引入「败者树」才能让总比较次数不再随 k 线性暴涨！</text>
+      `;
+    }
+
+    // 【模块 2 SVG】败者树 k=5 零重叠完全二叉树 (b4=100, b5=275, b1=450, b2=625, b3=800)
+    function renderLoser5Svg(cfg) {
+      const pos = {
+        n0: [480, 34], n1: [480, 112], n2: [285, 202], n3: [712, 202], n4: [188, 300],
+        b4: [100, 405], b5: [275, 405], b1: [450, 405], b2: [625, 405], b3: [800, 405]
+      };
+      const edges = [
+        ['e0_1','n0','n1'], ['e1_2','n1','n2'], ['e1_3','n1','n3'],
+        ['e2_4','n2','n4'], ['e2_b1','n2','b1'], ['e4_b4','n4','b4'],
+        ['e4_b5','n4','b5'], ['e3_b2','n3','b2'], ['e3_b3','n3','b3']
+      ];
+      let html = '';
+      edges.forEach(([id, u, v]) => {
+        const isHl = cfg.hlEdges && cfg.hlEdges.includes(id);
+        html += `<line x1="${pos[u][0]}" y1="${pos[u][1]}" x2="${pos[v][0]}" y2="${pos[v][1]}"
+          stroke="${isHl ? '#DC2626' : '#94A3B8'}" stroke-width="${isHl ? 3.8 : 2.2}" class="${isHl ? 'edge-pulse' : ''}"/>`;
+      });
+
+      [['n0',0], ['n1',1], ['n2',2], ['n3',3], ['n4',4]].forEach(([nid, idx]) => {
+        const [x, y] = pos[nid];
+        const isChamp = idx === 0;
+        const isHl = cfg.hlNodes && cfg.hlNodes.includes(nid);
+        html += `<g transform="translate(${x},${y})">
+          <rect x="-64" y="-26" width="128" height="52" rx="11"
+            fill="${isChamp ? '#FEF3C7' : (isHl ? '#F5F3FF' : '#FFFFFF')}"
+            stroke="${isChamp ? '#D97706' : (isHl ? '#7C3AED' : '#7C3AED')}"
+            stroke-width="${isHl ? 3.4 : 2.2}"/>
+          <text x="-54" y="-7" font-size="10.5" font-weight="800" fill="#64748B" class="mono">ls[${idx}]${isChamp ? ' ★冠军' : ''}</text>
+          <text text-anchor="middle" y="14" font-size="13" font-weight="900" fill="${isChamp ? '#92400E' : '#0F172A'}" class="mono">${cfg.vals[idx]}</text>
+        </g>`;
+      });
+
+      [['b4',8,cfg.leaves.b4], ['b5',9,cfg.leaves.b5], ['b1',5,cfg.leaves.b1], ['b2',6,cfg.leaves.b2], ['b3',7,cfg.leaves.b3]].forEach(([bid, tidx, txt]) => {
+        const [x, y] = pos[bid];
+        const isHl = cfg.hlLeaves && cfg.hlLeaves.includes(bid);
+        const isInf = txt.includes('+∞');
+        html += `<g transform="translate(${x},${y})">
+          <rect x="-64" y="-26" width="128" height="52" rx="10"
+            fill="${isInf ? '#FEF2F2' : (isHl ? '#FEF3C7' : '#F1F5F9')}"
+            stroke="${isInf ? '#DC2626' : (isHl ? '#D97706' : '#64748B')}"
+            stroke-width="${isHl || isInf ? 3 : 2}"/>
+          <text x="-54" y="-8" font-size="9.5" font-weight="800" fill="#64748B" class="mono">树位[${tidx}]</text>
+          <text text-anchor="middle" y="13" font-size="13" font-weight="900" fill="${isInf ? '#DC2626' : '#0F172A'}" class="mono">${txt}</text>
+        </g>`;
+      });
+
+      if (cfg.badge) {
+        const bw = Math.max(200, cfg.badge.txt.length * 10.5 + 24);
+        html += `<g transform="translate(${cfg.badge.x}, ${cfg.badge.y})">
+          <rect x="${-bw/2}" y="-14" width="${bw}" height="28" rx="14" fill="#DC2626"/>
+          <text text-anchor="middle" y="4.5" font-size="11.5" font-weight="800" fill="#fff">${cfg.badge.txt}</text>
+        </g>`;
+      }
+      return html;
+    }
+
+    // 【模块 3 SVG】置换-选择排序工作区 WA + MINIMAX + 磁盘输出段生长画布
+    function renderReplaceSelectSvg(cfg) {
+      let html = `
+        <!-- 左侧：输入文件流 -->
+        <rect x="20" y="20" width="230" height="416" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+        <text x="135" y="46" text-anchor="middle" font-size="12.5" font-weight="800" fill="#334155">📥 输入文件流</text>
+        <text x="135" y="65" text-anchor="middle" font-size="10.5" fill="#64748B">指针指向下一个待读记录</text>`;
+
+      (cfg.inStream || []).forEach((item, idx) => {
+        const y = 84 + idx * 28;
+        const isNext = item.next;
+        const isRead = item.read;
+        html += `<g transform="translate(42, ${y})" opacity="${isRead ? 0.35 : 1}">
+          <rect x="0" y="0" width="186" height="23" rx="6"
+            fill="${isNext ? '#DBEAFE' : '#FFFFFF'}"
+            stroke="${isNext ? '#2563EB' : '#CBD5E1'}" stroke-width="${isNext ? 2.2 : 1.2}"/>
+          <text x="12" y="15.5" font-size="10.5" font-weight="700" fill="#64748B" class="mono">#${idx+1}</text>
+          <text x="93" y="16" text-anchor="middle" font-size="12" font-weight="900" fill="${isNext ? '#1E40AF' : '#0F172A'}" class="mono">${item.v}</text>
+          ${isNext ? `<text x="176" y="15.5" text-anchor="end" font-size="9.5" font-weight="800" fill="#2563EB">◀待读</text>` : ''}
+        </g>`;
+      });
+
+      // 中央：内存工作区 WA (容量 w=3) + MINIMAX 寄存器
+      html += `
+        <rect x="275" y="20" width="330" height="416" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+        <text x="440" y="46" text-anchor="middle" font-size="13" font-weight="900" fill="#065F46">⚡ 内存工作区 WA (容量 w = 3)</text>
+        <text x="440" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">当前正在生成：第 ${cfg.curRun} 归并段 (Run ${cfg.curRun})</text>
+
+        <!-- MINIMAX 寄存器 -->
+        <rect x="305" y="82" width="270" height="46" rx="10" fill="#0F172A"/>
+        <text x="440" y="102" text-anchor="middle" font-size="10.5" font-weight="800" fill="#94A3B8" class="mono">MINIMAX (本段刚输出的最大值)</text>
+        <text x="440" y="121" text-anchor="middle" font-size="14" font-weight="900" fill="#34D399" class="mono">${cfg.minimax}</text>`;
+
+      (cfg.wa || []).forEach((slot, i) => {
+        const y = 148 + i * 88;
+        const isFz = slot.frozen;
+        const isPick = slot.pick;
+        html += `<g transform="translate(305, ${y})">
+          <rect x="0" y="0" width="270" height="72" rx="11"
+            fill="${isFz ? '#E0F2FE' : (isPick ? '#FEF3C7' : '#FFFFFF')}"
+            stroke="${isFz ? '#0284C7' : (isPick ? '#D97706' : '#10B981')}"
+            stroke-width="${isFz || isPick ? 2.8 : 2}" ${isFz ? 'stroke-dasharray="6,4"' : ''}/>
+          <text x="14" y="22" font-size="11" font-weight="800" fill="#64748B" class="mono">槽位 ${i+1}</text>
+          <text x="135" y="45" text-anchor="middle" font-size="19" font-weight="900" fill="${isFz ? '#0369A1' : '#0F172A'}" class="mono">${slot.v}</text>
+          <rect x="172" y="10" width="86" height="20" rx="10" fill="${isFz ? '#0284C7' : '#059669'}"/>
+          <text x="215" y="23.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${isFz ? '❄️ 段' + slot.run + '冻结' : '段 ' + slot.run}</text>
+          <text x="135" y="64" text-anchor="middle" font-size="10" font-weight="700" fill="${isFz ? '#0369A1' : '#047857'}">${slot.note || ''}</text>
+        </g>`;
+      });
+
+      // 右侧：磁盘输出区（生成的初始归并段）
+      html += `
+        <rect x="630" y="20" width="270" height="416" rx="14" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+        <text x="765" y="46" text-anchor="middle" font-size="12.5" font-weight="900" fill="#92400E">💽 磁盘输出区 (初始归并段)</text>
+        <text x="765" y="65" text-anchor="middle" font-size="10.5" fill="#B45309">每段内部严格单调递增</text>`;
+
+      (cfg.runsOut || []).forEach((r, idx) => {
+        const y = 86 + idx * 108;
+        html += `<g transform="translate(646, ${y})">
+          <rect x="0" y="0" width="238" height="92" rx="10" fill="#FFFFFF" stroke="${r.active ? '#059669' : '#FCD34D'}" stroke-width="${r.active ? 2.5 : 1.6}"/>
+          <text x="12" y="20" font-size="11.5" font-weight="900" fill="${r.active ? '#059669' : '#92400E'}" class="mono">${r.title}</text>
+          <text x="12" y="46" font-size="12" font-weight="800" fill="#0F172A" class="mono">${r.items.length ? r.items.join(' → ') : '(等待输出...)'}</text>
+          <text x="12" y="74" font-size="10.5" font-weight="700" fill="#64748B">${r.sub || ''}</text>
+        </g>`;
+      });
+
+      return html;
+    }
+
+    // 【模块 4 SVG】最佳归并树 k=3, r=7
+    function renderHuff3Svg(step) {
+      const leaf = (x, y, txt, hl = false) => `
+        <g transform="translate(${x},${y})">
+          <rect x="-32" y="-20" width="64" height="40" rx="9" fill="${hl ? '#FEF3C7' : '#FFFFFF'}" stroke="${hl ? '#D97706' : '#64748B'}" stroke-width="${hl ? 3 : 2.2}"/>
+          <text text-anchor="middle" y="5" font-size="13.5" font-weight="900" fill="#0F172A" class="mono">${txt}</text>
+        </g>`;
+      const inner = (x, y, txt, root = false) => `
+        <g transform="translate(${x},${y})">
+          <circle r="26" fill="${root ? '#D97706' : '#FFFBEB'}" stroke="#D97706" stroke-width="2.8"/>
+          <text text-anchor="middle" y="5.5" font-size="14" font-weight="900" fill="${root ? '#FFFFFF' : '#92400E'}" class="mono">${txt}</text>
+        </g>`;
+      if (step === 1) {
+        return [2,3,5,7,9,11,13].map((v, i) => leaf(100 + i * 120, 295, v, i < 3)).join('') +
+               `<rect x="60" y="264" width="320" height="62" rx="14" fill="none" stroke="#D97706" stroke-width="2.4" stroke-dasharray="6,4" class="edge-pulse"/>
+                <text x="220" y="250" text-anchor="middle" font-size="12" font-weight="800" fill="#D97706">第1轮出队最小 k=3 个: {2, 3, 5}</text>`;
+      }
+      let html = '';
+      if (step >= 2) {
+        html += `<line x1="190" y1="265" x2="80" y2="395" stroke="#D97706" stroke-width="2.4"/>
+                 <line x1="190" y1="265" x2="190" y2="395" stroke="#D97706" stroke-width="2.4"/>
+                 <line x1="190" y1="265" x2="300" y2="395" stroke="#D97706" stroke-width="2.4"/>`;
+        html += inner(190, 265, '10') + leaf(80, 395, '2') + leaf(190, 395, '3') + leaf(300, 395, '5');
+      }
+      if (step === 2) {
+        html += [7,9,11,13].map((v, i) => leaf(450 + i * 125, 265, v, i < 2)).join('');
+      }
+      if (step >= 3) {
+        html += `<line x1="360" y1="155" x2="190" y2="265" stroke="#D97706" stroke-width="2.5"/>
+                 <line x1="360" y1="155" x2="415" y2="265" stroke="#D97706" stroke-width="2.5"/>
+                 <line x1="360" y1="155" x2="535" y2="265" stroke="#D97706" stroke-width="2.5"/>`;
+        html += inner(360, 155, '26') + leaf(415, 265, '7') + leaf(535, 265, '9');
+      }
+      if (step === 3) {
+        html += leaf(690, 155, '11', true) + leaf(820, 155, '13', true);
+      }
+      if (step === 4) {
+        html += `<line x1="560" y1="52" x2="360" y2="155" stroke="#D97706" stroke-width="3"/>
+                 <line x1="560" y1="52" x2="670" y2="155" stroke="#D97706" stroke-width="3"/>
+                 <line x1="560" y1="52" x2="800" y2="155" stroke="#D97706" stroke-width="3"/>`;
+        html += inner(560, 52, '50', true) + leaf(670, 155, '11') + leaf(800, 155, '13');
+      }
+      return html;
+    }
+
+    // 【模块 4 案例 2 SVG】最佳归并树 k=4, r=8 补 2 个紫色虚段
+    function renderHuff4Svg(step) {
+      const vLeaf = (x, y) => `
+        <g transform="translate(${x},${y})">
+          <rect x="-30" y="-19" width="60" height="38" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2.2" stroke-dasharray="5,3"/>
+          <text text-anchor="middle" y="4.5" font-size="11.5" font-weight="900" fill="#6D28D9" class="mono">虚 0</text>
+        </g>`;
+      const leaf = (x, y, txt, hl = false) => `
+        <g transform="translate(${x},${y})">
+          <rect x="-29" y="-19" width="58" height="38" rx="9" fill="${hl ? '#FEF3C7' : '#FFFFFF'}" stroke="${hl ? '#D97706' : '#64748B'}" stroke-width="2.2"/>
+          <text text-anchor="middle" y="4.5" font-size="13" font-weight="900" fill="#0F172A" class="mono">${txt}</text>
+        </g>`;
+      const inner = (x, y, txt, root = false) => `
+        <g transform="translate(${x},${y})">
+          <circle r="24" fill="${root ? '#059669' : '#FFFBEB'}" stroke="${root ? '#047857' : '#D97706'}" stroke-width="2.8"/>
+          <text text-anchor="middle" y="5" font-size="13.5" font-weight="900" fill="${root ? '#fff' : '#92400E'}" class="mono">${txt}</text>
+        </g>`;
+      if (step === 1) {
+        const vals = [3, 5, 6, 8, 10, 12, 15, 20];
+        return vLeaf(65, 300) + vLeaf(150, 300) +
+               vals.map((v, i) => leaf(238 + i * 86, 300, v, i < 2)).join('') +
+               `<rect x="25" y="262" width="335" height="76" rx="14" fill="none" stroke="#7C3AED" stroke-width="2.4" stroke-dasharray="6,4" class="edge-pulse"/>
+                <text x="192" y="248" text-anchor="middle" font-size="12" font-weight="800" fill="#7C3AED">第1轮先合并这 4 个: {0, 0, 3, 5}</text>`;
+      }
+      let html = `
+        <line x1="185" y1="275" x2="65" y2="395" stroke="#7C3AED" stroke-width="2.2" stroke-dasharray="4,3"/>
+        <line x1="185" y1="275" x2="145" y2="395" stroke="#7C3AED" stroke-width="2.2" stroke-dasharray="4,3"/>
+        <line x1="185" y1="275" x2="225" y2="395" stroke="#D97706" stroke-width="2.2"/>
+        <line x1="185" y1="275" x2="305" y2="395" stroke="#D97706" stroke-width="2.2"/>
+        ${inner(185, 275, '8') + vLeaf(65, 395) + vLeaf(145, 395) + leaf(225, 395, '3') + leaf(305, 395, '5')}`;
+      if (step === 2) {
+        html += [6, 8, 10, 12, 15, 20].map((v, i) => leaf(400 + i * 90, 275, v, i < 3)).join('');
+      }
+      if (step === 3) {
+        html += `
+          <line x1="335" y1="160" x2="185" y2="275" stroke="#D97706" stroke-width="2.4"/>
+          <line x1="335" y1="160" x2="385" y2="275" stroke="#D97706" stroke-width="2.4"/>
+          <line x1="335" y1="160" x2="465" y2="275" stroke="#D97706" stroke-width="2.4"/>
+          <line x1="335" y1="160" x2="545" y2="275" stroke="#D97706" stroke-width="2.4"/>
+          ${inner(335, 160, '32') + leaf(385, 275, '6') + leaf(465, 275, '8') + leaf(545, 275, '10')}
+          <line x1="585" y1="54" x2="335" y2="160" stroke="#059669" stroke-width="2.8"/>
+          <line x1="585" y1="54" x2="645" y2="160" stroke="#059669" stroke-width="2.8"/>
+          <line x1="585" y1="54" x2="745" y2="160" stroke="#059669" stroke-width="2.8"/>
+          <line x1="585" y1="54" x2="845" y2="160" stroke="#059669" stroke-width="2.8"/>
+          ${inner(585, 54, '79', true) + leaf(645, 160, '12') + leaf(745, 160, '15') + leaf(845, 160, '20')}`;
+      }
+      return html;
+    }
+
+    // =========================================================================
+    // 2. 四大核心模块 × 8 个真题级案例完整脚本
+    // =========================================================================
+    const ALGOS = [
+      // ==================== 模块 1：多路平衡归并（主线框架） ====================
+      {
+        id: 'merge', name: '1️⃣ 多路平衡归并 (主线框架)', theme: '',
+        linkText: '它是整个外部排序的<b>总主线骨架</b>：阶段 1 生成初始段（可由<b>模块3 置换-选择排序</b>优化减少段数 r）；阶段 2 多路归并（选最值由<b>模块2 败者树</b>优化 CPU 比较，合并顺序由<b>模块4 最佳归并树</b>优化磁盘 I/O）。',
+        cases: [
+          {
+            id: 'm_norm', type: 'norm', label: '📘 普通真题：N=24 块大文件，内存工作区 M=4 块，k=3 路平衡归并全过程',
+            steps: [
+              {
+                phase: '阶段1 · 生成初始段', pType: '',
+                huds: [{ t: '阶段1: 生成初始段', cls: 'b' }, { t: '趟数 S = ⌈log₃ 6⌉ = 2', cls: 'p' }, { t: '累计 I/O: 48 块', cls: 'r' }, { t: '生成段数 r = 6', cls: 'g' }],
+                title: '1. 阶段 1（生成初始归并段）：每次读 M=4 块 → 内存内排 → 写出 6 个有序段',
+                desc: '待排文件共 <code>N = 24</code> 块，内存工作区每次可容纳 <code>M = 4</code> 块：<br>系统每次从磁盘顺序读入 4 块（蓝光读盘），在内存中用快排/堆排排好序（<b>0 磁盘 I/O</b>），再顺序写回磁盘形成 1 个有序初始段（绿光写盘）。<br>循环 6 次后，生成 <b><code>r = 24 / 4 = 6</code> 个等长初始段 <code>R1 ~ R6</code></b>（每段 4 块），本阶段共耗 <b><code>24读 + 24写 = 48 块 I/O</code></b>！',
+                pitfall: '⚠ 408 必考细节：生成初始归并段本身就要把全部 N 块“读 1 遍 + 写 1 遍”（2N 次 I/O），千万别在算总 I/O 时漏掉阶段 1！',
+                formula: '<div class="fc-hd">阶段 1 参数与 I/O 核算</div>初始归并段数 r = ⌈N / M⌉ = ⌈24 / 4⌉ = <span class="fb">6 段</span>（每段 4 块）<br>阶段 1 磁盘 I/O = 24(读) + 24(写) = <span class="fr">48 块</span>',
+                monRows: [{ lbl: '磁盘初始段:', chips: ['R1(4块)', 'R2(4块)', 'R3(4块)', 'R4(4块)', 'R5(4块)', 'R6(4块)'] }],
+                svg: renderMergeMainSvg({
+                  diskGroups: [
+                    { x: 40, y: 54, w: 250, title: '未排序大文件 (N=24块)', sub1: '每次顺序读入 M = 4 块', sub2: '累计读盘 24 块', bg: '#F1F5F9', bd: '#64748B' },
+                    { x: 560, y: 54, w: 320, title: '已生成 r = 6 个有序初始段', sub1: 'R1 ~ R6 (每段 4 块)', sub2: '累计写盘 24 块', bg: '#ECFDF5', bd: '#059669' }
+                  ],
+                  memSlots: [
+                    { x: 280, y: 298, w: 360, title: '内存内部排序工作区 (M = 4 块)', val: '快排 / 堆排序 (0 磁盘 I/O)', sub1: '将 4 块记录排成局部有序段', tag: '循环执行 6 轮', tagBg: '#DBEAFE', bd: '#2563EB' }
+                  ],
+                  beams: [
+                    { type: 'read', x1: 180, y1: 122, x2: 340, y2: 298, txt: '蓝光读盘: 24块' },
+                    { type: 'write', x1: 580, y1: 298, x2: 710, y2: 122, txt: '绿光写盘: 24块' }
+                  ]
+                })
+              },
+              {
+                phase: '阶段2 · 第1趟归并', pType: 'warn',
+                huds: [{ t: '阶段2: 第 1 趟 (3路)', cls: 'b' }, { t: '当前趟: 1 / 2', cls: 'p' }, { t: '累计 I/O: 96 块', cls: 'r' }, { t: '缓冲区: 3输入 + 1输出', cls: 'g' }],
+                title: '2. 阶段 2 第 1 趟（3 路归并）：R1~R3 合成 R\'1(12块)，R4~R6 合成 R\'2(12块)',
+                desc: '内存划分为 <b><code>k = 3</code> 个输入缓冲区</b>（分别对应 <code>R1, R2, R3</code>）和 <b><code>1</code> 个输出缓冲区</b>：<br>• 每当某个输入缓冲区读空，立即触发磁盘读入该段的下一块；<br>• 每当输出缓冲区填满 1 块，立即触发磁盘写盘；<br>两轮 3 路归并后，6 个 4 块段合并为 <b>2 个 12 块有序段 <code>R\'1、R\'2</code></b>，本趟消耗 <b><code>24读 + 24写 = 48 块 I/O</code></b>（累计 96 块）！',
+                pitfall: '⚠ 必考缓冲区规则：进行 k 路归并时，内存中至少需要 k 个输入缓冲区 + 1 个输出缓冲区（若采用双缓冲并行则需 2k + 2 个）！',
+                formula: '<div class="fc-hd">阶段 2 第 1 趟核算</div>{R1, R2, R3} → <span class="fb">R\'1 (12块)</span> ｜ {R4, R5, R6} → <span class="fb">R\'2 (12块)</span><br>第 1 趟 I/O = 24(读) + 24(写) = <span class="fa">48 块</span>（累计 48 + 48 = 96 块）',
+                monRows: [
+                  { lbl: '本趟归并:', chips: ['R1+R2+R3 → R\'1(12块)', 'R4+R5+R6 → R\'2(12块)'] },
+                  { lbl: '内存缓冲:', chips: ['输入槽1(R1)', '输入槽2(R2)', '输入槽3(R3)', '输出槽(满1块即写)'], cls: 'hl' }
+                ],
+                svg: renderMergeMainSvg({
+                  diskGroups: [
+                    { x: 40, y: 54, w: 320, title: '输入：6 个初始段 (R1~R6)', sub1: '每趟每块精确读入 1 次', sub2: '本趟读盘 24 块', bg: '#EFF6FF', bd: '#2563EB' },
+                    { x: 560, y: 54, w: 320, title: '输出：2 个新归并段', sub1: 'R\'1 (12块) + R\'2 (12块)', sub2: '本趟写盘 24 块', bg: '#ECFDF5', bd: '#059669' }
+                  ],
+                  memSlots: [
+                    { x: 60, y: 298, w: 155, title: '输入缓冲 1', val: 'R1 / R4', sub1: '空则触发读盘', tag: 'IN-1', tagBg: '#DBEAFE', bd: '#2563EB' },
+                    { x: 230, y: 298, w: 155, title: '输入缓冲 2', val: 'R2 / R5', sub1: '空则触发读盘', tag: 'IN-2', tagBg: '#DBEAFE', bd: '#2563EB' },
+                    { x: 400, y: 298, w: 155, title: '输入缓冲 3', val: 'R3 / R6', sub1: '空则触发读盘', tag: 'IN-3', tagBg: '#DBEAFE', bd: '#2563EB' },
+                    { x: 630, y: 298, w: 220, title: '输出缓冲区 (1块)', val: '3路选最小输出', sub1: '满1块即顺序写盘', tag: 'OUT', tagBg: '#D1FAE5', bd: '#059669' }
+                  ],
+                  beams: [
+                    { type: 'read', x1: 210, y1: 122, x2: 260, y2: 298, txt: '读 24 块' },
+                    { type: 'write', x1: 740, y1: 298, x2: 740, y2: 122, txt: '写 24 块' }
+                  ]
+                })
+              },
+              {
+                phase: '阶段2 · 第2趟最终归并', pType: 'green',
+                huds: [{ t: '阶段2: 第 2 趟 (最终)', cls: 'g' }, { t: '总趟数 S = 2 趟', cls: 'p' }, { t: '总计 I/O: 144 块', cls: 'r' }, { t: '全部有序 ✔', cls: 'g' }],
+                title: '3. 阶段 2 第 2 趟（最终归并）：R\'1 与 R\'2 合成 24 块完整有序文件！',
+                desc: '第 2 趟对剩下的 2 个段 <code>R\'1(12块)</code> 和 <code>R\'2(12块)</code> 进行 2 路归并（第 3 个输入缓冲区闲置），再消耗 <b><code>24读 + 24写 = 48 块 I/O</code></b>，输出完整的 24 块全局有序文件！<br><b>全程总计：</b>阶段 1 (48块) + 2 趟归并 (2 × 48 = 96块) = <b><code>144 块磁盘 I/O</code></b>！',
+                pitfall: '🎯 万能总公式：外部排序总读写磁盘块数 = 2N + 2N × S = 2N × (1 + ⌈log_k r⌉) = 48 × (1 + 2) = 144 块！',
+                formula: '<div class="fc-hd">外部排序全程总 I/O 公式验证</div>归并趟数 S = ⌈log₃ 6⌉ = <span class="fb">2 趟</span><br>总磁盘读写块数 = 2N × (1 + S) = 2×24 × (1 + 2) = <span class="fg">144 块</span>',
+                monRows: [{ lbl: '最终成果:', chips: ['24 块全局有序文件 ✔ (总计 72读 + 72写 = 144块 I/O)'], cls: 'champ' }],
+                svg: renderMergeMainSvg({
+                  diskGroups: [
+                    { x: 40, y: 54, w: 300, title: '输入：R\'1(12块) + R\'2(12块)', sub1: '第 2 趟读取 24 块', sub2: '第3路缓冲闲置', bg: '#EFF6FF', bd: '#2563EB' },
+                    { x: 540, y: 54, w: 340, title: '🎉 最终全局有序大文件 (24块)', sub1: '全部记录严格有序！', sub2: '累计总 I/O = 144 块', bg: '#D1FAE5', bd: '#059669' }
+                  ],
+                  memSlots: [
+                    { x: 110, y: 298, w: 200, title: '输入缓冲 1 & 2', val: 'R\'1 vs R\'2', sub1: '持续选较小记录', tag: '活跃', tagBg: '#DBEAFE', bd: '#2563EB' },
+                    { x: 340, y: 298, w: 180, title: '输入缓冲 3', val: '闲置 (NULL)', sub1: '仅剩 2 个段', tag: 'IDLE', tagBg: '#F1F5F9', bd: '#94A3B8' },
+                    { x: 560, y: 298, w: 250, title: '输出缓冲区', val: '顺序写出最终文件', sub1: '写满 24 块完工', tag: 'DONE', tagBg: '#D1FAE5', bd: '#059669' }
+                  ],
+                  beams: [
+                    { type: 'read', x1: 190, y1: 122, x2: 210, y2: 298, txt: '读 24 块' },
+                    { type: 'write', x1: 685, y1: 298, x2: 710, y2: 122, txt: '写 24 块' }
+                  ]
+                })
+              }
+            ]
+          },
+          {
+            id: 'm_trap', type: 'spec', label: '🔥 高频特殊真题：增大路数 k 的双刃剑陷阱（k=2 vs k=6，固定 12 块内存缓冲）',
+            steps: [
+              {
+                phase: '特殊陷阱 · k 的权衡', pType: 'danger',
+                huds: [{ t: '固定内存: 12 块缓冲', cls: 'b' }, { t: 'k=2: 3趟 / 69次比较', cls: 'a' }, { t: 'k=6: 1趟 / 115次比较!', cls: 'r' }],
+                title: '为什么不能无脑把归并路数 k 调到很大？两大致命瓶颈现场对决！',
+                desc: '假设 <code>N = 24</code> 块、<code>r = 6</code> 个初始段，<b>内存总可用缓冲区固定为 12 块</b>，对比 <code>k = 2</code> 与 <code>k = 6</code>：<br>1. <b>缓冲区缩水导致磁头寻道暴增：</b>每个缓冲区大小 $= \lfloor 12 / (k + 1) \rfloor$。<code>k = 2</code> 时每缓冲有 <b>4 块</b>；<code>k = 6</code> 时每缓冲缩水为仅 <b>1 块</b>，磁头频繁来回寻道，实际 I/O 时间反而变慢！<br>2. <b>朴素选最小 CPU 比较次暴涨：</b>每输出 1 个元素需 <code>k - 1</code> 次比较，<code>k = 6</code> 时总比较次数从 <code>69 次</code> 暴增到 <b><code>115 次</code></b>！',
+                pitfall: '🔥 408 必考论述/选择：增大 k 虽然能减少归并趟数 S = ⌈log_k r⌉，但受限于内存缓冲区容量（单缓冲变小增加寻道）和内部比较次数增加！',
+                formula: '<div class="fc-hd">朴素 k 路归并总内部比较次数公式</div>总比较次 = (N - 1)(k - 1)⌈log_k r⌉<br>k=2: 23×1×3 = <span class="fb">69 次</span> vs k=6(朴素): 23×5×1 = <span class="fr">115 次</span> vs k=6(败者树): 23×3×1 = <span class="fg">69 次</span>',
+                monRows: [{ lbl: '三大优化引出:', chips: ['败者树压制 (k-1)', '置换-选择减小 r', '最佳归并树减 WPL'], cls: 'champ' }],
+                svg: renderMergeTrapSvg(2)
+              }
+            ]
+          }
+        ]
+      },
+
+      // ==================== 模块 2：败者树（优化 CPU 比较） ====================
+      {
+        id: 'loser', name: '2️⃣ 败者树 (优化 CPU 比较)', theme: 't1',
+        linkText: '它是<b>模块 1 多路归并</b>在阶段 2 选最小值的核心加速引擎：将每次选最小元素的内部比较次数从 <code>k - 1</code> 降至 <code>⌈log₂ k⌉</code>，彻底解除“增大路数 k 导致 CPU 比较暴涨”的诅咒！',
+        cases: [
+          {
+            id: 'l_norm', type: 'norm', label: '📘 普通真题：k=5 路归并建树与两轮重构（b4(6)出队读入15，b2(9)出队读入8）',
+            steps: [
+              {
+                phase: '1. 哨兵初始化', pType: '',
+                huds: [{ t: '归并路数 k = 5', cls: 'p' }, { t: '单次上限 ⌈log₂ 5⌉ = 3 次', cls: 'b' }, { t: '本步比较: 0 次', cls: 'g' }],
+                title: '1. 初始化：引入虚拟最小哨兵 b0 = -∞，ls[0..4] 全指向 0',
+                desc: '看画布上的<b>标准 1-based 完全二叉树</b>：内部节点 <code>ls[1..4]</code> 存<b>败者段号</b>，<code>ls[0]</code> 单独存<b>总冠军段号</b>，底层 5 个叶节点均匀排布 <code>b4(6), b5(12), b1(10), b2(9), b3(20)</code>，<b>绝无任何重合</b>！<br>初始设虚拟最小哨兵 <code>b0 = -∞</code>（永远获胜），令 <code>ls[0..4] = 0</code>。',
+                pitfall: '⚠ 408 必背：k 路败者树共有 k 个叶节点、k - 1 个内部败者节点 ls[1..k-1]，外加 1 个冠军节点 ls[0]！',
+                formula: '<div class="fc-hd">败者树胜负判定法则</div>当前挑战者 vs 父节点 ls[p] 中原败者：<br><span class="fr">关键字大者（败者）留下存入 ls[p]</span>，<span class="fg">关键字小者（胜者）继续向上挑战！</span>',
+                monRows: [{ lbl: 'ls[0..4]:', chips: ['ls[0]=0(-∞)', 'ls[1]=0(-∞)', 'ls[2]=0(-∞)', 'ls[3]=0(-∞)', 'ls[4]=0(-∞)'] }],
+                svg: renderLoser5Svg({
+                  vals: ['0 (-∞)', '0 (-∞)', '0 (-∞)', '0 (-∞)', '0 (-∞)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 9', b3: 'b3: 20', b4: 'b4: 6', b5: 'b5: 12' }
+                })
+              },
+              {
+                phase: '2. 自底向上建树完成', pType: 'green',
+                huds: [{ t: '总冠军: b4 (6)', cls: 'a' }, { t: '内部存败者: 9,10,20,12', cls: 'p' }, { t: '建树完成', cls: 'g' }],
+                title: '2. 从右向左依次调整 b5→b4→b3→b2→b1：b4(6) 登顶 ls[0]！',
+                desc: '依次从 5 个叶节点向根调整后：<br>• <code>ls[4]</code> 留下 <code>b4(6)</code> 与 <code>b5(12)</code> 的败者 <b><code>b5(12)</code></b>；<br>• <code>ls[2]</code> 留下 <code>b4(6)</code> 与 <code>b1(10)</code> 的败者 <b><code>b1(10)</code></b>；<br>• <code>ls[3]</code> 留下 <code>b2(9)</code> 与 <code>b3(20)</code> 的败者 <b><code>b3(20)</code></b>；<br>• <code>ls[1]</code> 留下 <code>b4(6)</code> 与 <code>b2(9)</code> 的败者 <b><code>b2(9)</code></b>；<br>• <b><code>ls[0] = b4 (关键字 6)</code></b> 成为首轮总冠军！',
+                pitfall: '💡 验证口诀：内部节点 ls[1..4] 里的 9、10、20、12 全是败者，唯独最小冠军 6 站在 ls[0]！',
+                formula: '<div class="fc-hd">首轮建树状态</div>ls[0] = <span class="fg">b4 (6)</span> ｜ ls[1]=b2(9), ls[2]=b1(10), ls[3]=b3(20), ls[4]=b5(12)',
+                monRows: [{ lbl: 'ls[0..4]:', chips: ['ls[0]=b4(6)★', 'ls[1]=b2(9)', 'ls[2]=b1(10)', 'ls[3]=b3(20)', 'ls[4]=b5(12)'], cls: 'champ' }],
+                svg: renderLoser5Svg({
+                  vals: ['b4 (6)', 'b2 (9)', 'b1 (10)', 'b3 (20)', 'b5 (12)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 9', b3: 'b3: 20', b4: 'b4: 6', b5: 'b5: 12' },
+                  hlNodes: ['n0']
+                })
+              },
+              {
+                phase: '3. 输出6 · b4读入15重构', pType: 'warn',
+                huds: [{ t: '输出: 6 · b4读入15', cls: 'b' }, { t: '本轮比较: 3 次 (朴素4次)', cls: 'p' }, { t: '新冠军: b2 (9)', cls: 'a' }],
+                title: '3. 输出 b4(6)，b4 读入 15 → 沿路径 b4→ls[4]→ls[2]→ls[1] 仅 3 次比较选出 b2(9)！',
+                desc: '输出 <code>6</code> 后，<code>b4</code> 读入新记录 <b><code>15</code></b>，沿父指针一路向上单挑（<b>完全不找兄弟！</b>）：<br>• <b>第 1 战：</b><code>b4(15)</code> vs 父 <code>ls[4]=b5(12)</code> → <code>15 &gt; 12</code>，<code>b4(15)</code> 战败留 <code>ls[4]</code>，胜者 <code>b5(12)</code> 上行；<br>• <b>第 2 战：</b><code>b5(12)</code> vs 父 <code>ls[2]=b1(10)</code> → <code>12 &gt; 10</code>，<code>b5(12)</code> 战败留 <code>ls[2]</code>，胜者 <code>b1(10)</code> 上行；<br>• <b>第 3 战：</b><code>b1(10)</code> vs 父 <code>ls[1]=b2(9)</code> → <code>10 &gt; 9</code>，<code>b1(10)</code> 战败留 <code>ls[1]</code>，新冠军 <b><code>ls[0] = b2(9)</code></b> 登顶！',
+                pitfall: '🔥 关键优势：重构全程只需访问父节点，无需定位兄弟节点，访存与代码实现比胜者树简单得多！',
+                formula: '<div class="fc-hd">第 1 轮重构路径 (共 3 次比较 = ⌈log₂ 5⌉)</div>b4(15)败留ls[4] → b5(12)败留ls[2] → b1(10)败留ls[1] → <span class="fg">ls[0]=b2(9)</span>',
+                monRows: [{ lbl: 'ls[0..4]:', chips: ['ls[0]=b2(9)★', 'ls[1]=b1(10)', 'ls[2]=b5(12)', 'ls[3]=b3(20)', 'ls[4]=b4(15)'], cls: 'hl' }],
+                svg: renderLoser5Svg({
+                  vals: ['b2 (9)', 'b1 (10)', 'b5 (12)', 'b3 (20)', 'b4 (15)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 9', b3: 'b3: 20', b4: 'b4: 15', b5: 'b5: 12' },
+                  hlNodes: ['n0'], hlLeaves: ['b4'], hlEdges: ['e4_b4', 'e2_4', 'e1_2', 'e0_1'],
+                  badge: { x: 285, y: 154, txt: '沿父上溯 3 次比较 → 新冠军 b2(9)!' }
+                })
+              },
+              {
+                phase: '4. 第二轮输出9 · b2读入8', pType: 'green',
+                huds: [{ t: '输出: 9 · b2读入8', cls: 'b' }, { t: '本轮比较: 2 次 (≤ ⌈log₂ 5⌉)', cls: 'g' }, { t: '冠军蝉联: b2 (8)', cls: 'a' }],
+                title: '4. 输出 b2(9)，b2 读入 8 → 沿右侧浅路径 b2→ls[3]→ls[1]→ls[0] 仅 2 次比较蝉联！',
+                desc: '输出 <code>9</code> 后，<code>b2</code> 读入新记录 <b><code>8</code></b>，沿右半边路径上溯（仅 2 层）：<br>• <b>第 1 战：</b><code>b2(8)</code> vs 父 <code>ls[3]=b3(20)</code> → <code>8 &lt; 20</code>，<code>b2(8)</code> 胜出，<code>ls[3]</code> 仍存 <code>b3(20)</code>；<br>• <b>第 2 战：</b><code>b2(8)</code> vs 父 <code>ls[1]=b1(10)</code> → <code>8 &lt; 10</code>，<code>b2(8)</code> 胜出写入 <b><code>ls[0] = b2(8)</code></b>！',
+                pitfall: '🎯 精准理解：非 2 次幂完全二叉树中，左深分支最多比较 ⌈log₂ k⌉ 次，右浅分支只需 ⌊log₂ k⌋ 次！',
+                formula: '<div class="fc-hd">第 2 轮重构路径 (仅 2 次比较)</div>8 &lt; 20 (胜) → 8 &lt; 10 (胜) ⇒ <span class="fg">ls[0] = b2 (关键字 8)</span>',
+                monRows: [{ lbl: 'ls[0..4]:', chips: ['ls[0]=b2(8)★', 'ls[1]=b1(10)', 'ls[2]=b5(12)', 'ls[3]=b3(20)', 'ls[4]=b4(15)'], cls: 'champ' }],
+                svg: renderLoser5Svg({
+                  vals: ['b2 (8)', 'b1 (10)', 'b5 (12)', 'b3 (20)', 'b4 (15)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: 8', b3: 'b3: 20', b4: 'b4: 15', b5: 'b5: 12' },
+                  hlNodes: ['n0'], hlLeaves: ['b2'], hlEdges: ['e3_b2', 'e1_3', 'e0_1'],
+                  badge: { x: 712, y: 154, txt: '右半浅路径仅 2 次比较蝉联!' }
+                })
+              }
+            ]
+          },
+          {
+            id: 'l_spec', type: 'spec', label: '🔥 高频特殊真题：归并段提前耗尽（填 +∞ 哨兵屏蔽空段）& 比较次数上界',
+            steps: [
+              {
+                phase: '特殊特例 · +∞ 哨兵', pType: 'danger',
+                huds: [{ t: 'b2 耗尽填 +∞', cls: 'r' }, { t: '结构固定不变', cls: 'p' }, { t: '新冠军: b1 (10)', cls: 'a' }],
+                title: '归并段 b2 元素全部读完 → 填入极大哨兵 +∞，无需删点自动屏蔽空段！',
+                desc: '在多路归并后期，各归并段不可能同时耗尽。当 <code>b2</code> 读空时，只需向 <code>b2</code> 缓冲区填入极大哨兵 <b><code>+∞</code></b> 参与一次常规重构：<br>• <code>b2(+∞)</code> vs <code>ls[3]=b3(20)</code> → <code>+∞ &gt; 20</code>，<b><code>b2(+∞)</code> 战败留在 <code>ls[3]</code></b>，胜者 <code>b3(20)</code> 上行；<br>• <code>b3(20)</code> vs <code>ls[1]=b1(10)</code> → <code>20 &gt; 10</code>，<code>b3(20)</code> 留在 <code>ls[1]</code>，新冠军 <b><code>ls[0] = b1(10)</code></b> 登顶！',
+                pitfall: '🔥 408 必考细节：直到 ls[0] 读出的总冠军也变成 +∞ 时，标志着全部 k 个归并段均已归并完毕！',
+                formula: '<div class="fc-hd">哨兵 +∞ 屏蔽机制</div>段耗尽 ⇒ 填 <span class="fr">+∞</span> ⇒ 必定战败留父节点，树高恒为 <span class="fb">⌈log₂ k⌉</span>',
+                monRows: [{ lbl: 'ls[0..4]:', chips: ['ls[0]=b1(10)★', 'ls[1]=b3(20)', 'ls[2]=b5(12)', 'ls[3]=b2(+∞)', 'ls[4]=b4(15)'] }],
+                svg: renderLoser5Svg({
+                  vals: ['b1 (10)', 'b3 (20)', 'b5 (12)', 'b2 (+∞)', 'b4 (15)'],
+                  leaves: { b1: 'b1: 10', b2: 'b2: +∞', b3: 'b3: 20', b4: 'b4: 15', b5: 'b5: 12' },
+                  hlNodes: ['n3', 'n0'], hlLeaves: ['b2'], hlEdges: ['e3_b2', 'e1_3', 'e0_1'],
+                  badge: { x: 712, y: 154, txt: '+∞ 战败留 ls[3]，自动屏蔽空段!' }
+                })
+              }
+            ]
+          }
+        ]
+      },
+
+      // ==================== 模块 3：置换-选择排序（优化初始段数 r） ====================
+      {
+        id: 'replace', name: '3️⃣ 置换-选择排序 (优化段数 r)', theme: 't2',
+        linkText: '它用来替代<b>模块 1 阶段 1</b>的普通内部排序：在同样大小的内存工作区 <code>w</code> 下，通过“冻结小于 <code>MINIMAX</code> 的新元素”，将初始归并段平均长度翻倍至 <b><code>2w</code></b>，从而把初始段数 <code>r</code> 减半，直接减少归并趟数 <code>S</code>！',
+        cases: [
+          {
+            id: 'r_norm', type: 'norm', label: '📘 普通真题：w=3 工作区处理 12 个记录 [51,49,39,46,38,29,14,61,15,30,1,48]',
+            steps: [
+              {
+                phase: '1. 读满工作区 (段1)', pType: '',
+                huds: [{ t: '工作区容量 w = 3', cls: 'g' }, { t: '当前段: Run 1', cls: 'b' }, { t: 'MINIMAX: -∞', cls: 'a' }],
+                title: '1. 从输入流读满前 3 个记录 [51, 49, 39] 进入工作区 WA，均标记为段 1',
+                desc: '内存工作区 <code>WA</code> 容量为 <code>w = 3</code>。初始读入 <code>51, 49, 39</code> 填满 3 个槽位，全部标记为 <code>段 1</code>，设置本段已输出最大值 <code>MINIMAX = -∞</code>。',
+                pitfall: '⚠ 普通内排一次只能排 3 个就必须写出；置换-选择排序则是一边输出最小值、一边读入新元素！',
+                formula: '<div class="fc-hd">初始化状态</div>WA = [ 51(段1), 49(段1), 39(段1) ] ｜ MINIMAX = -∞',
+                monRows: [{ lbl: '阶段进度:', chips: ['已读 3 / 12 个记录', '当前正在构造 Run 1'] }],
+                svg: renderReplaceSelectSvg({
+                  curRun: 1, minimax: '-∞',
+                  inStream: [
+                    { v: 51, read: 1 }, { v: 49, read: 1 }, { v: 39, read: 1 },
+                    { v: 46, next: 1 }, { v: 38 }, { v: 29 }, { v: 14 }, { v: 61 }, { v: 15 }, { v: 30 }, { v: 1 }, { v: 48 }
+                  ],
+                  wa: [
+                    { v: 51, run: 1, note: '可参与选最小' },
+                    { v: 49, run: 1, note: '可参与选最小' },
+                    { v: 39, run: 1, pick: 1, note: '★ 段1最小值!' }
+                  ],
+                  runsOut: [
+                    { title: 'Run 1 (生长中)', items: [], active: 1, sub: '目标：尽可能拉长超过 w=3' }
+                  ]
+                })
+              },
+              {
+                phase: '2. 输出39 · 读入46≥39', pType: 'green',
+                huds: [{ t: '输出: 39', cls: 'g' }, { t: 'MINIMAX: 39', cls: 'a' }, { t: '46 ≥ 39 留段1!', cls: 'b' }],
+                title: '2. 选段1最小 39 输出 → 读入 46 ≥ MINIMAX(39)，留在段 1 不冻结！',
+                desc: '从 <code>段 1</code> 选出最小值 <b><code>39</code></b> 输出到 <code>Run 1</code>，更新 <b><code>MINIMAX = 39</code></b>。<br>接着从输入流读入 <b><code>46</code></b> 填入空槽：因为 <b><code>46 ≥ 39</code></b>（满足单调递增），<code>46</code> 可以接在 39 后面，因此<b>留在段 1</b>！',
+                pitfall: '💡 判定口诀：新读入记录 X ≥ MINIMAX ⇒ 归入当前段；X < MINIMAX ⇒ 冻结归入下一段！',
+                formula: '<div class="fc-hd">不冻结判定</div>输出 39 ⇒ MINIMAX = 39 ｜ 新读入 46 ≥ 39 ⇒ <span class="fg">留在 Run 1!</span>',
+                monRows: [{ lbl: 'Run 1 序列:', chips: ['39'], cls: 'hl' }],
+                svg: renderReplaceSelectSvg({
+                  curRun: 1, minimax: '39',
+                  inStream: [
+                    { v: 51, read: 1 }, { v: 49, read: 1 }, { v: 39, read: 1 },
+                    { v: 46, read: 1 }, { v: 38, next: 1 }, { v: 29 }, { v: 14 }, { v: 61 }, { v: 15 }, { v: 30 }, { v: 1 }, { v: 48 }
+                  ],
+                  wa: [
+                    { v: 51, run: 1, note: '可参与选最小' },
+                    { v: 49, run: 1, note: '可参与选最小' },
+                    { v: 46, run: 1, pick: 1, note: '46≥39 留段1 (新最小!)' }
+                  ],
+                  runsOut: [
+                    { title: 'Run 1 (生长中)', items: [39], active: 1, sub: '当前长度: 1' }
+                  ]
+                })
+              },
+              {
+                phase: '3. 输出46 · 38<46 触发冻结!', pType: 'warn',
+                huds: [{ t: '输出: 46', cls: 'g' }, { t: 'MINIMAX: 46', cls: 'a' }, { t: '❄️ 38 < 46 冻结!', cls: 'r' }],
+                title: '3. 输出 46 (MINIMAX=46) → 读入 38 < 46，触发冰蓝雪花冻结（归段 2）！',
+                desc: '选 <code>段 1</code> 最小值 <b><code>46</code></b> 输出至 <code>Run 1</code>，更新 <b><code>MINIMAX = 46</code></b>。<br>读入新元素 <b><code>38</code></b>：因为 <b><code>38 &lt; 46</code></b>，如果放入 Run 1 会破坏递增性，因此系统将 <code>38</code> 标记为<b><code>段 2</code>（❄️ 已冻结）</b>，本轮不再参与选最小！',
+                pitfall: '🔥 关键机制：冻结元素占据 1 个工作区槽位，在 Run 1 结束前绝不输出！',
+                formula: '<div class="fc-hd">触发冻结规则</div>输出 46 ⇒ MINIMAX = 46 ｜ 新读入 38 &lt; 46 ⇒ <span class="fr">❄️ 冻结标为 段 2!</span>',
+                monRows: [{ lbl: 'Run 1 序列:', chips: ['39', '46'], cls: 'hl' }],
+                svg: renderReplaceSelectSvg({
+                  curRun: 1, minimax: '46',
+                  inStream: [
+                    { v: 51, read: 1 }, { v: 49, read: 1 }, { v: 39, read: 1 },
+                    { v: 46, read: 1 }, { v: 38, read: 1 }, { v: 29, next: 1 }, { v: 14 }, { v: 61 }, { v: 15 }, { v: 30 }, { v: 1 }, { v: 48 }
+                  ],
+                  wa: [
+                    { v: 51, run: 1, note: '段1候选' },
+                    { v: 49, run: 1, pick: 1, note: '★ 段1当前最小!' },
+                    { v: 38, run: 2, frozen: 1, note: '38 < 46，归下一段' }
+                  ],
+                  runsOut: [
+                    { title: 'Run 1 (生长中)', items: [39, 46], active: 1, sub: '当前长度: 2' }
+                  ]
+                })
+              },
+              {
+                phase: '4. 全员冻结 · Run 1 完工!', pType: 'green',
+                huds: [{ t: 'Run 1 长度 = 4 (>w=3)', cls: 'g' }, { t: '全员冻结切换 Run 2', cls: 'b' }, { t: 'MINIMAX 重置 -∞', cls: 'a' }],
+                title: '4. 依次输出 49、51 后读入 29、14 全被冻结 → Run 1 圆满结束（长度 4 > w=3）！',
+                desc: '• 输出 <code>49</code>（<code>MINIMAX=49</code>），读入 <code>29 &lt; 49</code> → 冻结标 <code>段 2</code>；<br>• 输出 <code>51</code>（<code>MINIMAX=51</code>），读入 <code>14 &lt; 51</code> → 冻结标 <code>段 2</code>！<br>此时工作区 <code>[14(段2), 29(段2), 38(段2)]</code> <b>全员冻结</b>，宣告 <b><code>Run 1 = [39, 46, 49, 51]</code></b> 生成完毕（长度 4，突破了内存容量 w=3 的限制！）！',
+                pitfall: '💡 随后系统令 curRun = 2，解冻这 3 个元素并重置 MINIMAX = -∞，开始生成 Run 2！',
+                formula: '<div class="fc-hd">Run 1 结束条件</div>工作区所有记录均标为段 2（全员冻结）⇒ <span class="fg">Run 1 结束 (共 4 个)</span>',
+                monRows: [{ lbl: '已生成归并段:', chips: ['Run 1: [39, 46, 49, 51] (长4)'], cls: 'champ' }],
+                svg: renderReplaceSelectSvg({
+                  curRun: 2, minimax: '-∞ (已重置)',
+                  inStream: [
+                    { v: 51, read: 1 }, { v: 49, read: 1 }, { v: 39, read: 1 },
+                    { v: 46, read: 1 }, { v: 38, read: 1 }, { v: 29, read: 1 }, { v: 14, read: 1 }, { v: 61, next: 1 }, { v: 15 }, { v: 30 }, { v: 1 }, { v: 48 }
+                  ],
+                  wa: [
+                    { v: 14, run: 2, pick: 1, note: '已解冻 · 段2新最小!' },
+                    { v: 29, run: 2, note: '已解冻 · 参与段2' },
+                    { v: 38, run: 2, note: '已解冻 · 参与段2' }
+                  ],
+                  runsOut: [
+                    { title: 'Run 1 (已完成 ✔)', items: [39, 46, 49, 51], sub: '长度 = 4 (超过 w=3)' },
+                    { title: 'Run 2 (即将开始)', items: [], active: 1, sub: '从 14 起步' }
+                  ]
+                })
+              },
+              {
+                phase: '5. 全流程收官 · 段数减半', pType: 'green',
+                huds: [{ t: '总段数 r = 3 段', cls: 'g' }, { t: '平均段长 = 4 (≈2w)', cls: 'a' }, { t: '普通内排需 4 段', cls: 'b' }],
+                title: '5. 全部 12 记录处理完毕：共生成 3 个不等长段（平均段长 4 ≈ 2w）！',
+                desc: '继续按相同规则推进后：<br>• <b><code>Run 1</code></b>：<code>[39, 46, 49, 51]</code>（长度 <b>4</b>）<br>• <b><code>Run 2</code></b>：<code>[14, 15, 29, 30, 38, 48, 61]</code>（长度 <b>7</b>，超过 2 倍内存！）<br>• <b><code>Run 3</code></b>：<code>[1]</code>（长度 <b>1</b>）<br>12 个记录仅生成 <b>3 个</b>初始归并段，且各段<b>长短不一</b>——这正是下一步需要用<b>「最佳归并树」</b>规划合并顺序的直接原因！',
+                pitfall: '🎯 408 必背数学结论：对于随机输入，工作区大小为 w 时，置换-选择排序生成的初始归并段平均长度为 2w！',
+                formula: '<div class="fc-hd">408 核心结论</div>平均段长 = <span class="fg">2w</span> ⇒ 初始段数 r 减少约一半！<br>副作用：各段长度不等 (4, 7, 1) ⇒ 交给 <span class="fa">最佳归并树</span> 优化 I/O！',
+                monRows: [{ lbl: '最终 3 段:', chips: ['Run 1 (4个)', 'Run 2 (7个)', 'Run 3 (1个)'], cls: 'champ' }],
+                svg: renderReplaceSelectSvg({
+                  curRun: 3, minimax: '结束',
+                  inStream: [
+                    { v: 51, read: 1 }, { v: 49, read: 1 }, { v: 39, read: 1 },
+                    { v: 46, read: 1 }, { v: 38, read: 1 }, { v: 29, read: 1 }, { v: 14, read: 1 }, { v: 61, read: 1 }, { v: 15, read: 1 }, { v: 30, read: 1 }, { v: 1, read: 1 }, { v: 48, read: 1 }
+                  ],
+                  wa: [
+                    { v: '空', run: '-', note: '输入流已耗尽' },
+                    { v: '空', run: '-', note: '工作区已清空' },
+                    { v: '空', run: '-', note: '全部写出磁盘' }
+                  ],
+                  runsOut: [
+                    { title: 'Run 1 (长4)', items: [39, 46, 49, 51], sub: '普通内排仅长3' },
+                    { title: 'Run 2 (长7)', items: [14, 15, 29, 30, 38, 48, 61], sub: '高达 2.33w !' },
+                    { title: 'Run 3 (长1)', items: [1], sub: '末尾收尾段' }
+                  ]
+                })
+              }
+            ]
+          },
+          {
+            id: 'r_spec', type: 'spec', label: '🔥 高频特殊真题：极端输入边界（完全正序 r=1 vs 完全逆序 r=⌈N/w⌉）与败者树实现规则',
+            steps: [
+              {
+                phase: '特殊特例 · 极端边界', pType: 'danger',
+                huds: [{ t: '正序最优: r = 1 段!', cls: 'g' }, { t: '逆序最坏: r = ⌈N/w⌉', cls: 'r' }, { t: '败者树: 先比段号', cls: 'p' }],
+                title: '极端输入对决：完全正序一次出 1 段（免归并） vs 完全逆序退化为普通内排！',
+                desc: '设文件共 <code>N = 9</code> 个记录，工作区 <code>w = 3</code>：<br>1. <b>最好情况（输入完全正序 10,20,...,90）：</b>每次新读入的记录都 <code>≥ MINIMAX</code>，<b>永远不冻结</b>！一次直接生成 <b><code>r = 1</code> 个完整有序段（长度 N）</b>，阶段 2 归并趟数 <code>S = 0</code>！<br>2. <b>最坏情况（输入完全逆序 90,80,...,10）：</b>每次输出最小后，新读入的元素比刚输出的还小（<code>&lt; MINIMAX</code>），<b>每次都立刻冻结</b>！退化为普通内排，生成 <b><code>r = ⌈9/3⌉ = 3</code> 段（每段恒为 w=3）</b>！<br>3. <b>工程实现（用败者树维护 WA）：</b>叶节点存 <code>(段号, 关键字)</code>，比较时<b>先比段号（段号小者胜），段号相同时再比关键字（关键字小者胜）</b>！',
+                pitfall: '🔥 408 选择题必考：置换-选择排序生成初始归并段的最小长度是 w（完全逆序），最大长度是 N（完全正序），平均长度是 2w！',
+                formula: '<div class="fc-hd">置换-选择段长范围 (工作区 w, 总数 N)</div>最短 = <span class="fr">w</span> (完全逆序) ｜ 平均 = <span class="fg">2w</span> ｜ 最长 = <span class="fb">N</span> (完全正序，r=1)',
+                monRows: [{ lbl: '败者树双关键字:', chips: ['① 段号小者胜 (段1 赢 段2)', '② 段号同则关键字小者胜'], cls: 'champ' }],
+                svg: `
+                  <rect x="24" y="24" width="420" height="410" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="2.2"/>
+                  <text x="234" y="54" text-anchor="middle" font-size="14.5" font-weight="900" fill="#065F46">🌟 最好情况：输入完全正序 [10..90]</text>
+                  <rect x="44" y="74" width="380" height="105" rx="10" fill="#FFFFFF" stroke="#6EE7B7"/>
+                  <text x="60" y="100" font-size="12" font-weight="800" fill="#0F172A" class="mono">每读入新记录均 ≥ MINIMAX，永不冻结！</text>
+                  <text x="60" y="128" font-size="13" font-weight="900" fill="#059669" class="mono">生成段数 r = 1 段（长度 = N = 9）</text>
+                  <text x="60" y="156" font-size="11.5" fill="#047857">✔ 阶段 2 归并趟数 S = 0，直接排序完成！</text>
+
+                  <rect x="476" y="24" width="420" height="410" rx="14" fill="#FEF2F2" stroke="#DC2626" stroke-width="2.2"/>
+                  <text x="686" y="54" text-anchor="middle" font-size="14.5" font-weight="900" fill="#991B1B">💥 最坏情况：输入完全逆序 [90..10]</text>
+                  <rect x="496" y="74" width="380" height="105" rx="10" fill="#FFFFFF" stroke="#FCA5A5"/>
+                  <text x="512" y="100" font-size="12" font-weight="800" fill="#0F172A" class="mono">每读入新记录均 &lt; MINIMAX，次次冻结！</text>
+                  <text x="512" y="128" font-size="13" font-weight="900" fill="#DC2626" class="mono">生成段数 r = ⌈N/w⌉ = 3 段（每段恒为 w=3）</text>
+                  <text x="512" y="156" font-size="11.5" fill="#B91C1C">✕ 退化为普通内部排序效果</text>
+
+                  <rect x="44" y="215" width="832" height="192" rx="12" fill="#0F172A"/>
+                  <text x="460" y="248" text-anchor="middle" font-size="14" font-weight="900" fill="#FBBF24">⚙️ 用败者树实现置换-选择排序的双关键字比较规则（408 真题考点）</text>
+                  <text x="460" y="282" text-anchor="middle" font-size="12.5" fill="#E2E8F0" class="mono">工作区每个槽位存储：(所属段号 run_id, 关键字 key)</text>
+                  <text x="460" y="314" text-anchor="middle" font-size="13" font-weight="800" fill="#34D399" class="mono">规则①：先比较段号 run_id —— 段号小者获胜！（段 1 永远胜过冻结的段 2）</text>
+                  <text x="460" y="346" text-anchor="middle" font-size="13" font-weight="800" fill="#60A5FA" class="mono">规则②：若段号相同 —— 关键字 key 小者获胜！（常规选最小）</text>
+                  <text x="460" y="380" text-anchor="middle" font-size="11.5" fill="#94A3B8">这样冻结的段 2 元素会自动输掉比赛留在败者树父节点中，直到段 1 全部输出！</text>
+                `
+              }
+            ]
+          }
+        ]
+      },
+
+      // ==================== 模块 4：最佳归并树（优化不等长段 I/O） ====================
+      {
+        id: 'huffman', name: '4️⃣ 最佳归并树 (优化不等长段 I/O)', theme: 't3',
+        linkText: '专门承接<b>模块 3 置换-选择排序</b>产生的<b>长短不一</b>的初始归并段：通过构建严格 <code>k</code> 叉哈夫曼树，让短段在深层多合并、长段在浅层少合并，使归并总磁盘读写块数 <code>2 × WPL</code> 达到理论最小！',
+        cases: [
+          {
+            id: 'h_norm', type: 'norm', label: '📘 普通真题：k=3 路归并，r=7 个不等长初始段 [2, 3, 5, 7, 9, 11, 13]（无需虚段）',
+            steps: [
+              {
+                phase: '1. 虚段公式检验', pType: 'green',
+                huds: [{ t: '归并路数 k = 3', cls: 'a' }, { t: '初始段数 r = 7', cls: 'b' }, { t: '虚段数 u = 0', cls: 'g' }],
+                title: '1. 虚段检验：(r - 1) mod (k - 1) = (7 - 1) mod (3 - 1) = 0 → 无需补虚段！',
+                desc: '给定 <code>k = 3</code> 路归并，<code>r = 7</code> 个不等长初始段（长度分别为 <code>2, 3, 5, 7, 9, 11, 13</code> 块）。<br>先代入 408 必背检验式：<code>(7 - 1) mod (3 - 1) = 6 mod 2 = 0</code>，恰好能构成严格 3 叉树，<b>无需补充虚段 (u = 0)</b>！第 1 轮出队最小的 3 个段 <code>{2, 3, 5}</code>。',
+                pitfall: '⚠ 区分：最佳归并树规划的是“先归并哪几个段”，省的是磁盘 I/O；而败者树省的是 CPU 比较次数！',
+                formula: '<div class="fc-hd">虚段检验公式</div>(r - 1) mod (k - 1) = (7 - 1) mod 2 = <span class="fg">0 ⇒ u = 0 (无需虚段)</span>',
+                monRows: [{ lbl: '小根堆队列:', chips: ['[2, 3, 5] ★出队', '7', '9', '11', '13'], cls: 'hl' }],
+                svg: renderHuff3Svg(1)
+              },
+              {
+                phase: '2. 第1轮合并 {2,3,5}→10', pType: 'warn',
+                huds: [{ t: '合并 {2,3,5} → 10', cls: 'a' }, { t: '本趟 I/O: 20 块', cls: 'b' }, { t: '累计 WPL: 10', cls: 'g' }],
+                title: '2. 第 1 轮合并 {2, 3, 5} → 生成内部节点 10 并入队',
+                desc: '将最小的 3 个段 <code>{2, 3, 5}</code> 归并为一个新段，长度 <code>2 + 3 + 5 = <b>10</b></code>，并将 <code>10</code> 重新放回优先队列。本趟归并读写块数 <code>= 2 × 10 = 20</code> 块。',
+                pitfall: '💡 每次 k 路合并把 k 个节点变成 1 个节点，森林中节点总数减少 k - 1 = 2 个。',
+                formula: '<div class="fc-hd">第 1 轮合并</div>新内部节点 = 2 + 3 + 5 = <span class="fa">10</span> ｜ 剩余队列：{7, 9, 10, 11, 13}',
+                monRows: [{ lbl: '小根堆队列:', chips: ['[7, 9, 10] ★出队', '11', '13'], cls: 'hl' }],
+                svg: renderHuff3Svg(2)
+              },
+              {
+                phase: '3. 第2轮合并 {7,9,10}→26', pType: 'warn',
+                huds: [{ t: '合并 {7,9,10} → 26', cls: 'a' }, { t: '累计 WPL: 10+26=36', cls: 'b' }, { t: '累计 I/O: 72 块', cls: 'g' }],
+                title: '3. 第 2 轮合并 {7, 9, 10} → 生成内部节点 26 并入队',
+                desc: '从 <code>{7, 9, 10, 11, 13}</code> 中选出最小的 3 个 <code>{7, 9, 10}</code> 合并，生成父节点 <code>7 + 9 + 10 = <b>26</b></code>。',
+                pitfall: '⚠ 新生成的内部节点 10 必须放回队列参与后续挑选！',
+                formula: '<div class="fc-hd">第 2 轮合并</div>新内部节点 = 7 + 9 + 10 = <span class="fa">26</span> ｜ 剩余队列：{11, 13, 26}',
+                monRows: [{ lbl: '小根堆队列:', chips: ['[11, 13, 26] ★出队'], cls: 'hl' }],
+                svg: renderHuff3Svg(3)
+              },
+              {
+                phase: '4. 最终合并 & I/O 核算', pType: 'green',
+                huds: [{ t: 'WPL = 86', cls: 'a' }, { t: '总磁盘 I/O = 172 块', cls: 'r' }, { t: '树根 = 50', cls: 'g' }],
+                title: '4. 最后合并 {11, 13, 26} → 树根 50！WPL = 86，归并总 I/O = 172 块',
+                desc: '最后 3 个节点合并为树根 <code>50</code>！<br><b>408 秒算绝招：</b><code>WPL</code> 严格等于<b>所有非叶内部节点权值之和</b> = <code>10 + 26 + 50 = <b>86</b></code>！<br>每次读写都要读 1 遍 + 写 1 遍，故归并阶段<b>总磁盘 I/O 块数 = <code>2 × WPL = 2 × 86 = 172 块</code></b>！',
+                pitfall: '🔥 考场秒杀技巧：算最佳归并树 WPL 时，直接把所有圆圈（内部节点）里的数字加起来即可，5 秒出答案！',
+                formula: '<div class="fc-hd">最佳归并树总 I/O 核算</div>WPL = 内部节点之和 = <span class="fb">10 + 26 + 50 = 86</span><br>归并总读写块数 = 2 × WPL = <span class="fg">2 × 86 = 172 块</span>（86读 + 86写）',
+                monRows: [{ lbl: '最终成果:', chips: ['内部节点: 10, 26, 50', 'WPL = 86', '总磁盘 I/O = 172 块 ✔'], cls: 'champ' }],
+                svg: renderHuff3Svg(4)
+              }
+            ]
+          },
+          {
+            id: 'h_spec', type: 'spec', label: '🔥 高频特殊真题：k=4 路归并，r=8 段 [3,5,6,8,10,12,15,20] —— 必须补虚段陷阱！',
+            steps: [
+              {
+                phase: '1. 补虚段公式精算!', pType: 'danger',
+                huds: [{ t: 'k = 4, r = 8', cls: 'b' }, { t: '余数 = 1 ≠ 0', cls: 'r' }, { t: '必须补 u = 2 虚段!', cls: 'p' }],
+                title: '1. (8 - 1) mod (4 - 1) = 7 mod 3 = 1 ≠ 0 → 必须补充 u = 2 个权为 0 的虚段！',
+                desc: '当 <code>k = 4, r = 8</code> 时，<code>(r - 1) mod (k - 1) = 7 mod 3 = <b>1 ≠ 0</b></code>！<br>需要补充的<b>权值为 0 的虚段个数</b>为：<br><b><code>u = (k - 1) - ((r - 1) mod (k - 1)) = 3 - 1 = 2</code></b>（图中紫色虚线框 <code>虚 0, 虚 0</code>）！补齐后共 <code>8 + 2 = 10</code> 个叶节点。',
+                pitfall: '🔥 10 个考生 8 个错在这里：余数是 1 时，不是补 1 个虚段，而是补 (k - 1) - 余数 = 3 - 1 = 2 个虚段！',
+                formula: '<div class="fc-hd">补虚段万能公式</div>u = (k - 1) - ((r - 1) mod (k - 1)) = 3 - 1 = <span class="fr">2 个虚段 (权=0)</span>',
+                monRows: [{ lbl: '补虚段后队列:', chips: ['[虚0, 虚0, 3, 5] ★出队', '6', '8', '10', '12', '15', '20'], cls: 'virt' }],
+                svg: renderHuff4Svg(1)
+              },
+              {
+                phase: '2. 首轮先并 {0,0,3,5}→8', pType: 'warn',
+                huds: [{ t: '第1轮: {0,0,3,5}→8', cls: 'p' }, { t: '保护长段留浅层', cls: 'g' }, { t: '累计 WPL: 8', cls: 'a' }],
+                title: '2. 第 1 轮必须把 2 个虚段 {0, 0} 与最小的 {3, 5} 合并 → 新节点 8！',
+                desc: '因为虚段权值为 <code>0</code>（最小），第 1 轮合并最小的 4 个节点 <b><code>{0, 0, 3, 5} → 8</code></b>，把高权值长段 <code>12, 15, 20</code> 留到最浅的第 1 层，从而大幅降低总读写次数！',
+                pitfall: '💡 补虚段的本质：故意让第一趟归并只合并 2 个真实段 (3和5)，从而保证最后一趟归并能吃满全部 4 路！',
+                formula: '<div class="fc-hd">第 1 轮合并</div>{0, 0, 3, 5} ⇒ <span class="fa">8</span> ｜ 剩余队列：{6, 8, 8, 10, 12, 15, 20}',
+                monRows: [{ lbl: '小根堆队列:', chips: ['[6, 8, 8, 10] ★出队', '12', '15', '20'], cls: 'hl' }],
+                svg: renderHuff4Svg(2)
+              },
+              {
+                phase: '3. 完整建树与不补虚段对比!', pType: 'green',
+                huds: [{ t: '补虚段 WPL = 119', cls: 'g' }, { t: '总 I/O = 238 块', cls: 'b' }, { t: '不补错法 I/O = 324!', cls: 'r' }],
+                title: '3. 补虚段正解 WPL = 119 (总 I/O=238) vs 忘记补虚段错法 WPL = 162 (总 I/O=324)！',
+                desc: '• <b>第 2 轮：</b>合并 <code>{6, 8, 8, 10} → 32</code>；<br>• <b>第 3 轮：</b>合并 <code>{12, 15, 20, 32} → 79</code>（树根）！<br><b>震撼对比：</b><br>• <b>✅ 补 2 虚段正解：</b><code>WPL = 8 + 32 + 79 = <b>119</b></code> → 总 I/O = <b><code>238 块</code></b>；<br>• <b>❌ 若忘记补虚段（前两轮先合并4个、最后剩2个凑合）：</b><code>WPL = 22 + 57 + 79 = <b>158</b></code> → 总 I/O = <b><code>316 块</code></b>，多浪费整整 <b>78 块磁盘 I/O</b>！',
+                pitfall: '🎯 彻底悟透：不补虚段会把 12, 15, 20 压到深层多读写一遍，导致磁盘 I/O 暴增！',
+                formula: '<div class="fc-hd">正解 vs 错法数据对比</div>✅ 补 2 虚段：WPL = 8 + 32 + 79 = <span class="fg">119</span> ⇒ 总 I/O = <span class="fg">238 块</span><br>❌ 不补虚段：先并{3,5,6,8}=22 → {10,12,15,20}=57 → 根79 ⇒ WPL=<span class="fr">158 (I/O=316块!)</span>',
+                monRows: [{ lbl: '最终成果:', chips: ['内部节点: 8, 32, 79', 'WPL = 119', '总磁盘 I/O = 238 块 ✔'], cls: 'champ' }],
+                svg: renderHuff4Svg(3)
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. 视图渲染引擎、交互计算器、悬浮控制栏拖拽与键盘快捷键
+    // =========================================================================
+    const SPEEDS = [{ l: '0.75x', ms: 3400 }, { l: '1x', ms: 2400 }, { l: '1.5x', ms: 1550 }, { l: '2x', ms: 1100 }];
+    const app = { algoIdx: 0, caseIdx: 0, stepIdx: 0, playing: false, timer: null, speedIdx: 1 };
+
+    function stopPlay() {
+      app.playing = false;
+      if (app.timer) { clearInterval(app.timer); app.timer = null; }
+      $('btnPlay').textContent = '▶ 开始';
+    }
+    function curAlgo() { return ALGOS[app.algoIdx]; }
+    function curCase() { return curAlgo().cases[app.caseIdx]; }
+    function curStep() { return curCase().steps[app.stepIdx]; }
+
+    function renderNavigation() {
+      $('algoTabs').innerHTML = ALGOS.map((a, i) => `
+        <button class="algo-btn ${i === app.algoIdx ? 'act-' + i : ''}" data-i="${i}">${a.name}</button>
+      `).join('');
+      $('algoTabs').querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          stopPlay();
+          app.algoIdx = Number(b.dataset.i);
+          app.caseIdx = 0;
+          app.stepIdx = 0;
+          renderNavigation();
+          renderStep();
+        });
+      });
+
+      const al = curAlgo();
+      $('caseRow').innerHTML = al.cases.map((c, i) => `
+        <button class="case-btn ${i === app.caseIdx ? 'active' : ''}" data-i="${i}">
+          <span class="c-pill ${c.type}">${c.type === 'norm' ? '普通真题' : '高频特殊真题'}</span>
+          <span>${c.label}</span>
+        </button>`).join('');
+      $('caseRow').querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          stopPlay();
+          app.caseIdx = Number(b.dataset.i);
+          app.stepIdx = 0;
+          renderNavigation();
+          renderStep();
+        });
+      });
+    }
+
+    function renderStep() {
+      const al = curAlgo();
+      const cs = curCase();
+      const st = curStep();
+      if (!cs || !st) return;
+
+      // 顶部指标 HUD
+      $('hudPills').innerHTML = (st.huds || []).map(h => `<span class="hud-pill ${h.cls || ''}">${h.t}</span>`).join('');
+
+      // 主 SVG 画布
+      $('stageSvg').innerHTML = st.svg;
+
+      // 画布底部监控条
+      $('bottomMonitor').innerHTML = (st.monRows || []).map(r => `
+        <div class="mon-row mono">
+          <span class="mon-lbl">${r.lbl}</span>
+          ${r.chips.map(ch => `<span class="m-chip ${r.cls || ''}">${ch}</span>`).join('')}
+        </div>`).join('');
+
+      // 右侧精讲三卡片
+      $('stepCard').className = `card step-card ${st.pType === 'danger' ? 'danger' : al.theme}`;
+      $('stepProg').textContent = `步骤 ${app.stepIdx + 1} / ${cs.steps.length}`;
+      const pt = $('phaseTag');
+      pt.textContent = st.phase;
+      pt.className = `phase-tag ${st.pType || ''}`;
+      $('stepTitle').textContent = st.title;
+      $('stepDesc').innerHTML = st.desc;
+      $('pitfallBox').innerHTML = st.pitfall;
+
+      $('formulaCard').innerHTML = st.formula;
+      $('linkBody').innerHTML = al.linkText;
+
+      // 悬浮控制栏同步
+      $('dockStep').textContent = `步骤 ${app.stepIdx + 1} / ${cs.steps.length}`;
+      $('dockSlider').max = Math.max(0, cs.steps.length - 1);
+      $('dockSlider').value = app.stepIdx;
+      $('btnPrev').disabled = app.stepIdx === 0;
+      $('btnNext').disabled = app.stepIdx === cs.steps.length - 1;
+    }
+
+    // =========================================================================
+    // 4. 外部排序真题参数计算器
+    // =========================================================================
+    function runParamCalc() {
+      const N = Math.max(1, Number($('inN').value) || 24);
+      const M = Math.max(1, Number($('inM').value) || 4);
+      const k = Math.max(2, Number($('inK').value) || 3);
+      const rIn = Number($('inR').value) || 0;
+      const r = rIn > 0 ? rIn : Math.ceil(N / M);
+
+      const rem = (r - 1) % (k - 1);
+      const u = rem === 0 ? 0 : (k - 1) - rem;
+      const totalLeaves = r + u;
+      const S = r === 1 ? 0 : Math.ceil(Math.log(totalLeaves) / Math.log(k));
+      const ioInit = 2 * N;
+      const ioMerge = 2 * N * S;
+      const totalIo = ioInit + ioMerge;
+      const minBuf = k + 1;
+
+      $('calcStats').innerHTML = `
+        <div class="cr-card"><small>归并总趟数 S = ⌈log_k(r+u)⌉</small><strong>${S} 趟</strong></div>
+        <div class="cr-card" style="background:var(--c1-bg);border-color:var(--c1-bd);"><small style="color:var(--c1);">需补虚段数 u (权=0)</small><strong style="color:var(--c1);">${u} 个</strong></div>
+        <div class="cr-card" style="background:var(--c2-bg);border-color:var(--c2-bd);"><small style="color:var(--c2);">等长假设总读写块数</small><strong style="color:var(--c2);">${totalIo} 块</strong></div>
+        <div class="cr-card" style="background:var(--c3-bg);border-color:var(--c3-bd);"><small style="color:var(--c3);">最小内存缓冲区数</small><strong style="color:var(--c3);">${minBuf} 块 (${k}入+1出)</strong></div>`;
+
+      $('calcDetail').innerHTML = `
+        <div>① <b>初始归并段数 r：</b>${rIn > 0 ? `手动指定 r = ${r}` : `r = ⌈N / M⌉ = ⌈${N} / ${M}⌉ = <span class="fb">${r} 段</span>`}</div>
+        <div>② <b>最佳归并树虚段 u：</b>(r - 1) mod (k - 1) = (${r} - 1) mod (${k} - 1) = ${rem} ⇒ <span class="fa">u = ${u} 个虚段</span>（总叶数 ${totalLeaves}）</div>
+        <div>③ <b>总磁盘读写块数：</b>阶段1生成初始段 (2×${N} = ${ioInit}块) + ${S}趟归并 (2×${N}×${S} = ${ioMerge}块) = <span class="fg">${totalIo} 块</span></div>
+        <div>④ <b>内存缓冲配置：</b>单缓冲至少 <span class="fb">${k} 输入 + 1 输出 = ${minBuf} 块</span>（若需读写并行双缓冲，则需 2k + 2 = ${2*k+2} 块）</div>`;
+    }
+
+    // =========================================================================
+    // 5. 悬浮控制栏、自由拖拽、弹窗与键盘快捷键
+    // =========================================================================
+    $('btnReplay').addEventListener('click', () => renderStep());
+    $('btnReset').addEventListener('click', () => { stopPlay(); app.stepIdx = 0; renderStep(); });
+    $('btnPrev').addEventListener('click', () => { stopPlay(); if (app.stepIdx > 0) { app.stepIdx--; renderStep(); } });
+    $('btnNext').addEventListener('click', () => {
+      stopPlay();
+      if (app.stepIdx < curCase().steps.length - 1) { app.stepIdx++; renderStep(); }
+    });
+    $('btnPlay').addEventListener('click', () => {
+      if (app.playing) {
+        stopPlay();
+      } else {
+        if (app.stepIdx >= curCase().steps.length - 1) app.stepIdx = 0;
+        app.playing = true;
+        $('btnPlay').textContent = '⏸ 暂停';
+        renderStep();
+        app.timer = setInterval(() => {
+          if (app.stepIdx < curCase().steps.length - 1) { app.stepIdx++; renderStep(); }
+          else stopPlay();
+        }, SPEEDS[app.speedIdx].ms);
+      }
+    });
+    $('btnSpeed').addEventListener('click', () => {
+      app.speedIdx = (app.speedIdx + 1) % SPEEDS.length;
+      $('btnSpeed').textContent = SPEEDS[app.speedIdx].l;
+      if (app.playing) { stopPlay(); $('btnPlay').click(); }
+    });
+    $('dockSlider').addEventListener('input', (e) => { stopPlay(); app.stepIdx = Number(e.target.value); renderStep(); });
+    $('btnCollapse').addEventListener('click', () => $('floatingDock').classList.add('collapsed'));
+    $('btnExpandDock').addEventListener('click', () => $('floatingDock').classList.remove('collapsed'));
+    $('btnCenter').addEventListener('click', () => {
+      const d = $('floatingDock');
+      d.style.left = '50%'; d.style.top = 'auto'; d.style.bottom = '18px'; d.style.transform = 'translateX(-50%)';
+    });
+
+    (function initDrag() {
+      const dock = $('floatingDock'), handle = $('dragHandle');
+      let dragging = false, ox = 0, oy = 0;
+      handle.addEventListener('pointerdown', (e) => {
+        const r = dock.getBoundingClientRect();
+        dragging = true; ox = e.clientX - r.left; oy = e.clientY - r.top;
+        dock.style.transform = 'none'; dock.style.bottom = 'auto';
+        dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px';
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const r = dock.getBoundingClientRect();
+        dock.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, e.clientX - ox)) + 'px';
+        dock.style.top  = Math.max(8, Math.min(window.innerHeight - r.height - 8, e.clientY - oy)) + 'px';
+      });
+      handle.addEventListener('pointerup', () => dragging = false);
+      handle.addEventListener('pointercancel', () => dragging = false);
+    })();
+
+    $('btnOpenSummary').addEventListener('click', () => $('summaryModal').classList.add('open'));
+    $('btnOpenCalc').addEventListener('click', () => { $('calcModal').classList.add('open'); runParamCalc(); });
+    ['inN', 'inM', 'inK', 'inR'].forEach(id => $(id).addEventListener('input', runParamCalc));
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.remove('open')));
+    document.querySelectorAll('.modal-backdrop').forEach(mb => mb.addEventListener('click', (e) => { if (e.target === mb) mb.classList.remove('open'); }));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open')); return; }
+      if (document.querySelector('.modal-backdrop.open') || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPlay').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrev').click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNext').click(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); $('btnReset').click(); }
+    });
+
+    window.onload = () => {
+      renderNavigation();
+      renderStep();
+    };
+  </script>
+</body>
+</html>
